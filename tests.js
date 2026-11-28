@@ -6633,7 +6633,9 @@ describe('WEATHER API - Abuse limits (security audit, October 3, 2026)', () => {
         if (!fs.existsSync(sibling)) return;
         const fn = (f) => (fs.readFileSync(f, 'utf8').match(/async function airFor[\s\S]*?\n}\n/) || [''])[0];
         assert.ok(fn(lambdaPath).length > 200 && fn(lambdaPath) === fn(sibling), 'airFor is the same code in both');
-        for (const f of [lambdaPath, sibling]) assert.ok(/const AIR_TIMEOUT_MS = 4000;\nconst AIR_FAILURE_MS = 60_000;/.test(fs.readFileSync(f, 'utf8')));
+        // Whole lines may sit between the two constants. Weather af5800c put STATION_WALK_MS
+        // and its comment there, and the adjacent form failed on layout with both values intact.
+        for (const f of [lambdaPath, sibling]) assert.ok(/const AIR_TIMEOUT_MS = 4000;\n(?:.*\n)*?const AIR_FAILURE_MS = 60_000;/.test(fs.readFileSync(f, 'utf8')), f);
     });
 
     test('Should read adsbdb\'s 404 as an unknown aircraft, not a failed source, and still name any other failure', () => {
