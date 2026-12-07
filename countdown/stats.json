@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-13",
+  "updated": "2026-12-07",
   "home": { "place": "Mission Viejo, California", "lat": 33.60, "lon": -117.67 },
   "trips": [
     { "place": "San Francisco, California", "when": "March 2026", "date": "2026-03", "lat": 37.7749, "lon": -122.4194,
@@ -93,6 +93,6 @@
     { "title": "Cold Zero", "when": "May 2026", "date": "2026-05", "note": "Brad Thor" },
     { "title": "The Seventh Floor", "when": "June 2026", "date": "2026-06", "note": "David McCloskey" },
     { "title": "The Secret of Secrets", "when": "July 2026", "date": "2026-07", "note": "Dan Brown" },
-    { "title": "Sandstorm", "note": "James Rollins · Sigma Force #1", "reading": true }
+    { "title": "Sandstorm", "when": "December 2026", "date": "2026-12", "note": "James Rollins · Sigma Force #1" }
   ]
 }
