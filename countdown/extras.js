@@ -240,6 +240,17 @@ async function renderPlaces(stats) {
 
 /* ------------------------------------------------------------ the shelf */
 
+// Reference designs are cover-inspired, not scans of a particular copy.
+// Add a verified edition/photo here rather than guessing its imprint or marks.
+const SPINE_DESIGNS = [
+    { title: 'The Widow', author: 'John Grisham', key: 'widow', width: 47, height: 0.95 },
+    { title: 'Cold Zero', author: 'Brad Thor', key: 'cold', width: 43, height: 0.92, line: 'with Ward Larsen' },
+    { title: 'The Seventh Floor', author: 'David McCloskey', key: 'seventh', width: 48, height: 0.94 },
+    { title: 'The Secret of Secrets', author: 'Dan Brown', key: 'secret', width: 56, height: 0.99 },
+    { title: 'Sandstorm', author: 'James Rollins', key: 'sandstorm', width: 48, height: 0.86 },
+    { title: 'The Future of Human Control Including You', author: 'Owen Blackwood', key: 'unverified', width: 51, height: 0.92 },
+];
+
 function renderShelf(stats) {
     const ul = $('shelf-books');
     const books = (stats.books || []).filter((b) => b && typeof b.title === 'string' && b.title.trim());
@@ -251,6 +262,8 @@ function renderShelf(stats) {
 
     const add = (b, isReading) => {
         const s = J.spineFor(b.title);
+        const who = (b.note || '').split('·')[0].trim();
+        const design = !isReading && SPINE_DESIGNS.find((d) => d.title === b.title && d.author === who);
         const li = h('li', 'spine-slot');
         const btn = h('button', 'spine' + (isReading ? ' spine--reading' : '') + ` spine--band${s.band}`);
         btn.type = 'button';
@@ -258,11 +271,25 @@ function renderShelf(stats) {
         btn.style.setProperty('--h', String(s.height));
         btn.style.setProperty('--w', `${s.width}px`);
         btn.style.setProperty('--lean', `${isReading ? 7 : s.lean}deg`);
-        const who = (b.note || '').split('·')[0].trim();
+        if (design) {
+            btn.className = `spine spine--edition spine--${design.key}`;
+            btn.style.setProperty('--w', `${design.width}px`);
+            btn.style.setProperty('--h', String(design.height));
+            btn.style.setProperty('--lean', '0deg');
+        }
         const said = isReading ? `${b.title}${who ? `, by ${who}` : ''}. Reading now.`
-            : `${b.title}${who ? `, by ${who}` : ''}. Finished ${b.when || ''}.`.replace(/ \.$/, '.');
+            : `${b.title}${who ? `, by ${who}${design?.line ? ` ${design.line}` : ''}` : ''}. Finished ${b.when || ''}.`.replace(/ \.$/, '.');
         btn.setAttribute('aria-label', said);
-        btn.append(h('span', 'spine-title', b.title));
+        if (design) {
+            const label = h('span', 'spine-print');
+            label.setAttribute('aria-hidden', 'true');
+            const credits = h('span', 'spine-credits', who);
+            if (design.line) credits.append(h('small', 'spine-credit-extra', design.line));
+            label.append(credits, h('span', 'spine-name', b.title));
+            btn.append(label);
+        } else {
+            btn.append(h('span', 'spine-title', b.title));
+        }
         if (isReading) btn.append(h('span', 'spine-ribbon'));
         btn.addEventListener('click', () => { if (caption) caption.textContent = said; });
         li.append(btn);

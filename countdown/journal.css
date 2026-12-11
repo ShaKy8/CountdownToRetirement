@@ -458,3 +458,59 @@ body.mode-countup .shelf-section {
     .places-pin-dot, .places-home-dot { background: ButtonText; border-color: Canvas; }
     .spine { forced-color-adjust: none; }
 }
+
+/* Finished books with reference palettes. Live text stays sharp at all sizes. */
+.shelf { justify-content: safe center; overflow-x: auto; }
+.shelf-books { flex: 0 0 auto; height: 218px; padding-inline: 4px 12px; }
+.spine--edition {
+    background:
+        linear-gradient(90deg, #0005, transparent 15%, #fff2 31%, transparent 72%, #0004),
+        var(--jacket);
+    color: var(--ink);
+    padding: 11px 3px;
+}
+.spine--edition::before, .spine--edition::after { content: none; }
+.spine-print {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    gap: 3px;
+    text-align: center;
+    text-transform: uppercase;
+    font-family: system-ui, sans-serif;
+    line-height: 1.05;
+}
+.spine-print > span { writing-mode: vertical-rl; max-height: 100%; }
+.spine-credits { font-size: 10px; font-weight: 850; letter-spacing: .045em; }
+.spine-credit-extra { display: block; font-size: 7px; font-weight: 720; letter-spacing: 0; }
+.spine-name { font-size: 13px; font-weight: 900; letter-spacing: .035em; }
+.spine--widow { --jacket: linear-gradient(#39150b, #743310 53%, #a95116); --ink: #fff5db; }
+.spine--widow .spine-name { font-family: Georgia, serif; font-weight: 700; }
+.spine--cold { --jacket: linear-gradient(#0e2243, #25486a 65%, #111f34); --ink: #edfaff; }
+.spine--cold .spine-name { color: #aee7ff; }
+.spine--seventh { --jacket: linear-gradient(#f2d832 35%, #43b8e0 35%); --ink: #111b23; }
+.spine--secret { --jacket: linear-gradient(#5c0911, #a01c19 51%, #600c14); --ink: #ffdf82; }
+.spine--secret .spine-name { font-family: Georgia, serif; }
+.spine--sandstorm { --jacket: linear-gradient(#5e2411, #9a3d0e 60%, #682610); --ink: #fff3cd; }
+.spine--unverified { --jacket: #41464b; --ink: #f5f0e6; }
+.spine--unverified .spine-name {
+    max-height: 96%;
+    font-size: 9px;
+    letter-spacing: .005em;
+    text-transform: none;
+}
+@media (max-width: 600px) {
+    .shelf { padding-inline: 3px; }
+    .shelf-books { height: 190px; }
+    .spine--edition { width: clamp(34px, 10vw, var(--w)); }
+    .spine-name { font-size: 11px; }
+    .spine--unverified .spine-name { font-size: 8px; }
+    .spine-credits { font-size: 8px; }
+    .spine-credit-extra { font-size: 6px; }
+}
+@media (prefers-contrast: high), (forced-colors: active) {
+    .spine--edition, .spine--edition .spine-name { color: ButtonText; background: ButtonFace; }
+    .spine--edition { border: 1px solid ButtonText; }
+}
