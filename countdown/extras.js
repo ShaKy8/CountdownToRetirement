@@ -243,6 +243,8 @@ async function renderPlaces(stats) {
 // Reference designs use published covers or documented bindings, not scans of Kyle's copies.
 // Add a verified edition/photo here rather than guessing its imprint or marks.
 const SPINE_DESIGNS = [
+    // Harvill Secker's 2014 first printing, red cloth with black spine lettering.
+    { title: 'Sapiens', author: 'Yuval Noah Harari', key: 'sapiens', width: 49, height: 0.92 },
     // Orion's 2001 UK hardcover: black/purple jacket with white/pink type.
     // https://www.secondstorybooks.com/pages/books/1386460/harlan-coben/tell-no-one-signed
     { title: 'Tell No One', author: 'Harlan Coben', key: 'tell-no-one', width: 46, height: 0.94 },
@@ -260,11 +262,15 @@ function renderShelf(stats) {
     const books = (stats.books || []).filter((b) => b && typeof b.title === 'string' && b.title.trim());
     const read = J.countable(stats, 'books', 'title', TODAY);
     const reading = books.filter((b) => b.reading === true);
-    if (!ul || !(read.length + reading.length)) return;
+    const queued = (Array.isArray(stats.bookQueue) ? stats.bookQueue : [])
+        .filter((b) => b && typeof b.title === 'string' && b.title.trim());
+    if (!ul || !(read.length + reading.length + queued.length)) return;
     ul.textContent = '';
     const caption = $('shelf-caption');
 
-    const add = (b, isReading) => {
+    const add = (b, state) => {
+        const isReading = state === 'reading';
+        const isQueued = state === 'queued';
         const s = J.spineFor(b.title);
         const who = (b.note || '').split('·')[0].trim();
         const design = SPINE_DESIGNS.find((d) => d.title === b.title && d.author === who);
@@ -281,8 +287,9 @@ function renderShelf(stats) {
             btn.style.setProperty('--h', String(design.height));
             btn.style.setProperty('--lean', '0deg');
         }
-        const said = isReading ? `${b.title}${who ? `, by ${who}` : ''}. Reading now.`
-            : `${b.title}${who ? `, by ${who}${design?.line ? ` ${design.line}` : ''}` : ''}. Finished ${b.when || ''}.`.replace(/ \.$/, '.');
+        if (isQueued) btn.classList.add('spine--queued');
+        const status = isReading ? 'Reading now' : isQueued ? 'Up next' : `Finished ${b.when || ''}`.trimEnd();
+        const said = `${b.title}${who ? `, by ${who}${design?.line ? ` ${design.line}` : ''}` : ''}. ${status}.`;
         btn.setAttribute('aria-label', said);
         if (design) {
             const label = h('span', 'spine-print');
@@ -299,13 +306,15 @@ function renderShelf(stats) {
         li.append(btn);
         ul.append(li);
     };
-    read.forEach((b) => add(b, false));
-    reading.forEach((b) => add(b, true));
+    read.forEach((b) => add(b, 'finished'));
+    reading.forEach((b) => add(b, 'reading'));
+    queued.forEach((b) => add(b, 'queued'));
 
     const thisYear = read.filter((b) => { const s = J.span(b); return !s || s.start.getFullYear() === TODAY.getFullYear(); }).length;
     if (caption) {
         caption.textContent = `${plural(thisYear, 'book', 'books')} read in ${TODAY.getFullYear()}`
-            + (reading.length ? ` · Reading now: ${reading.map((b) => b.title).join(', ')}` : '');
+            + (reading.length ? ` · Reading now: ${reading.map((b) => b.title).join(', ')}` : '')
+            + (queued.length ? ` · Up next: ${queued.map((b) => b.title).join(', ')}` : '');
     }
     show('shelf-section');
 }

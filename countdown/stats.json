@@ -97,5 +97,8 @@
     { "title": "The Future of Human Control Including You", "when": "December 2026", "date": "2026-12", "note": "Owen Blackwood" },
     { "title": "The Last Pope", "when": "December 2026", "date": "2026-12", "note": "Sebastian Kentor" },
     { "title": "Tell No One", "note": "Harlan Coben", "reading": true }
+  ],
+  "bookQueue": [
+    { "title": "Sapiens", "note": "Yuval Noah Harari" }
   ]
 }
