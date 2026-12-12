@@ -494,6 +494,8 @@ body.mode-countup .shelf-section {
 .spine--secret { --jacket: linear-gradient(#5c0911, #a01c19 51%, #600c14); --ink: #ffdf82; }
 .spine--secret .spine-name { font-family: Georgia, serif; }
 .spine--sandstorm { --jacket: linear-gradient(#5e2411, #9a3d0e 60%, #682610); --ink: #fff3cd; }
+.spine--pope { --jacket: linear-gradient(#26191c, #78351c 50%, #281a1b); --ink: #fff1d9; }
+.spine--pope .spine-name { font-family: Georgia, serif; }
 .spine--unverified { --jacket: #41464b; --ink: #f5f0e6; }
 .spine--unverified .spine-name {
     max-height: 96%;

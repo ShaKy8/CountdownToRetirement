@@ -248,6 +248,7 @@ const SPINE_DESIGNS = [
     { title: 'The Seventh Floor', author: 'David McCloskey', key: 'seventh', width: 48, height: 0.94 },
     { title: 'The Secret of Secrets', author: 'Dan Brown', key: 'secret', width: 56, height: 0.99 },
     { title: 'Sandstorm', author: 'James Rollins', key: 'sandstorm', width: 48, height: 0.86 },
+    { title: 'The Last Pope', author: 'Sebastian Kentor', key: 'pope', width: 47, height: 0.91 },
     { title: 'The Future of Human Control Including You', author: 'Owen Blackwood', key: 'unverified', width: 51, height: 0.92 },
 ];
 
