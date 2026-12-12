@@ -2058,17 +2058,30 @@ describe('BUSINESS SITE - Personal stats file', () => {
     });
     const listKeys = Object.keys(listTitles);
 
-    test('stats.json should carry nothing but the lists, home and the updated date', () => {
+    test('stats.json should carry only the lists, book queue, home and the updated date', () => {
         // Every counter is a list now, and its number is the list's length.
         // A stray plain number would be a tile that cannot say what it counts.
         // home is where the Places map's arcs start: a city, never an address.
-        assert.deepStrictEqual(Object.keys(stats).sort(), ['books', 'concerts', 'home', 'projects', 'trips', 'updated']);
+        assert.deepStrictEqual(Object.keys(stats).sort(), ['bookQueue', 'books', 'concerts', 'home', 'projects', 'trips', 'updated']);
         assert.deepStrictEqual(Object.keys(stats.home).sort(), ['lat', 'lon', 'place']);
         assert.ok(/^[^,0-9]+, [A-Za-z ]+$/.test(stats.home.place), 'home is "City, State": no street, no number');
         for (const k of ['lat', 'lon']) {
             assert.ok(typeof stats.home[k] === 'number' && Math.round(stats.home[k] * 100) === stats.home[k] * 100,
                 `home.${k} is rounded to 2 decimals (a kilometre), not a doorstep`);
         }
+    });
+
+    test('A book in the reading queue is not started or finished', () => {
+        assert.ok(Array.isArray(stats.bookQueue), 'bookQueue is a separate shelf-only list');
+        const key = (b) => b.title.trim().toLowerCase();
+        const seen = new Set(stats.books.map(key));
+        stats.bookQueue.forEach((b, i) => {
+            assert.deepStrictEqual(Object.keys(b).sort(), ['note', 'title'], `bookQueue[${i}] needs only a title and author`);
+            assert.ok(typeof b.title === 'string' && b.title.trim(), `bookQueue[${i}] needs a title`);
+            assert.ok(typeof b.note === 'string' && b.note.trim(), `bookQueue[${i}] needs an author`);
+            assert.ok(!seen.has(key(b)), `bookQueue[${i}] duplicates a book already on the shelf`);
+            seen.add(key(b));
+        });
     });
 
     test('A book still being read should be listed but not counted', () => {
