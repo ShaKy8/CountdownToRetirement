@@ -459,7 +459,7 @@ body.mode-countup .shelf-section {
     .spine { forced-color-adjust: none; }
 }
 
-/* Finished books with reference palettes. Live text stays sharp at all sizes. */
+/* Books with reference palettes. Live text stays sharp at all sizes. */
 .shelf { justify-content: safe center; overflow-x: auto; }
 .shelf-books { flex: 0 0 auto; height: 218px; padding-inline: 4px 12px; }
 .spine--edition {
@@ -494,6 +494,8 @@ body.mode-countup .shelf-section {
 .spine--secret { --jacket: linear-gradient(#5c0911, #a01c19 51%, #600c14); --ink: #ffdf82; }
 .spine--secret .spine-name { font-family: Georgia, serif; }
 .spine--sandstorm { --jacket: linear-gradient(#5e2411, #9a3d0e 60%, #682610); --ink: #fff3cd; }
+.spine--tell-no-one { --jacket: linear-gradient(#17131e 12%, #3d2159 52%, #16111d 93%); --ink: #fff; }
+.spine--tell-no-one .spine-name { color: #ffafd8; }
 .spine--pope { --jacket: linear-gradient(#26191c, #78351c 50%, #281a1b); --ink: #fff1d9; }
 .spine--pope .spine-name { font-family: Georgia, serif; }
 .spine--unverified { --jacket: #41464b; --ink: #f5f0e6; }

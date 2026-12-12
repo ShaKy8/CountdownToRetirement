@@ -240,9 +240,12 @@ async function renderPlaces(stats) {
 
 /* ------------------------------------------------------------ the shelf */
 
-// Reference designs are cover-inspired, not scans of a particular copy.
+// Reference designs use published covers or documented bindings, not scans of Kyle's copies.
 // Add a verified edition/photo here rather than guessing its imprint or marks.
 const SPINE_DESIGNS = [
+    // Orion's 2001 UK hardcover: black/purple jacket with white/pink type.
+    // https://www.secondstorybooks.com/pages/books/1386460/harlan-coben/tell-no-one-signed
+    { title: 'Tell No One', author: 'Harlan Coben', key: 'tell-no-one', width: 46, height: 0.94 },
     { title: 'The Widow', author: 'John Grisham', key: 'widow', width: 47, height: 0.95 },
     { title: 'Cold Zero', author: 'Brad Thor', key: 'cold', width: 43, height: 0.92, line: 'with Ward Larsen' },
     { title: 'The Seventh Floor', author: 'David McCloskey', key: 'seventh', width: 48, height: 0.94 },
@@ -264,7 +267,7 @@ function renderShelf(stats) {
     const add = (b, isReading) => {
         const s = J.spineFor(b.title);
         const who = (b.note || '').split('·')[0].trim();
-        const design = !isReading && SPINE_DESIGNS.find((d) => d.title === b.title && d.author === who);
+        const design = SPINE_DESIGNS.find((d) => d.title === b.title && d.author === who);
         const li = h('li', 'spine-slot');
         const btn = h('button', 'spine' + (isReading ? ' spine--reading' : '') + ` spine--band${s.band}`);
         btn.type = 'button';
@@ -273,7 +276,7 @@ function renderShelf(stats) {
         btn.style.setProperty('--w', `${s.width}px`);
         btn.style.setProperty('--lean', `${isReading ? 7 : s.lean}deg`);
         if (design) {
-            btn.className = `spine spine--edition spine--${design.key}`;
+            btn.className = `spine spine--edition spine--${design.key}` + (isReading ? ' spine--reading' : '');
             btn.style.setProperty('--w', `${design.width}px`);
             btn.style.setProperty('--h', String(design.height));
             btn.style.setProperty('--lean', '0deg');
