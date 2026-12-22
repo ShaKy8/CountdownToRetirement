@@ -8,13 +8,14 @@
       const r = this.canvas.getBoundingClientRect(); this.w = r.width < 600 ? 384 : 768; this.h = Math.round(this.w * r.height / Math.max(1, r.width));
       this.canvas.width = this.w; this.canvas.height = this.h; this.c.imageSmoothingEnabled = false;
     }
-    rect(x, y, w, h, color) { this.c.fillStyle = color; this.c.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); }
-    text(text, x, y, size = 10, color = C.gold, align = 'left') { this.c.fillStyle = color; this.c.font = `bold ${size}px monospace`; this.c.textAlign = align; this.c.fillText(text, Math.round(x), Math.round(y)); }
+    rect(x, y, w, h, color) { this.c.fillStyle = color; this.c.fillRect(Math.round(x), Math.round(y - this.scroll), Math.ceil(w), Math.ceil(h)); }
+    text(text, x, y, size = 10, color = C.gold, align = 'left') { this.c.fillStyle = color; this.c.font = `bold ${size}px monospace`; this.c.textAlign = align; this.c.fillText(text, Math.round(x), Math.round(y - this.scroll)); }
     draw(s, dt = 1 / 60) {
       const c = this.c, p = s.player, maxY = Math.max(0, s.worldH - this.h);
       const tx = E.clamp(p.x - this.w / 2, 0, E.W - this.w), ty = E.clamp(p.y - this.h * .48, 0, maxY);
-      const ease = this.reduced ? 1 : Math.min(1, dt * 10);
+      const ease = this.reduced || Math.abs(ty - this.cam.y) > this.h ? 1 : Math.min(1, dt * 10);
       this.cam.x += (tx - this.cam.x) * ease; this.cam.y += (ty - this.cam.y) * ease;
+      this.scroll = 0;
       this.rect(0, 0, this.w, this.h, '#101b2b');
       // Distant city moves more slowly than the tower.
       for (let i = 0; i < 18; i++) {
@@ -22,18 +23,22 @@
         this.rect(x, y, 47, this.h, i % 2 ? '#20323f' : '#1a2a39');
         for (let row = 0; row < 18; row++) for (let col = 0; col < 3; col++) if ((i + row * 3 + col) % 4) this.rect(x + 7 + col * 12, y + 12 + row * 20, 5, 7, '#36505a');
       }
-      c.save(); c.translate(-Math.round(this.cam.x), -Math.round(this.cam.y));
+      // Subtract scroll before drawing so deep floors retain pixel precision
+      // even when the canvas uses single-precision transforms.
+      this.scroll = Math.round(this.cam.y);
+      c.save(); c.translate(-Math.round(this.cam.x), 0);
       if (s.shake > 0 && !this.reduced) c.translate(Math.round(Math.sin(s.time * 123) * 3), 0);
-      this.rect(25, 77, 718, s.worldH - 77, '#2d424a');
+      this.rect(25, Math.max(this.scroll, 77), 718, this.h, '#2d424a');
       // Roof and illuminated identity plate.
       this.rect(22, 70, 724, 10, '#75867d'); this.rect(35, 80, 698, 18, '#182b35');
       this.rect(297, 38, 175, 32, '#344852'); this.rect(302, 42, 165, 24, '#16252d'); this.text('HELIOS  /  86', 384, 59, 16, C.gold, 'center');
       this.rect(59, 33, 47, 37, '#263945'); this.rect(65, 27, 34, 6, '#52656a');
       for (let i = 0; i < 5; i++) this.rect(63, 36 + i * 6, 36, 2, '#435963');
       this.rect(687, 18, 3, 52, '#4c676b'); this.rect(678, 29, 22, 2, '#4c676b'); this.rect(690, 14, 4, 4, C.red);
-      for (let f = 0; f < s.floors; f++) {
+      for (const light of s.lights) {
+        const f = light.floor;
         const y = E.floorY(f); if (y < this.cam.y - 40 || y - 112 > this.cam.y + this.h) continue;
-        const dark = s.lights[f].broken;
+        const dark = light.broken;
         this.rect(35, y - 72, 698, 72, dark ? '#27363e' : f % 2 ? '#465455' : '#3c5056');
         this.rect(35, y - 100, 698, 28, dark ? '#1c2c36' : '#2b3c45');
         this.rect(35, y - 15, 698, 15, '#263c46');
@@ -51,7 +56,7 @@
           this.rect(x - 18, y - 60, 3, 55, d && !d.taken ? '#cf7765' : '#4d6365');
           this.rect(x + 12, y - 28, 4, 4, C.gold);
           this.rect(x - 14, y - 55, 28, 12, d && !d.taken ? '#542f34' : '#22343c');
-          this.text(d ? d.taken ? 'OK' : 'FILE' : `${s.floors - f}0${x % 3 + 1}`, x, y - 46, 8, d ? C.gold : '#9eb2b1', 'center');
+          this.text(d ? d.taken ? 'OK' : 'FILE' : `${(s.floors - f) % 100}0${x % 3 + 1}`, x, y - 46, 8, d ? C.gold : '#9eb2b1', 'center');
           if (d && !d.taken) {
             this.rect(x - 5, y - 35, 10, 12, '#f3dab1'); this.rect(x - 2, y - 32, 6, 1, '#9e6a5b'); this.rect(x - 2, y - 29, 6, 1, '#9e6a5b');
             if (d.progress) { this.rect(x - 22, y - 77, 44, 5, '#172733'); this.rect(x - 22, y - 77, 44 * d.progress / .55, 5, C.gold); }
@@ -67,7 +72,8 @@
           this.rect(lift.x + 41, y - 37, 9, 19, '#172a35'); this.rect(lift.x + 44, y - 33, 3, 3, C.mint); this.rect(lift.x + 44, y - 25, 3, 3, C.gold);
         }
         this.rect(28, y, 712, 8, '#8a9180'); this.rect(28, y + 8, 712, 6, '#182e3a'); this.rect(35, y + 1, 698, 2, '#b5b39a');
-        this.rect(29, y - 90, 22, 15, '#1a2d36'); this.text(String(s.floors - f).padStart(2, '0'), 40, y - 79, 10, '#bbc7b5', 'center');
+        const number = String(s.floors - f).padStart(2, '0');
+        this.rect(29, y - 90, 10 + number.length * 6, 15, '#1a2d36'); this.text(number, 34, y - 79, 10, '#bbc7b5');
         const item = s.supplies.find(item => item.floor === f);
         if (item && !item.taken) { this.rect(item.x - 13, y - 31, 26, 28, '#b89455'); this.rect(item.x - 10, y - 28, 20, 22, '#e9c171'); this.rect(item.x - 2, y - 25, 5, 16, '#45625d'); this.rect(item.x - 7, y - 20, 15, 5, '#45625d'); }
       }
@@ -77,10 +83,11 @@
         this.rect(l.x - 24, l.y - 65, 22, 57, '#46736b'); this.rect(l.x + 2, l.y - 65, 22, 57, '#3c635f');
         this.rect(l.x - 31, l.y - 75, 62, 5, C.mint); this.rect(l.x - 34, l.y - 4, 68, 7, '#a3cead');
         this.rect(l.x - 25, l.y - 61, 50, 3, '#81a995'); this.text('↕', l.x, l.y - 42, 16, '#a5d5ba', 'center');
-        this.rect(l.x - 13, l.y - 89, 26, 11, '#172b34'); this.text(String(s.floors - l.floor).padStart(2, '0'), l.x, l.y - 80, 9, C.mint, 'center');
+        const number = String(s.floors - l.floor).padStart(2, '0'), half = 7 + number.length * 3;
+        this.rect(l.x - half, l.y - 89, 2 * half, 11, '#172b34'); this.text(number, l.x, l.y - 80, 9, C.mint, 'center');
       }
       for (const l of s.lights) if (!l.broken) {
-        if (!l.falling) { c.fillStyle = '#e4e9af0b'; c.beginPath(); c.moveTo(l.x - 17, l.y); c.lineTo(l.x - 55, l.y + 63); c.lineTo(l.x + 55, l.y + 63); c.lineTo(l.x + 17, l.y); c.fill(); }
+        if (!l.falling) { const y = l.y - this.scroll; c.fillStyle = '#e4e9af0b'; c.beginPath(); c.moveTo(l.x - 17, y); c.lineTo(l.x - 55, y + 63); c.lineTo(l.x + 55, y + 63); c.lineTo(l.x + 17, y); c.fill(); }
         this.rect(l.x - 19, l.y - 6, 38, 4, '#19343e'); this.rect(l.x - 16, l.y - 2, 32, 5, '#e3e8ae');
       }
       // Original midnight-blue getaway coupe.
@@ -106,7 +113,7 @@
         if (d) label = 'HOLD ↑ / USE : STEAL'; else if (l) label = l.floor !== p.floor ? '↑ / ↓ : CALL LIFT' : '↑ / ↓ : RIDE';
         if (label) { const x = E.clamp(p.x, this.cam.x + 83, this.cam.x + this.w - 83); this.rect(x - 83, p.y - 103, 166, 18, '#0f202be8'); this.text(label, x, p.y - 91, 9, C.gold, 'center'); }
       }
-      c.restore();
+      c.restore(); this.scroll = 0;
       // Screen furniture stays legible while the world scrolls.
       this.rect(9, 9, 121, 25, '#0b1726dc'); this.text(`FILES ${s.docs.filter(d => d.taken).length} / ${s.docs.length}`, 18, 26, 13, C.gold);
       if (s.chain > 1 && s.chainTime > 0) this.text(`CHAIN ×${s.chain}`, this.w - 12, 27, 12, C.mint, 'right');
@@ -114,7 +121,8 @@
       if (s.respawn > 0) { this.rect(this.w / 2 - 100, this.h / 2 - 25, 200, 50, '#101f2beb'); this.text('REDEPLOYING…', this.w / 2, this.h / 2 + 5, 16, C.gold, 'center'); }
     }
     agent(x, y, dir, player, walk, crouch, firing, stunned, airborne = false) {
-      const c = this.c; c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(dir, 1);
+      const c = this.c, scroll = this.scroll; c.save(); c.translate(Math.round(x), Math.round(y - scroll)); c.scale(dir, 1);
+      this.scroll = 0;
       const coat = player ? '#74cfb6' : '#bc7b85', shadow = player ? '#3c8d83' : '#784c64', skin = '#e9c6a4';
       const leg = walk ? Math.round(Math.sin(walk) * 5) : 0, h = crouch ? 17 : 35;
       this.rect(-10, -2, 22, 3, '#102633');
@@ -127,7 +135,7 @@
       this.rect(1, -h + 13, 3, 7, player ? '#e6d8b0' : '#e3b890');
       const armY = crouch ? -12 : -25; this.rect(4, armY, 12, 5, coat); this.rect(13, armY + 1, 5, 4, skin); this.rect(16, armY, 12, 3, '#132936'); this.rect(18, armY + 2, 3, 5, '#1e3541');
       if (firing) { this.rect(28, armY - 1, 6, 5, C.gold); this.rect(31, armY, 6, 3, '#fff3bd'); }
-      if (stunned) this.rect(-5, -h + 3, 13, 3, '#78979d'); c.restore();
+      if (stunned) this.rect(-5, -h + 3, 13, 3, '#78979d'); c.restore(); this.scroll = scroll;
     }
   }
   window.ElevatorRenderer = Renderer;

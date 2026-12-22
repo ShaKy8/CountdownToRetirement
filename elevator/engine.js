@@ -5,20 +5,22 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const W = 768, GAP = 112, TOP = 170, STEP = 1 / 60;
-  const MAX_FLOORS = 20, MAX_FILES = 10;
+  const DEFAULT_START = 8, MAX_FILES = 10, ACTIVE_FLOORS = 20;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const floorY = f => TOP + f * GAP;
   function random(seed) { let n = seed >>> 0; return () => { n += 0x6D2B79F5; let t = n; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  // Growth is independent of door placement: 8/4, 9/4, 10/5 ... 20/10.
-  // Ten files keep capped missions bounded. Routes then rotate through four
-  // arrangements, with the first and penultimate floors always represented.
-  function missionPlan(level) {
-    const mission = clamp(Math.floor(Number(level) || 1), 1, Number.MAX_SAFE_INTEGER);
-    const floors = Math.min(MAX_FLOORS, 7 + mission);
-    const files = Math.min(MAX_FILES, 4 + Math.floor((mission - 1) / 2));
-    const variant = mission < 13 ? 0 : (mission - 13) % 4;
+  // The selected number is the roof. F01 is always the getaway.
+  function validStart(n) {
+    return Number.isSafeInteger(n) && n >= 1 && Number.isSafeInteger(floorY(n + 1));
+  }
+  function missionPlan(level, startFloor = DEFAULT_START) {
+    // Reject malformed mission numbers before pixel arithmetic loses a floor.
+    const mission = validStart(level) ? level : 1;
+    const floors = (validStart(startFloor) ? startFloor : DEFAULT_START) + (mission - 1);
+    const files = floors <= 2 ? 1 : clamp(Math.floor(floors / 2), 2, MAX_FILES);
+    const variant = floors < 20 ? 0 : (floors - 20) % 4;
     const documents = Array.from({ length: files }, (_, i) => {
-      let floor = Math.round(i * (floors - 2) / (files - 1));
+      let floor = files === 1 ? 0 : Math.round(i * (floors - 2) / (files - 1));
       if (variant && i > 0 && i < files - 1 && (i + variant) % 3 === 0) floor++;
       const side = variant === 3 ? Math.floor(i / 2) % 2 : (i + variant) % 2;
       return { x: i === 0 || side === 0 ? 98 : 664, floor };
@@ -27,36 +29,57 @@
       alarmAt: 150 + (floors - 8) * 10,
       escapeBudget: 1800 + (floors - 8) * 50 };
   }
-  function createGame(seed = 1986) {
+  function createGame(seed = 1986, startFloor = DEFAULT_START) {
     const s = { seed, rng: random(seed), mode: 'ready', level: 1, score: 0, lives: 3, health: 3, elapsed: 0, kills: 0, totalDocs: 0, chain: 0, chainTime: 0, events: [], bullets: [], particles: [], texts: [], shake: 0 };
+    s.startFloor = validStart(startFloor) ? startFloor : DEFAULT_START;
     build(s); return s;
   }
   function build(s) {
-    const plan = missionPlan(s.level);
+    const plan = missionPlan(s.level, s.startFloor);
     s.floors = plan.floors; s.variant = plan.variant;
     s.alarmAt = plan.alarmAt; s.escapeBudget = plan.escapeBudget;
     s.worldH = floorY(s.floors - 1) + 60;
     s.time = 0; s.spawnClock = 12; s.bullets = []; s.particles = []; s.texts = []; s.docs = plan.documents.map(d => ({ ...d, taken: false, progress: 0 })); s.enemies = []; s.lights = []; s.supplies = [];
     s.player = { x: 115, y: floorY(0), floor: 0, vy: 0, dir: 1, grounded: true, crouch: false, riding: null, invul: 2, fire: 0, hack: 0, walk: 0 };
     s.checkpoint = { x: 115, floor: 0 }; s.respawn = 0;
-    s.lifts = [246, 514].map((x, i) => ({ x, y: floorY(i ? 3 : 0), floor: i ? 3 : 0, target: i ? 3 : 0, moving: false, dwell: 0, occupied: false }));
-    for (let f = 0; f < s.floors; f++) {
-      if (f === 3 || f === s.floors - 2) s.supplies.push({ x: 370, floor: f, taken: false });
-      s.lights.push({ x: f % 2 ? 610 : 366, y: floorY(f) - 69, floor: f, falling: false, broken: false, vy: 0 });
-      const post = f % 2 ? 650 : 400;
-      if (f > 0) addEnemy(s, f, s.variant % 2 ? W - post : post);
-      if (f > 2 && s.level > 1) addEnemy(s, f, s.variant % 2 ? W - 115 : 115);
+    s.lifts = [246, 514].map((x, i) => {
+      const floor = Math.min(i * 3, s.floors - 1);
+      return { x, y: floorY(floor), floor, target: floor, moving: false, dwell: 0, occupied: false };
+    });
+    for (const floor of new Set([3, s.floors - 2])) {
+      if (floor > 0 && floor < s.floors - 1) s.supplies.push({ x: 370, floor, taken: false });
     }
+    s.cleared = new Map(); s.brokenLights = new Set(); s.firstFloor = -1;
+    loadFloors(s);
     s.events.push({ type: 'level', level: s.level });
+  }
+  // Simulate a moving window. Only defeated guards and broken lamps need
+  // a record outside it, so choosing a huge building costs no extra setup.
+  function loadFloors(s) {
+    const first = clamp(s.player.floor - 9, 0, Math.max(0, s.floors - ACTIVE_FLOORS));
+    if (s.firstFloor === first) return;
+    const end = Math.min(s.floors, first + ACTIVE_FLOORS);
+    const nearby = item => item.floor >= first && item.floor < end;
+    s.enemies = s.enemies.filter(nearby);
+    const lights = new Map(s.lights.filter(nearby).map(l => [l.floor, l]));
+    s.lights = []; s.firstFloor = first;
+    for (let f = first; f < end; f++) {
+      if (lights.has(f)) { s.lights.push(lights.get(f)); continue; }
+      s.lights.push({ x: f % 2 ? 610 : 366, y: floorY(f) - 69, floor: f, falling: false, broken: s.brokenLights.has(f), vy: 0 });
+      const post = f % 2 ? 650 : 400;
+      const cleared = s.cleared.get(f) || 0;
+      if (f > 0 && !(cleared & 1)) addEnemy(s, f, s.variant % 2 ? W - post : post, 1);
+      if (f > 2 && s.level > 1 && !(cleared & 2)) addEnemy(s, f, s.variant % 2 ? W - 115 : 115, 2);
+    }
   }
   function start(s) { s.mode = 'playing'; }
   function next(s) { if (s.mode !== 'escaped') return; s.level++; s.health = Math.min(3, s.health + 1); s.lives = Math.min(5, s.lives + 1); s.chain = 0; build(s); s.mode = 'playing'; }
-  function addEnemy(s, floor, x) {
-    // Capped missions alternate patrol routes and stationary sentry posts.
+  function addEnemy(s, floor, x, post = 0) {
+    // Taller missions alternate patrol routes and stationary sentry posts.
     // Shot speed, reaction time and reinforcement count retain their ceilings.
     const sentry = s.variant >= 2 && floor % (s.variant === 2 ? 2 : 3) === 0;
     const speed = 24 + Math.min(s.level * 4, 24) + s.rng() * 12;
-    s.enemies.push({ x, y: floorY(floor), floor, sentry,
+    s.enemies.push({ x, y: floorY(floor), floor, sentry, post,
       dir: (x > 384 ? -1 : 1) * (s.variant === 1 ? -1 : 1), speed: sentry ? 0 : speed, cool: 1.4 + s.rng() * 1.8, aim: 0, alive: true, stun: 0, walk: 0, elite: s.level > 2 && s.rng() > .65 });
   }
   function say(s, x, y, text, color = '#f5ce72') { s.texts.push({ x, y, text, color, life: 1.2 }); }
@@ -64,6 +87,7 @@
   function score(s, n, x, y) { s.score += n; say(s, x, y, '+' + n); }
   function kill(s, e, trick = false) {
     if (!e.alive) return; e.alive = false; s.kills++; s.chain = s.chainTime > 0 ? Math.min(5, s.chain + 1) : 1; s.chainTime = 4;
+    if (e.post) s.cleared.set(e.floor, (s.cleared.get(e.floor) || 0) | e.post);
     const n = (trick ? 250 : 100) * s.chain; score(s, n, e.x, e.y - 42); burst(s, e.x, e.y - 20, '#fa8a78'); s.events.push({ type: 'kill', chain: s.chain });
   }
   function damage(s) {
@@ -86,7 +110,11 @@
     const p = s.player; p.invul = Math.max(0, p.invul - dt); p.fire = Math.max(0, p.fire - dt);
     if (s.respawn > 0) {
       s.respawn -= dt;
-      if (s.respawn <= 0) { Object.assign(p, { x: s.checkpoint.x, floor: s.checkpoint.floor, y: floorY(s.checkpoint.floor), vy: 0, riding: null, grounded: true, invul: 3 }); s.health = 3; s.enemies.forEach(e => { if (e.floor === p.floor && Math.abs(e.x - p.x) < 120) e.x = p.x < 384 ? 650 : 115; }); }
+      if (s.respawn <= 0) {
+        Object.assign(p, { x: s.checkpoint.x, floor: s.checkpoint.floor, y: floorY(s.checkpoint.floor), vy: 0, riding: null, grounded: true, invul: 3 });
+        loadFloors(s);
+        s.health = 3; s.enemies.forEach(e => { if (e.floor === p.floor && Math.abs(e.x - p.x) < 120) e.x = p.x < 384 ? 650 : 115; });
+      }
     } else {
       const nearDoc = s.docs.find(d => !d.taken && d.floor === p.floor && Math.abs(d.x - p.x) < 27 && p.grounded);
       const liftIndex = s.lifts.findIndex(l => Math.abs(l.x - p.x) < 30);
@@ -124,12 +152,14 @@
     for (let i = 0; i < s.lifts.length; i++) {
       const l = s.lifts[i]; l.dwell -= dt;
       if (!l.moving) continue;
-      const targetY = floorY(l.target), delta = targetY - l.y, step = 130 * dt;
+      // Bound the wait for an empty car called from across a tall tower.
+      const speed = Math.max(130, Math.abs(l.target - l.floor) * GAP / 4);
+      const targetY = floorY(l.target), delta = targetY - l.y, step = speed * dt;
       l.y += Math.sign(delta) * Math.min(Math.abs(delta), step);
       if (p.riding === i) { p.x = l.x; p.y = l.y; p.crouch = false; }
       if (Math.abs(l.y - targetY) < .01) {
         l.floor = l.target; l.moving = false; l.dwell = .16;
-        if (p.riding === i) { p.floor = l.floor; p.riding = null; p.grounded = true; }
+        if (p.riding === i) { p.floor = l.floor; p.riding = null; p.grounded = true; loadFloors(s); }
         s.events.push({ type: 'ding' });
       }
     }
@@ -159,10 +189,10 @@
     for (const l of s.lights) if (l.falling && !l.broken) {
       l.vy += 520 * dt; l.y += l.vy * dt;
       for (const e of s.enemies) if (e.alive && e.floor === l.floor && Math.abs(e.x - l.x) < 40 && l.y > e.y - 38) kill(s, e, true);
-      if (l.y > floorY(l.floor) - 8) { l.broken = true; burst(s, l.x, l.y, '#d2e6af', 15); s.enemies.filter(e => e.floor === l.floor && Math.abs(e.x - l.x) < 180).forEach(e => { e.stun = 2.5; e.aim = 0; }); }
+      if (l.y > floorY(l.floor) - 8) { l.broken = true; s.brokenLights.add(l.floor); burst(s, l.x, l.y, '#d2e6af', 15); s.enemies.filter(e => e.floor === l.floor && Math.abs(e.x - l.x) < 180).forEach(e => { e.stun = 2.5; e.aim = 0; }); }
     }
     s.spawnClock -= dt;
-    if (s.spawnClock <= 0) {
+    if (s.spawnClock <= 0 && s.floors > 1) {
       s.spawnClock = Math.max(8, 19 - s.level);
       const f = clamp(p.floor + (s.rng() < .5 ? -1 : 1), 1, s.floors - 1);
       if (s.enemies.filter(e => e.alive && e.floor === f).length < 3) addEnemy(s, f, p.x < 384 ? 700 : 60);
@@ -173,5 +203,5 @@
     s.particles = s.particles.filter(a => a.life > 0);
     for (const t of s.texts) { t.y -= 22 * dt; t.life -= dt; } s.texts = s.texts.filter(t => t.life > 0);
   }
-  return { W, GAP, TOP, STEP, MAX_FLOORS, MAX_FILES, missionPlan, floorY, clamp, random, createGame, start, next, update };
+  return { W, GAP, TOP, STEP, DEFAULT_START, MAX_FILES, validStart, missionPlan, floorY, clamp, random, createGame, start, next, update };
 });

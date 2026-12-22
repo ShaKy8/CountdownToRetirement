@@ -15,18 +15,55 @@
   function held(action) { return [...keys].some(k => binding[k] === action) || [...touches.values()].includes(action); }
   function input() { const o = {}; for (const action of ['left', 'right', 'up', 'down', 'fire', 'use']) o[action] = held(action); o.jumpPressed = edges.has('jump'); o.usePressed = edges.has('use'); edges.clear(); return o; }
   function updateBest() { if (state.score > best) { best = state.score; save('elevator86.best', best); } }
-  function newRun() { state = E.createGame(Date.now() >>> 0); E.start(state); paused = false; hidePanel(); renderer.cam = { x: 0, y: 0 }; accumulator = 0; refresh(); }
+  const start = $('start-floor');
+  const floorLabel = n => 'F' + String(n).padStart(2, '0');
+  const fileLabel = n => n + (n === 1 ? ' file' : ' files');
+  function selectedFloor() {
+    const n = Number(start.value);
+    return /^\d+$/.test(start.value) && E.validStart(n) ? n : null;
+  }
+  function preview() {
+    const n = selectedFloor();
+    $('lower').disabled = n === 1;
+    $('higher').disabled = n !== null && !E.validStart(n + 1);
+    $('primary').disabled = !n;
+    start.setAttribute('aria-invalid', String(!n));
+    $('floor-summary').textContent = n ? `${fileLabel(E.missionPlan(1, n).files)} · Next roof ${floorLabel(n + 1)}` : (Number(start.value) > 0 && /^\d+$/.test(start.value) ? 'Floor too large. Try fewer digits.' : 'Enter a whole floor from 1 up.');
+    if (n && overlayMode === 'ready' && n !== state.floors) {
+      state = E.createGame(state.seed, n); refresh();
+    }
+  }
+  function adjust(delta) {
+    const n = (selectedFloor() ?? state.startFloor) + delta;
+    if (E.validStart(n)) { start.value = String(n); preview(); }
+  }
+  $('lower').addEventListener('click', () => adjust(-1));
+  $('higher').addEventListener('click', () => adjust(1));
+  start.addEventListener('input', preview);
+  start.addEventListener('focus', () => start.select());
+  start.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); adjust(e.key === 'ArrowUp' ? 1 : -1); }
+    if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) $('primary').click(); }
+  });
+  function newRun() {
+    const roof = selectedFloor(); if (!roof) return;
+    state = E.createGame(Date.now() >>> 0, roof); E.start(state); paused = false; hidePanel(); renderer.cam = { x: 0, y: 0 }; accumulator = 0; refresh();
+  }
   function hidePanel() { overlayMode = null; $('overlay').hidden = true; $('screen').classList.remove('covered'); clearInput(); $('pause').disabled = false; $('restart').disabled = false; $('pause').textContent = 'Pause'; canvas.focus({ preventScroll: true }); }
   function panel(kind) {
-    clearInput(); overlayMode = kind; $('overlay').hidden = false; $('intro-steps').hidden = kind !== 'ready'; $('secondary').hidden = kind !== 'restart';
-    const upcoming = E.missionPlan(state.level + 1);
-    const nextBrief = `Next: ${upcoming.floors} floors, ${upcoming.files} files.${upcoming.floors === state.floors ? ' New routes and guard patrols.' : ''}`;
+    clearInput(); overlayMode = kind; $('overlay').hidden = false; $('secondary').hidden = kind !== 'restart';
+    $('overlay').dataset.mode = kind;
+    $('floor-picker').hidden = !['ready', 'gameover', 'restart'].includes(kind);
+    $('primary').disabled = false;
+    if (!$('floor-picker').hidden) { start.value = String(state.startFloor); preview(); }
+    const upcoming = E.missionPlan(state.level + 1, state.startFloor);
+    const nextBrief = `Next: ${upcoming.floors} floors, ${fileLabel(upcoming.files)}.`;
     const data = {
-      ready: ['TRANSMISSION 001 / CLASSIFIED', 'NIGHT SHIFT.', 'The building is crawling with agents. Steal every red-door file, ride the lifts down, and reach your getaway car.', 'Begin mission →', '3 lives · unlimited ammo · no downloads'],
+      ready: ['TRANSMISSION 001 / CLASSIFIED', 'NIGHT SHIFT.', 'Steal the red-door files and reach the car on F01. Each escape adds a floor.', 'Begin mission →', '3 lives · unlimited ammo'],
       paused: ['TRANSMISSION ON HOLD', 'TAKE A BREATHER.', 'Your mission is safe. Resume when you’re ready.', 'Resume mission →', 'P or Escape to resume'],
-      restart: ['NEW ASSIGNMENT', 'START OVER?', 'This resets your current mission, lives, and score. Your best score is saved.', 'Restart mission →', 'Or keep your current run'],
-      escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${state.docs.length} files secured. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
-      gameover: ['SIGNAL LOST / MISSION ENDED', 'BUSTED.', `You secured ${state.totalDocs} files and took down ${state.kills} agents across ${state.level} mission${state.level === 1 ? '' : 's'}. Ready for another run?`, 'Try again →', `Score ${state.score.toLocaleString()} · Best ${best.toLocaleString()}`]
+      restart: ['NEW ASSIGNMENT', 'START OVER?', 'Reset your run and score. Your best stays saved.', 'Restart mission →', ''],
+      escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${fileLabel(state.docs.length)} secured. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
+      gameover: ['SIGNAL LOST / MISSION ENDED', 'BUSTED.', `Mission ${state.level} · ${fileLabel(state.totalDocs)} · ${state.kills} takedowns`, 'Try again →', `Score ${state.score.toLocaleString()} · Best ${best.toLocaleString()}`]
     }[kind];
     $('panel-kicker').textContent = data[0]; $('panel-title').textContent = data[1]; $('panel-copy').textContent = data[2]; $('primary').textContent = data[3]; $('panel-note').textContent = data[4];
     $('pause').disabled = kind === 'ready' || kind === 'escaped' || kind === 'gameover'; $('restart').disabled = kind === 'ready'; $('pause').textContent = kind === 'paused' ? 'Resume' : 'Pause';
@@ -51,7 +88,7 @@
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Tab' && overlayMode) {
-      const focusable = [...$('overlay').querySelectorAll('button')].filter(b => !b.hidden); const first = focusable[0], final = focusable.at(-1);
+      const focusable = [...$('overlay').querySelectorAll('button,input')].filter(b => !b.disabled && !b.closest('[hidden]')); const first = focusable[0], final = focusable.at(-1);
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); final.focus(); } else if (!e.shiftKey && document.activeElement === final) { e.preventDefault(); first.focus(); } return;
     }
     if (e.code === 'KeyM' && !e.repeat) { mute(); return; }
@@ -77,11 +114,20 @@
     $('score').textContent = String(state.score).padStart(6, '0'); $('best').textContent = String(best).padStart(6, '0'); $('level').textContent = String(state.level).padStart(2, '0');
     $('health').textContent = Array.from({ length: 3 }, (_, i) => i < state.health ? '♥' : '♡').join(' '); $('health').setAttribute('aria-label', `${state.health} health`); $('lives').textContent = `${state.lives} ${state.lives === 1 ? 'LIFE' : 'LIVES'}`;
     const count = state.docs.filter(d => d.taken).length, floor = state.floors - state.player.floor;
-    $('floor').textContent = 'F' + String(floor).padStart(2, '0');
-    let objective = 'YOUR MISSION: ALL FILES. GROUND FLOOR. GETAWAY.';
-    if (state.mode !== 'ready') objective = count === state.docs.length ? 'ALL FILES SECURED. REACH THE CAR ON F01 →' : `${count}/${state.docs.length} FILES · FIND RED DOORS · HOLD ↑ / USE TO STEAL`;
+    $('floor').textContent = floorLabel(floor);
+    for (const id of ['score', 'best', 'level']) $(id).classList.toggle('long', $(id).textContent.length > 6);
+    const target = state.docs.filter(d => !d.taken).sort((a,b) => Math.abs(a.floor - state.player.floor) - Math.abs(b.floor - state.player.floor))[0];
+    let objective = 'STEAL THE FILES · ESCAPE ON F01';
+    if (state.mode !== 'ready') {
+      const arrow = target && (target.floor === state.player.floor ? (Math.abs(target.x - state.player.x) < 27 ? '◆' : target.x < state.player.x ? '←' : '→') : target.floor < state.player.floor ? '↑' : '↓');
+      objective = target ? `${count}/${state.docs.length} FILES · ${arrow} ${floorLabel(state.floors - target.floor)} · HOLD ↑ / USE` : 'ALL FILES SECURED. REACH THE CAR ON F01 →';
+    }
     if ($('objective').textContent !== objective) $('objective').textContent = objective;
-    const map = Array.from({ length: state.floors }, (_, f) => {
+    // A local map stays readable even when the next file is far away.
+    const length = Math.min(20, state.floors);
+    const first = E.clamp(state.player.floor - 9, 0, state.floors - length);
+    const map = Array.from({ length }, (_, row) => {
+      const f = first + row;
       const doc = state.docs.find(d => d.floor === f); return `<div class="map-floor${f === state.player.floor ? ' current' : ''}" aria-label="Floor ${state.floors - f}${doc ? doc.taken ? ', file secured' : ', secret file' : ''}${f === state.player.floor ? ', your position' : ''}"><span>${String(state.floors - f).padStart(2, '0')}</span><div class="track">${doc ? `<i class="marker${doc.taken ? ' taken' : ''}"></i>` : ''}${f === state.player.floor ? '<i class="you"></i>' : ''}</div></div>`;
     }).join(''); if ($('building-map').innerHTML !== map) $('building-map').innerHTML = map;
   }

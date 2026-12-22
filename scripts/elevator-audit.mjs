@@ -11,6 +11,23 @@ const gate=(ok,name,detail)=>{results.push({ok:!!ok,name,detail});console.log(`$
 const snap=()=>b.E('Elevator86App.snapshot()');
 const until=async(fn,ms=4000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return true;await wait(35);}return false;};
 const tap=async code=>{await b.key(code);await b.key(code,false);};
+async function setFloor(text){
+ await b.click('#start-floor');
+ await b.S('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA',modifiers:2,commands:['selectAll']});
+ await b.S('Input.dispatchKeyEvent',{type:'keyUp',key:'a',code:'KeyA'});
+ await b.S('Input.insertText',{text});
+}
+async function collect(){
+ const before=(await snap()).docs.filter(d=>d.taken).length;
+ await b.key('KeyE');await until(async()=>(await snap()).docs.filter(d=>d.taken).length>before);await b.key('KeyE',false);
+}
+async function touch(selector,done){
+ const point=await b.E(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,id:1}})()`);
+ await b.S('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+ if(done) await until(done);
+ await b.S('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await wait(100);
+}
 async function walk(x,fire=false){
  let s=await snap();const dir=s.player.x<x?'ArrowRight':'ArrowLeft';
  if(fire)await b.key('KeyX');await b.key(dir);
@@ -42,12 +59,22 @@ try {
   gate(failures.length===0,'existing restart/combat/storage/touch/layout checks', {summary,failures});
  }
  await b.nav(origin+'/elevator/');await b.loaded('window.Elevator86App','/elevator/');await b.screenshot(out+'/desktop-ready.png');await b.click('#primary');
- for(const file of (await snap()).docs){
-  let s=await snap();if(s.player.floor!==file.floor){await walk(246,true);await ride(file.floor);}
-  await walk(file.x,true);await b.key('KeyE');await wait(700);await b.key('KeyE',false);
-  s=await snap();gate(s.docs.some(d=>d.floor===file.floor&&d.taken),'normal keyboard play collects file',file.floor);
+ // Guards can kill the agent en route. Resume at the actual file checkpoint
+ // and take the lift again instead of walking toward the car on the wrong floor.
+ for(const file of [...(await snap()).docs, {floor:7,x:675}]){
+  for(let attempt=0;attempt<3;attempt++){
+   let current=await snap();
+   if(current.mode!=='playing')break;
+   if(current.player.floor!==file.floor){await walk(246,true);await ride(file.floor);}
+   await walk(file.x,true);
+   current=await snap();
+   if(current.mode==='escaped'||current.player.floor===file.floor)break;
+   gate(current.lives<3,'recover after checkpoint respawn',current.player.floor);
+  }
+  if(file.floor===7)break;
+  await collect();
+  gate((await snap()).docs.some(d=>d.floor===file.floor&&d.taken),'normal keyboard play collects file',file.floor);
  }
- await walk(246,true);await ride(7);await walk(675,true);
  let s=await snap();gate(s.mode==='escaped','ordinary-input mission one escape (no fixtures)',{score:s.score,lives:s.lives,health:s.health});
  gate((await b.E('document.querySelector("#panel-copy").textContent')).includes('Next: 9 floors, 4 files.'),'victory describes actual next quota');
  await b.screenshot(out+'/mission-one-escaped.png');await b.click('#primary');s=await snap();
@@ -57,39 +84,67 @@ try {
   await b.nav(origin+'/elevator/');await captureFixture();await fixture(2);
   await b.E("(()=>{const s=qaState;s.docs.forEach(d=>d.taken=true);Object.assign(s.player,{x:645,floor:s.floors-1,y:Elevator86.floorY(s.floors-1)})})()");
   await walk(675);await b.click('#primary');s=await snap();gate(s.level===3&&s.floors===10&&s.docs.length===5,'mission three adds the first extra required file (boundary fixture)');
-  await fixture(13);s=await snap();gate(s.floors===20&&s.docs.length===10,'cap is twenty floors and ten files');
+  await fixture(13);s=await snap();gate(s.floors===20&&s.docs.length===10,'mission 13 reaches twenty floors and ten files');
   await walk(246);await ride(19);await wait(500);
   let cam=await b.E('qaCamera');s=await snap();
   gate(Math.abs(cam.y-(Elevator86WorldHeight(s)-cam.h))<2&&s.player.y-cam.y<cam.h-15,'twenty-floor camera reaches ground and keeps player visible',{cam,player:s.player});
   gate(await b.E('document.querySelectorAll(".map-floor").length===20&&document.querySelector("#floor").textContent==="F01"'),'HUD and minimap show all twenty floors');
   await b.screenshot(out+'/twenty-floor-ground.png');
-  await ride(18);const lower=(await snap()).docs.at(-1);await walk(lower.x);await b.key('KeyE');await wait(700);await b.key('KeyE',false);
+  await ride(18);const lower=(await snap()).docs.at(-1);await walk(lower.x);await collect();
   gate((await snap()).docs.at(-1).taken,'lower-floor document is collectible after full descent');
   await b.E("(()=>{const s=qaState;s.health=1;s.player.invul=0;s.bullets=[{x:s.player.x-15,y:s.player.y-24,vx:210,hostile:true,life:2}]})()");await wait(1900);
-  s=await snap();gate(s.health===3&&s.player.floor===18&&s.player.x===lower.x&&s.docs.at(-1).taken,'capped building death returns to the lower checkpoint');
+  s=await snap();gate(s.health===3&&s.player.floor===18&&s.player.x===lower.x&&s.docs.at(-1).taken,'twenty-floor death returns to the lower checkpoint');
   const previousRoute=s.docs.map(d=>[d.floor,d.x]);
   await b.E('qaState.docs.forEach(d=>d.taken=true)');await walk(246);await ride(19);await walk(675);
-  const copy=await b.E('document.querySelector("#panel-copy").textContent');gate(copy.includes('Next: 20 floors, 10 files. New routes and guard patrols.'),'cap victory promises variety instead of extra height');
-  await b.screenshot(out+'/cap-victory.png');await b.click('#primary');s=await snap();
-  gate(s.level===14&&s.floors===20&&s.docs.length===10&&JSON.stringify(s.docs.map(d=>[d.floor,d.x]))!==JSON.stringify(previousRoute),'next capped mission changes route with fixed height/quota');
-  await fixture(1000000);s=await snap();gate(s.floors===20&&s.docs.length===10,'very high mission remains bounded in real UI');
+  const copy=await b.E('document.querySelector("#panel-copy").textContent');gate(copy.includes('Next: 21 floors, 10 files.'),'twenty-floor victory offers floor 21');
+  await b.screenshot(out+'/twenty-victory.png');await b.click('#primary');s=await snap();
+  gate(s.level===14&&s.floors===21&&s.docs.length===10&&JSON.stringify(s.docs.map(d=>[d.floor,d.x]))!==JSON.stringify(previousRoute),'mission 14 adds floor 21 with a different file route');
+  await fixture(1000000);s=await snap();gate(s.floors===1000007&&s.docs.length===10&&s.enemies.length<=40,'millionth mission renders with bounded active guards');
+  await b.E("(()=>{const s=qaState;const floor=s.floors-2;Object.assign(s.player,{x:246,floor,y:Elevator86.floorY(floor)});Object.assign(s.lifts[0],{floor,target:floor,y:s.player.y})})()");
+  await ride(1000006);await wait(550);cam=await b.E('qaCamera');s=await snap();
+  gate(Math.abs(cam.y-(Elevator86WorldHeight(s)-cam.h))<2&&await b.E('document.querySelectorAll(".map-floor").length===20&&document.querySelector(".map-floor.current span").textContent==="01"'),'camera and scrolling map reach a distant lobby');
+  await b.screenshot(out+'/million-ground.png');
   await b.click('#restart');await b.click('#secondary');gate((await snap()).level===1000000,'cancel restart keeps high mission');
   await b.click('#restart');await b.click('#primary');s=await snap();gate(s.level===1&&s.floors===8&&s.docs.length===4,'confirmed restart resets progression to 8/4');
-  await b.size(390,844,true);await fixture(15);
+  await b.size(390,844,true);await fixture(13);
   await b.E("(()=>{const s=qaState;Object.assign(s.player,{x:246,floor:18,y:Elevator86.floorY(18),riding:null,grounded:true});Object.assign(s.lifts[0],{floor:18,target:18,y:Elevator86.floorY(18),moving:false,dwell:0})})()");
   await wait(450);await b.S('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
-  const point=await b.E("(()=>{const r=document.querySelector('[data-action=down]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,id:1}})()");
-  await b.S('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await wait(1150);await b.S('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(200);
+  await touch('[data-action=down]',async()=>(await snap()).player.floor===19);await wait(400);
   s=await snap();cam=await b.E('qaCamera');gate(s.player.floor===19&&s.player.y-cam.y<cam.h-15,'emulated phone touch rides to floor 20 with camera tracking');
   await b.screenshot(out+'/phone-twenty-floor-ground.png');
  }
- for(const [width,height] of [[320,700],[390,844],[844,390]]){
-  await b.size(width,height,true);await b.nav(origin+'/elevator/');
-  const layout=await b.E(`(()=>{const c=document.querySelector('.play-area').getBoundingClientRect(),screen=document.querySelector('.screen').getBoundingClientRect(),p=document.querySelector('.panel').getBoundingClientRect();return {width:innerWidth,scroll:document.documentElement.scrollWidth,bottom:c.bottom,panel:p.top>=screen.top&&p.bottom<=screen.bottom,buttons:[...document.querySelectorAll('[data-action]')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height}})}})()`);
+ await b.nav(origin+'/elevator/');await b.loaded('window.Elevator86App','/elevator/');
+ for(const value of ['0','-4','3.5','1e9','999999999999999999999']){
+  await setFloor(value);
+  gate(await b.E('document.querySelector("#primary").disabled')&&(await snap()).mode==='ready','reject invalid start '+value);
+ }
+ await setFloor('25');await tap('ArrowUp');await tap('ArrowDown');
+ gate(await b.E('document.querySelector("#start-floor").value==="25"&&document.querySelector("#floor-summary").textContent.includes("F26")'),'keyboard previews a custom start');
+ await tap('Enter');s=await snap();gate(s.floors===25&&s.level===1&&s.score===0&&s.mode==='playing','Enter begins a fresh 25-floor tower');
+ await collect();await wait(200);s=await snap();
+ gate(s.docs[0].taken&&await b.E('document.querySelector("#objective").textContent.includes("F22")'),'nearest remaining file appears on the HUD');
+ await b.screenshot(out+'/floor-25.png');
+ await b.click('#restart');await setFloor('2');await b.click('#secondary');s=await snap();
+ gate(s.floors===25&&s.score===500&&s.docs[0].taken,'cancel preserves custom run and score');
+ await b.click('#restart');await setFloor('1');await b.click('#primary');await collect();await walk(675);
+ s=await snap();gate(s.mode==='escaped'&&s.floors===1,'playable one-floor run still requires a file and getaway');
+ await b.click('#primary');s=await snap();gate(s.level===2&&s.floors===2&&s.docs.length===1,'custom victory adds one floor');
+ await b.S('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+ for(const [width,height] of [[320,568],[320,700],[390,844],[844,390],[568,320]]){
+  await b.size(width,height,true);await b.nav(origin+'/elevator/');await b.loaded('window.Elevator86App','/elevator/');
+  const layout=await b.E(`(()=>{const c=document.querySelector('.play-area').getBoundingClientRect(),screen=document.querySelector('.screen').getBoundingClientRect(),p=document.querySelector('.panel').getBoundingClientRect();return {width:innerWidth,scroll:document.documentElement.scrollWidth,bottom:c.bottom,panel:p.top>=screen.top&&p.bottom<=screen.bottom,buttons:[...document.querySelectorAll('[data-action],#lower,#start-floor,#higher')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height}})}})()`);
   gate(layout.scroll<=width&&layout.bottom<=height+2&&layout.panel,'phone layout and briefing remain contained '+width+'x'+height,layout);
-  if(width<500)gate(layout.buttons.every(r=>r.width>=44&&r.height>=44),'touch targets stay at least 44px');
+  gate(layout.buttons.length===10&&layout.buttons.every(r=>r.width>=44&&r.height>=44),'touch targets stay at least 44px');
   await b.screenshot(out+`/phone-${width}x${height}.png`);
  }
+ await b.size(390,844,true);await wait(300);
+ await touch('#higher');await touch('#higher');await touch('#lower');
+ gate(await b.E('document.querySelector("#start-floor").value==="9"'),'touch stepper selects floor 9');
+ await touch('#primary');await touch('[data-action=use]',async()=>(await snap()).docs[0].taken);
+ await touch('[data-action=right]',async()=>(await snap()).player.x>=239);
+ await touch('[data-action=down]',async()=>(await snap()).player.floor===1);
+ s=await snap();gate(s.floors===9&&s.player.floor===1&&s.docs[0].taken,'touch collects a file and takes the lift on a chosen roof');
+ await b.screenshot(out+'/touch-ride.png');
  gate(b.errors.length===0,'no uncaught browser exceptions',b.errors);
 } finally {await writeFile(out+'/results.json',JSON.stringify(results,null,2));await b.close();}
 console.log(`${results.length} browser gates passed`);

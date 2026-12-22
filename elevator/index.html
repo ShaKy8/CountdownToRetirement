@@ -7,11 +7,11 @@
   <meta name="description" content="Infiltrate a neon tower, steal the secret files, and make your getaway. Elevator ’86 is an original retro spy arcade game by BranyonTech. Play with keyboard or touch.">
   <title>Elevator ’86 — BranyonTech Arcade</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=153fb51258">
-  <script defer src="engine.js?v=283154ce0c"></script>
+  <link rel="stylesheet" href="styles.css?v=71fc590a8f">
+  <script defer src="engine.js?v=675ab883c5"></script>
   <script defer src="audio.js?v=c79ef1c1dc"></script>
-  <script defer src="render.js?v=62dfe6b4ab"></script>
-  <script defer src="app.js?v=e722affafc"></script>
+  <script defer src="render.js?v=a9d95ab0e3"></script>
+  <script defer src="app.js?v=1cb97061c1"></script>
 </head>
 <body>
   <a class="skip" href="#briefing">Skip to game instructions</a>
@@ -33,7 +33,13 @@
                 <p class="eyebrow" id="panel-kicker">TRANSMISSION 001 / CLASSIFIED</p>
                 <h2 id="panel-title">NIGHT SHIFT.</h2>
                 <p id="panel-copy">The building is crawling with agents. Steal every red-door file, ride the lifts down, and reach your getaway car.</p>
-                <div id="intro-steps" class="intro-steps"><span><b>01</b> STEAL THE FILES</span><span><b>02</b> RIDE THE LIFTS</span><span><b>03</b> MAKE YOUR ESCAPE</span></div>
+                <div class="floor-picker" id="floor-picker">
+                  <label for="start-floor">Start floor</label>
+                  <button type="button" id="lower" aria-label="One floor lower">−</button>
+                  <input id="start-floor" type="text" inputmode="numeric" pattern="[0-9]+" enterkeyhint="go" value="8" required aria-describedby="floor-summary" autocomplete="off">
+                  <button type="button" id="higher" aria-label="One floor higher">+</button>
+                  <output id="floor-summary" for="start-floor" aria-live="polite"></output>
+                </div>
                 <button id="primary" type="button" class="primary">Begin mission <span>→</span></button>
                 <button id="secondary" type="button" class="secondary" hidden>Keep playing</button>
                 <p class="panel-note" id="panel-note">3 lives · unlimited ammo · no downloads</p>
@@ -48,10 +54,10 @@
         </section>
         <aside class="dossier" id="briefing">
           <div class="dossier-heading"><span>FIELD MANUAL</span><b>86</b></div>
-          <h2>Going down?</h2><p>The job is simple.<br>The building isn’t.</p>
+          <h2>Going down?</h2><p>Start on any floor. Each escape adds one more.</p>
           <div class="building-map" id="building-map" aria-label="Building floor and document map"></div>
           <div class="legend"><span><i class="file-dot"></i> SECRET FILE</span><span><i class="agent-dot"></i> YOU</span></div>
-          <ol class="instructions"><li><b>Find the red doors.</b> Hold ↑ or E / USE to steal a file.</li><li><b>Stand on a lift.</b> Hold ↑ / ↓ to call it and ride. Hold to travel several floors.</li><li><b>Stay one step ahead.</b> Crouch under shots. Jump and fire to drop a ceiling lamp.</li><li><b>Take the getaway.</b> All files collected? Find the car on the lowest floor.</li></ol>
+          <ol class="instructions"><li><b>Choose a start floor.</b> Enter a number or tap − / +. Every escape adds a floor.</li><li><b>Find the red doors.</b> Hold ↑ or E / USE to steal a file.</li><li><b>Stand on a lift.</b> Hold ↑ / ↓ to call it and ride. Hold to travel several floors.</li><li><b>Stay one step ahead.</b> Crouch under shots. Jump and fire to drop a ceiling lamp.</li><li><b>Take the getaway.</b> All files collected? Find the car on the lowest floor.</li></ol>
           <p class="tip">Yellow cabinet = medkit.<br>Quick takedowns build a ×5 score chain.</p>
         </aside>
       </div>

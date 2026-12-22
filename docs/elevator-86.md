@@ -13,17 +13,28 @@ from a shaft crouches; Space/Z jumps; X/J fires. P/Escape pauses, R opens a
 restart confirmation, M toggles sound. Pointer controls support simultaneous
 movement and fire, with per-pointer cancellation and focus-loss cleanup.
 
-The first mission has eight floors and four files. Each completed mission adds
-one floor, up to twenty. One required red document door is added every other
-mission, up to ten files. Mission 2 is 9 floors / 4 files; mission 3 is 10 / 5;
-mission 12 is 19 / 9; mission 13 reaches 20 / 10.
+The start floor is the roof of the first mission. Type a positive whole number
+or use the − / + buttons or arrow keys. Enter begins play. The briefing shows
+the file quota and next roof. Restart and Try again offer the original start
+floor, and you can change it before confirming. Cancel keeps the active run.
+Reloading returns to the eight-floor default.
 
-Documents are spread throughout the tower, including a file on the floor just
-above the getaway. The first document stays beside the starting position.
-After the cap, four repeating route arrangements shift document floors and
-sides, mirror guard posts and alternate patrolling guards with sentries. Floors,
-file quotas and enemy speed/fire/reinforcement limits stay bounded even on very
-high missions. All files remain collectible through the same controls.
+Each escape adds one floor without a gameplay cap. A new run always begins
+with mission 1, zero points and three lives. Choosing F25 leads to F26 on
+mission 2. With the default F08, mission 13 has 20 floors and mission 14 has
+21. The selector rejects values too large for precise JavaScript coordinates.
+
+One- and two-floor runs have a single file at spawn. From three floors up,
+documents span the tower from the roof to F02. The usual eight-floor start
+has four files and gets one more every other mission until ten. From twenty
+floors on, four routes rotate file placement, guard posts and sentry patterns.
+The mission strip points toward the nearest missing file. The desktop map
+follows the agent through up to twenty adjacent floors.
+
+Only nearby guards and lamps run in the simulation. Defeated guards and
+broken lamps stay gone when revisiting a floor. Distant empty lifts take
+at most four seconds to arrive once moving. Occupied cars keep the familiar
+one-stop ride and hold-to-continue controls.
 
 Taller buildings also get more time before the security alert and a larger
 escape-time bonus budget: the alarm starts at 150 seconds on eight floors and
@@ -75,8 +86,10 @@ blur, simultaneous pointers, release/cancellation and layout at 320×700,
 390×844, 768×1024 and 844×390. Touch is emulated; this is not real-device testing.
 
 `scripts/elevator-audit.mjs` runs that harness, then a separate ordinary-input
-mission and clearly isolated local fixtures for mission 2→3, the 20-floor cap,
-lower checkpoints, camera traversal, capped route changes and mission 1,000,000.
+mission and isolated local fixtures for mission 2→3, the 20→21 transition,
+lower checkpoints and the lobby camera on mission 1,000,000. The ordinary
+input checks include choosing a roof above 20, rejecting invalid starts,
+canceling a change, clearing F01, progressing to F02, and tapping the stepper.
 It also checks keyboard and emulated touch, saves screenshots and results, and
 supports a fixture-free `--live` smoke test against the public site. The test
 iframe stays onscreen as results grow so Chromium does not throttle its frames.
@@ -124,3 +137,10 @@ For the October 27 progression update, the newer rollback branch is
 `e3f8cbfe622355d84153b8f319c97eecc3cab5af`. This includes Starfall, Ironwing and
 the Games/Music navigation split. Revert only the progression release to undo
 this update; the older pre-Elevator reference predates those games.
+
+The rollback branch for selectable starts and uncapped height is
+`rollback/pre-elevator-endless-e2b8f82`. The local browser audit passed 70
+checks, including the 45-check harness result. An initial ordinary playthrough
+lost a life, so the driver now returns to the lift from the actual checkpoint
+after a death. The layout and touch checks cover emulated phones down to
+320×568 and 568×320. No physical phone was used.
