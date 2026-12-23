@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const W = 768, GAP = 112, TOP = 170, STEP = 1 / 60;
-  const DEFAULT_START = 8, MAX_FILES = 10, ACTIVE_FLOORS = 20;
+  const DEFAULT_START = 8, ACTIVE_FLOORS = 20;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const floorY = f => TOP + f * GAP;
   function random(seed) { let n = seed >>> 0; return () => { n += 0x6D2B79F5; let t = n; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -17,17 +17,38 @@
     // Reject malformed mission numbers before pixel arithmetic loses a floor.
     const mission = validStart(level) ? level : 1;
     const floors = (validStart(startFloor) ? startFloor : DEFAULT_START) + (mission - 1);
-    const files = floors <= 2 ? 1 : clamp(Math.floor(floors / 2), 2, MAX_FILES);
+    const files = floors <= 2 ? 1 : Math.max(2, Math.floor(floors / 2));
     const variant = floors < 20 ? 0 : (floors - 20) % 4;
-    const documents = Array.from({ length: files }, (_, i) => {
-      let floor = files === 1 ? 0 : Math.round(i * (floors - 2) / (files - 1));
-      if (variant && i > 0 && i < files - 1 && (i + variant) % 3 === 0) floor++;
-      const side = variant === 3 ? Math.floor(i / 2) % 2 : (i + variant) % 2;
-      return { x: i === 0 || side === 0 ? 98 : 664, floor };
-    });
-    return { floors, files, documents, variant,
+    return { floors, files, variant,
       alarmAt: 150 + (floors - 8) * 10,
       escapeBudget: 1800 + (floors - 8) * 50 };
+  }
+  // Derive each door by index, including the original route variations.
+  // On odd towers the extra gap goes in the middle, keeping the last file on F02.
+  function documentAt({ floors, files, variant }, i) {
+    if (i < 0 || i >= files) return null;
+    let floor = floors === 3 ? i : 2 * i;
+    if (floors >= 5 && floors % 2 && 2 * i >= files - 1) floor++;
+    if (variant && i > 0 && i < files - 1 && (i + variant) % 3 === 0) floor++;
+    const side = variant === 3 ? Math.floor(i / 2) % 2 : (i + variant) % 2;
+    return { index: i, x: i === 0 || side === 0 ? 98 : 664, floor };
+  }
+  // Work outwards from the current floor. Cache the result until the agent
+  // changes floors or takes a file, even when backtracking for a missed door.
+  function nearestDocument(s) {
+    if (s.secured.size === s.files) return null;
+    const floor = s.player.floor;
+    const cached = s.guide;
+    if (cached && cached.floor === floor && cached.count === s.secured.size) return cached.target;
+    let i = Math.min(s.files - 1, Math.floor(floor / 2));
+    while (i > 0 && documentAt(s, i).floor > floor) i--;
+    let j = i + 1;
+    while (s.secured.has(i)) i--;
+    while (s.secured.has(j)) j++;
+    const above = documentAt(s, i), below = documentAt(s, j);
+    const target = above && (!below || floor - above.floor <= below.floor - floor) ? above : below;
+    s.guide = { floor, count: s.secured.size, target };
+    return target;
   }
   function createGame(seed = 1986, startFloor = DEFAULT_START) {
     const s = { seed, rng: random(seed), mode: 'ready', level: 1, score: 0, lives: 3, health: 3, elapsed: 0, kills: 0, totalDocs: 0, chain: 0, chainTime: 0, events: [], bullets: [], particles: [], texts: [], shake: 0 };
@@ -39,7 +60,8 @@
     s.floors = plan.floors; s.variant = plan.variant;
     s.alarmAt = plan.alarmAt; s.escapeBudget = plan.escapeBudget;
     s.worldH = floorY(s.floors - 1) + 60;
-    s.time = 0; s.spawnClock = 12; s.bullets = []; s.particles = []; s.texts = []; s.docs = plan.documents.map(d => ({ ...d, taken: false, progress: 0 })); s.enemies = []; s.lights = []; s.supplies = [];
+    s.files = plan.files; s.secured = new Set(); s.guide = null;
+    s.time = 0; s.spawnClock = 12; s.bullets = []; s.particles = []; s.texts = []; s.docs = []; s.enemies = []; s.lights = []; s.supplies = [];
     s.player = { x: 115, y: floorY(0), floor: 0, vy: 0, dir: 1, grounded: true, crouch: false, riding: null, invul: 2, fire: 0, hack: 0, walk: 0 };
     s.checkpoint = { x: 115, floor: 0 }; s.respawn = 0;
     s.lifts = [246, 514].map((x, i) => {
@@ -53,12 +75,19 @@
     loadFloors(s);
     s.events.push({ type: 'level', level: s.level });
   }
-  // Simulate a moving window. Only defeated guards and broken lamps need
-  // a record outside it, so choosing a huge building costs no extra setup.
+  // Simulate a moving window. Only collected files, defeated guards and
+  // broken lamps need a record outside it, independent of starting height.
   function loadFloors(s) {
     const first = clamp(s.player.floor - 9, 0, Math.max(0, s.floors - ACTIVE_FLOORS));
     if (s.firstFloor === first) return;
     const end = Math.min(s.floors, first + ACTIVE_FLOORS);
+    // The two placement offsets above can shift a file at most two floors.
+    s.docs = [];
+    for (let i = Math.max(0, Math.floor(first / 2) - 1); i < s.files; i++) {
+      const d = documentAt(s, i);
+      if (d.floor >= end) break;
+      if (d.floor >= first) s.docs.push({ ...d, taken: s.secured.has(i), progress: 0 });
+    }
     const nearby = item => item.floor >= first && item.floor < end;
     s.enemies = s.enemies.filter(nearby);
     const lights = new Map(s.lights.filter(nearby).map(l => [l.floor, l]));
@@ -141,11 +170,11 @@
       for (const d of s.docs) {
         if (d === nearDoc && (input.up || input.use)) {
           d.progress += dt;
-          if (d.progress >= .55) { d.taken = true; s.totalDocs++; score(s, 500, d.x, floorY(d.floor) - 80); s.checkpoint = { x: d.x, floor: d.floor }; p.invul = Math.max(p.invul, .7); s.events.push({ type: 'document' }); burst(s, d.x, floorY(d.floor) - 32, '#f5ce72', 18); }
+          if (d.progress >= .55) { d.taken = true; s.secured.add(d.index); s.totalDocs++; score(s, 500, d.x, floorY(d.floor) - 80); s.checkpoint = { x: d.x, floor: d.floor }; p.invul = Math.max(p.invul, .7); s.events.push({ type: 'document' }); burst(s, d.x, floorY(d.floor) - 32, '#f5ce72', 18); }
         } else if (!d.taken) d.progress = Math.max(0, d.progress - dt * 2);
       }
       for (const item of s.supplies) if (!item.taken && item.floor === p.floor && Math.abs(item.x - p.x) < 23) { item.taken = true; s.health = Math.min(3, s.health + 1); score(s, 100, item.x, p.y - 50); say(s, item.x, p.y - 70, 'MEDKIT', '#70efdc'); s.events.push({ type: 'heal' }); }
-      if (p.floor === s.floors - 1 && p.x > 650 && p.grounded && s.docs.every(d => d.taken)) {
+      if (p.floor === s.floors - 1 && p.x > 650 && p.grounded && s.secured.size === s.files) {
         s.bonus = Math.max(0, s.escapeBudget - Math.floor(s.time) * 5) + s.health * 200; s.score += s.bonus; s.mode = 'escaped'; s.events.push({ type: 'escaped' }); return;
       }
     }
@@ -203,5 +232,5 @@
     s.particles = s.particles.filter(a => a.life > 0);
     for (const t of s.texts) { t.y -= 22 * dt; t.life -= dt; } s.texts = s.texts.filter(t => t.life > 0);
   }
-  return { W, GAP, TOP, STEP, DEFAULT_START, MAX_FILES, validStart, missionPlan, floorY, clamp, random, createGame, start, next, update };
+  return { W, GAP, TOP, STEP, DEFAULT_START, validStart, missionPlan, documentAt, nearestDocument, floorY, clamp, random, createGame, start, next, update };
 });

@@ -42,7 +42,7 @@ document.getElementById('run').onclick = async () => {
     check(d.getElementById('sound').getAttribute('aria-pressed') === String(muted), 'Mute state and accessible pressed state agree');
     // Win fixture starts beside the last legitimate objective. Collection and
     // escape still go through normal UI input and production rules.
-    s.docs.forEach((file, i) => { file.taken = i < s.docs.length - 1; }); const last = s.docs.at(-1); at(last.x,last.floor); await hold('KeyE',700);
+    s.docs.forEach((file, i) => { file.taken = i < s.docs.length - 1; if (file.taken) s.secured.add(i); }); const last = s.docs.at(-1); at(last.x,last.floor); await hold('KeyE',700);
     check(s.docs.every(file=>file.taken), 'Last file unlocks getaway objective');
     at(645,s.floors-1); await hold('ArrowRight',150); await wait(80);
     check(snap().mode === 'escaped' && d.getElementById('panel-title').textContent === 'CLEAN GETAWAY.', 'Reaching car with every file opens victory screen');

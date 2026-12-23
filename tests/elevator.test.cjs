@@ -28,7 +28,7 @@ test('lifts stop at roof and ground; jumping cannot detach from a moving car', (
 test('medkits are one-shot and health is capped', () => { const s = game(); place(s, 370, 3); s.health = 2; run(s, {}, .1); assert.equal(s.health, 3); assert.equal(s.score, 100); s.health = 1; run(s, {}, .2); assert.equal(s.health, 1); });
 test('death spends one life, respawns at last document, and preserves files', () => { const s = game(); place(s, 664, 2); run(s, { use: true }, .7); assert.equal(s.docs[1].taken, true); place(s, 500, 3); s.health = 1; s.bullets = [{ x: 485, y: s.player.y - 24, vx: 210, hostile: true, life: 2 }]; run(s, {}, .1); assert.equal(s.lives, 2); run(s, {}, 2); assert.equal(s.health, 3); assert.equal(s.player.floor, 2); assert.equal(s.player.x, 664); assert.ok(s.player.invul > 0); assert.ok(s.docs[1].taken); });
 test('last life shows gameover without a negative life or score', () => { const s = game(); place(s, 150); s.health = 1; s.lives = 1; s.bullets = [{ x: 130, y: s.player.y - 24, vx: 210, hostile: true, life: 2 }]; run(s, {}, 1); assert.equal(s.mode, 'gameover'); assert.equal(s.lives, 0); assert.equal(s.health, 0); });
-test('escape is locked until every file has been secured', () => { const s = game(); place(s, 690, 7); run(s, {}, .1); assert.equal(s.mode, 'playing'); s.docs.forEach(d => d.taken = true); run(s, {}, .1); assert.equal(s.mode, 'escaped'); assert.ok(s.bonus > 0); const score = s.score; run(s, {}, 5); assert.equal(s.score, score); });
+test('escape is locked until every file has been secured', () => { const s = game(); place(s, 690, 7); run(s, {}, .1); assert.equal(s.mode, 'playing'); s.docs.forEach(d => { d.taken = true; s.secured.add(d.index); }); run(s, {}, .1); assert.equal(s.mode, 'escaped'); assert.ok(s.bonus > 0); const score = s.score; run(s, {}, 5); assert.equal(s.score, score); });
 test('next mission increases floors and guards, preserves score, and replenishes life/health', () => { const s = game(); s.mode = 'escaped'; s.score = 4200; s.health = 2; E.next(s); assert.equal(s.level, 2); assert.equal(s.floors, 9); assert.equal(s.score, 4200); assert.equal(s.lives, 4); assert.equal(s.health, 3); assert.equal(s.mode, 'playing'); assert.ok(s.enemies.length > 8); assert.ok(s.docs.every(d => !d.taken)); });
 test('twenty wins add twenty floors while lives, guards and shots stay bounded', () => { const s = game(); for (let i = 0; i < 20; i++) { s.mode = 'escaped'; E.next(s); } assert.equal(s.floors, 28); assert.equal(s.lives, 5); run(s, { fire: true }, 30); assert.ok(s.enemies.length <= 60); assert.ok(s.bullets.length < 50); assert.ok(s.particles.length < 250); });
 test('entire mission is traversable using only movement, lift and use inputs', () => {
@@ -53,14 +53,20 @@ function mission(level, quiet = true) {
   return s;
 }
 
-test('one floor each mission with a ten-file ceiling', () => {
+test('the chosen height sets the quota even beyond twenty floors', () => {
+  for (const [roof, files] of [[1,1],[2,1],[3,2],[8,4],[9,4],[20,10],[21,10],[22,11],[25,12],[26,13],[50,25],[101,50],[1000000,500000],[1000000000000,500000000000]]) {
+    assert.equal(E.missionPlan(1, roof).files, files, 'F' + roof);
+    if (roof >= 8) assert.equal(E.missionPlan(roof - 7).files, files);
+  }
+});
+test('one floor each mission adds another file every other mission', () => {
   const expected = [[8,4],[9,4],[10,5],[11,5],[12,6],[13,6],[14,7],[15,7],
-    [16,8],[17,8],[18,9],[19,9],[20,10],[21,10],[22,10],[23,10]];
+    [16,8],[17,8],[18,9],[19,9],[20,10],[21,10],[22,11],[23,11],[24,12]];
   const s = game();
   expected.forEach(([floors, files], i) => {
     assert.equal(s.level, i + 1);
     assert.equal(s.floors, floors, `mission ${i + 1} height`);
-    assert.equal(s.docs.length, files, `mission ${i + 1} required files`);
+    assert.equal(s.files, files, `mission ${i + 1} required files`);
     s.mode = 'escaped'; E.next(s);
   });
 });
@@ -74,7 +80,14 @@ test('a selected roof starts a fresh run, adds one on escape and keeps the score
     assert.equal(new Set(s.docs.map(d => d.floor)).size, s.docs.length);
     assert.ok(s.docs.length > 0 && s.docs.every(d => d.floor >= 0 && d.floor < roof));
     run(s, {use:true}, .7); assert.ok(s.docs[0].taken);
-    s.docs.forEach(d => d.taken = true); place(s, 680, roof - 1); E.update(s);
+    if (roof === 1000000) {
+      assert.equal(s.files, 500000); assert.ok(s.docs.length <= 12);
+      place(s, 680, roof - 1); E.update(s); assert.equal(s.mode, 'playing');
+      s.mode = 'escaped';
+    } else {
+      for (let i=1; i<s.files; i++) s.secured.add(i);
+      place(s, 680, roof - 1); E.update(s);
+    }
     assert.equal(s.mode, 'escaped'); const score = s.score;
     E.next(s); assert.equal(s.floors, roof + 1); assert.equal(s.score, score);
     assert.equal(s.level, 2); assert.equal(s.player.floor, 0);
@@ -85,11 +98,15 @@ test('all missions distribute unique reachable documents from roof through the l
     const s = mission(level);
     assert.equal(s.docs[0].floor, 0);
     assert.equal(s.docs[0].x, 98, 'familiar first document stays beside spawn');
-    assert.equal(s.docs.at(-1).floor, s.floors - 2, `mission ${level} has a file just above getaway`);
-    assert.equal(new Set(s.docs.map(d => d.floor)).size, s.docs.length);
-    assert.ok(s.docs.every(d => d.floor >= 0 && d.floor < s.floors - 1 && [98,664].includes(d.x)));
-    const maxGap = Math.ceil((s.floors - 2) / (s.docs.length - 1)) + 1;
-    for (let i=1;i<s.docs.length;i++) assert.ok(s.docs[i].floor-s.docs[i-1].floor <= maxGap, 'files span the full height evenly');
+    assert.equal(E.documentAt(s,s.files-1).floor, s.floors - 2, `mission ${level} has a file just above getaway`);
+    const maxGap = Math.ceil((s.floors - 2) / (s.files - 1)) + 1;
+    let previous = -1;
+    for (let i = 0; i < s.files; i++) {
+      const d = E.documentAt(s,i);
+      assert.ok(d.floor > previous && d.floor < s.floors - 1 && [98,664].includes(d.x));
+      assert.ok(d.floor-previous <= maxGap, 'files span the full height evenly');
+      previous = d.floor;
+    }
     assert.equal(s.worldH, E.floorY(s.floors-1)+60);
   }
 });
@@ -100,7 +117,7 @@ test('growing towers rotate file routes and guard posts past twenty', () => {
   assert.ok(twenty[2].enemies.some(e=>e.sentry));
   assert.ok(twenty[2].enemies.some(e=>!e.sentry));
   assert.notDeepEqual(twenty[2].enemies.filter(e=>e.sentry).map(e=>e.floor),twenty[3].enemies.filter(e=>e.sentry).map(e=>e.floor));
-  for (const s of twenty) { assert.equal(s.floors, s.level + 7); assert.equal(s.docs.length,10); assert.equal(s.enemies.length,36); }
+  for (const s of twenty) { assert.equal(s.floors, s.level + 7); assert.equal(s.files,Math.floor(s.floors/2)); assert.equal(s.enemies.length,36); }
 });
 test('sentries hold their post and telegraph shots; patrollers keep moving', () => {
   const s=mission(15,false);s.spawnClock=1e6;
@@ -112,7 +129,7 @@ test('sentries hold their post and telegraph shots; patrollers keep moving', () 
 });
 test('very high missions retain bounded difficulty, effects and entity counts', () => {
   const s=mission(1000000,false);s.player.invul=1e6;
-  assert.equal(s.floors,1000007);assert.equal(s.docs.length,10);assert.equal(s.lights.length,20);
+  assert.equal(s.floors,1000007);assert.equal(s.files,500003);assert.ok(s.docs.length<=12);assert.equal(s.lights.length,20);
   assert.ok(s.enemies.every(e=>Number.isFinite(e.speed)&&e.speed<=60));
   run(s,{fire:true},60);
   assert.ok(s.enemies.length<=57);assert.ok(s.bullets.length<50);assert.ok(s.particles.length<250);
@@ -127,7 +144,11 @@ test('both elevators traverse all twenty floors in both directions and stop at b
   }
 });
 test('tall tower checkpoint deaths preserve the lower-floor objective and cleanly respawn', () => {
-  const s=mission(16), file=s.docs.at(-1);place(s,file.x,file.floor);run(s,{use:true},.7);
+  const s=mission(16);
+  s.player.x=246;s.player.invul=100;
+  while(s.player.floor<s.floors-2 && s.time<30) E.update(s,{down:true});
+  const file=s.docs.at(-1);assert.equal(file.floor,s.floors-2);
+  place(s,file.x,file.floor);run(s,{use:true},.7);
   assert.ok(file.taken);place(s,500,s.floors-1);s.health=1;
   s.bullets=[{x:485,y:s.player.y-24,vx:210,hostile:true,life:2}];run(s,{},2);
   assert.equal(s.lives,3);assert.equal(s.player.floor,s.floors-2);assert.equal(s.player.x,file.x);assert.equal(s.health,3);assert.ok(file.taken);
@@ -137,7 +158,7 @@ test('expanded building gets proportionate alarm and escape-time budgets', () =>
   assert.equal(first.alarmAt,150);assert.equal(first.escapeBudget,1800);
   assert.equal(twenty.alarmAt,270);assert.equal(twenty.escapeBudget,2400);
   const later=mission(1000000);assert.ok(later.alarmAt>twenty.alarmAt);assert.ok(later.escapeBudget>twenty.escapeBudget);
-  twenty.time=200;twenty.docs.forEach(d=>d.taken=true);place(twenty,690,19);E.update(twenty);
+  twenty.time=200;twenty.docs.forEach(d=>{d.taken=true;twenty.secured.add(d.index);});place(twenty,690,19);E.update(twenty);
   assert.equal(twenty.mode,'escaped');assert.equal(twenty.bonus,2000);
 });
 test('growing layouts beyond twenty can be fully cleared using only walking, lifts and collection', () => {
@@ -145,8 +166,8 @@ test('growing layouts beyond twenty can be fully cleared using only walking, lif
     const s=mission(level);s.player.invul=1e5;
     const walk=x=>{let limit=600;while(s.mode==='playing'&&Math.abs(s.player.x-x)>2&&limit--)E.update(s,{left:s.player.x>x,right:s.player.x<x});assert.ok(limit>0,`mission ${level} walk`);};
     const ride=f=>{walk(246);let limit=1800;while((s.player.floor!==f||s.player.riding!==null)&&limit--)E.update(s,{down:s.player.floor<f,up:s.player.floor>f});assert.ok(limit>0,`mission ${level} lift`);};
-    for(const file of s.docs){ride(file.floor);walk(file.x);run(s,{use:true},.7);assert.ok(file.taken);}
-    ride(s.floors-1);walk(665);assert.equal(s.mode,'escaped');assert.equal(s.totalDocs,s.docs.length);
+    for(let i=0;i<s.files;i++){const file=E.documentAt(s,i);ride(file.floor);walk(file.x);run(s,{use:true},.7);assert.ok(s.secured.has(i));}
+    ride(s.floors-1);walk(665);assert.equal(s.mode,'escaped');assert.equal(s.totalDocs,s.files);
   }
 });
 test('invalid start values cannot build a broken tower', () => {
@@ -183,4 +204,31 @@ test('a far lift is callable and a distant death returns to a populated checkpoi
   s.bullets=[{x:240,y:s.player.y-24,vx:210,hostile:true,life:2}];
   run(s,{},2);assert.equal(s.health,3);assert.equal(s.player.floor,0);assert.equal(s.lights[0].floor,0);
   assert.ok(s.enemies.some(e=>e.floor===1));
+});
+test('a distant missed file blocks escape, guides the return and scores only once', () => {
+  const s=E.createGame(86,50); E.start(s); s.player.invul=1e6;s.spawnClock=1e6;
+  function ride(floor) {
+    s.player.x=246;
+    for(let i=0; i<4000 && s.player.floor!==floor; i++) E.update(s,{up:floor<s.player.floor,down:floor>s.player.floor});
+    assert.equal(s.player.floor,floor);
+  }
+  function steal(i) {
+    const d=E.documentAt(s,i); ride(d.floor); s.player.x=d.x;
+    run(s,{use:true},.7); assert.ok(s.secured.has(i));
+  }
+  for(let i=1;i<25;i++) steal(i);
+  ride(49);s.player.x=680;E.update(s);
+  assert.equal(s.mode,'playing');assert.equal(s.secured.size,24);
+  assert.ok(s.docs.every(d=>d.taken));assert.equal(E.nearestDocument(s).floor,0);
+  const score=s.score;steal(1);assert.equal(s.score,score);
+  steal(0);assert.equal(s.score,score+500);assert.equal(E.nearestDocument(s),null);
+  ride(49);s.player.x=680;E.update(s);assert.equal(s.mode,'escaped');
+  E.next(s);assert.equal(s.files,25);assert.equal(s.secured.size,0);
+  assert.equal(s.totalDocs,25);assert.equal(E.nearestDocument(s).floor,0);
+});
+test('very tall custom starts require no upfront list of all red doors', () => {
+  const s=E.createGame(86,1000000000000);
+  assert.equal(s.files,500000000000);assert.ok(s.docs.length<=12);
+  assert.equal(E.documentAt(s,s.files-1).floor,s.floors-2);
+  assert.equal(E.nearestDocument(s).index,0);
 });

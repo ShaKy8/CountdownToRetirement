@@ -28,7 +28,12 @@
     $('higher').disabled = n !== null && !E.validStart(n + 1);
     $('primary').disabled = !n;
     start.setAttribute('aria-invalid', String(!n));
-    $('floor-summary').textContent = n ? `${fileLabel(E.missionPlan(1, n).files)} · Next roof ${floorLabel(n + 1)}` : (Number(start.value) > 0 && /^\d+$/.test(start.value) ? 'Floor too large. Try fewer digits.' : 'Enter a whole floor from 1 up.');
+    if (n) {
+      const current = fileLabel(E.missionPlan(1, n).files), next = E.missionPlan(2, n);
+      $('floor-summary').textContent = `${current} · Next ${floorLabel(next.floors)}${n < 10000 ? ' / ' + fileLabel(next.files) : ''}`;
+    } else {
+      $('floor-summary').textContent = Number(start.value) > 0 && /^\d+$/.test(start.value) ? 'Floor too large. Try fewer digits.' : 'Enter a whole floor from 1 up.';
+    }
     if (n && overlayMode === 'ready' && n !== state.floors) {
       state = E.createGame(state.seed, n); refresh();
     }
@@ -62,7 +67,7 @@
       ready: ['TRANSMISSION 001 / CLASSIFIED', 'NIGHT SHIFT.', 'Steal the red-door files and reach the car on F01. Each escape adds a floor.', 'Begin mission →', '3 lives · unlimited ammo'],
       paused: ['TRANSMISSION ON HOLD', 'TAKE A BREATHER.', 'Your mission is safe. Resume when you’re ready.', 'Resume mission →', 'P or Escape to resume'],
       restart: ['NEW ASSIGNMENT', 'START OVER?', 'Reset your run and score. Your best stays saved.', 'Restart mission →', ''],
-      escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${fileLabel(state.docs.length)} secured. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
+      escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${fileLabel(state.files)} secured. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
       gameover: ['SIGNAL LOST / MISSION ENDED', 'BUSTED.', `Mission ${state.level} · ${fileLabel(state.totalDocs)} · ${state.kills} takedowns`, 'Try again →', `Score ${state.score.toLocaleString()} · Best ${best.toLocaleString()}`]
     }[kind];
     $('panel-kicker').textContent = data[0]; $('panel-title').textContent = data[1]; $('panel-copy').textContent = data[2]; $('primary').textContent = data[3]; $('panel-note').textContent = data[4];
@@ -113,19 +118,18 @@
   function refresh() {
     $('score').textContent = String(state.score).padStart(6, '0'); $('best').textContent = String(best).padStart(6, '0'); $('level').textContent = String(state.level).padStart(2, '0');
     $('health').textContent = Array.from({ length: 3 }, (_, i) => i < state.health ? '♥' : '♡').join(' '); $('health').setAttribute('aria-label', `${state.health} health`); $('lives').textContent = `${state.lives} ${state.lives === 1 ? 'LIFE' : 'LIVES'}`;
-    const count = state.docs.filter(d => d.taken).length, floor = state.floors - state.player.floor;
+    const count = state.secured.size, floor = state.floors - state.player.floor;
     $('floor').textContent = floorLabel(floor);
     for (const id of ['score', 'best', 'level']) $(id).classList.toggle('long', $(id).textContent.length > 6);
-    const target = state.docs.filter(d => !d.taken).sort((a,b) => Math.abs(a.floor - state.player.floor) - Math.abs(b.floor - state.player.floor))[0];
+    const target = E.nearestDocument(state);
     let objective = 'STEAL THE FILES · ESCAPE ON F01';
     if (state.mode !== 'ready') {
       const arrow = target && (target.floor === state.player.floor ? (Math.abs(target.x - state.player.x) < 27 ? '◆' : target.x < state.player.x ? '←' : '→') : target.floor < state.player.floor ? '↑' : '↓');
-      objective = target ? `${count}/${state.docs.length} FILES · ${arrow} ${floorLabel(state.floors - target.floor)} · HOLD ↑ / USE` : 'ALL FILES SECURED. REACH THE CAR ON F01 →';
+      objective = target ? `${count}/${state.files} FILES · ${arrow} ${floorLabel(state.floors - target.floor)} · HOLD ↑ / USE` : 'ALL FILES SECURED. REACH THE CAR ON F01 →';
     }
     if ($('objective').textContent !== objective) $('objective').textContent = objective;
     // A local map stays readable even when the next file is far away.
-    const length = Math.min(20, state.floors);
-    const first = E.clamp(state.player.floor - 9, 0, state.floors - length);
+    const length = state.lights.length, first = state.firstFloor;
     const map = Array.from({ length }, (_, row) => {
       const f = first + row;
       const doc = state.docs.find(d => d.floor === f); return `<div class="map-floor${f === state.player.floor ? ' current' : ''}" aria-label="Floor ${state.floors - f}${doc ? doc.taken ? ', file secured' : ', secret file' : ''}${f === state.player.floor ? ', your position' : ''}"><span>${String(state.floors - f).padStart(2, '0')}</span><div class="track">${doc ? `<i class="marker${doc.taken ? ' taken' : ''}"></i>` : ''}${f === state.player.floor ? '<i class="you"></i>' : ''}</div></div>`;
@@ -145,6 +149,6 @@
     requestAnimationFrame(frame);
   }
   // Read-only diagnostics for audits; gameplay is driven solely by real inputs.
-  window.Elevator86App = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify({ mode: state.mode, paused, level: state.level, score: state.score, best, lives: state.lives, health: state.health, time: state.time, player: state.player, docs: state.docs, lifts: state.lifts, enemies: state.enemies, bullets: state.bullets, floors: state.floors, muted: sound.muted, audio: sound.ctx?.state || 'locked', overlay: overlayMode })) });
+  window.Elevator86App = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify({ mode: state.mode, paused, level: state.level, score: state.score, best, lives: state.lives, health: state.health, time: state.time, player: state.player, docs: state.docs, files: state.files, collected: state.secured.size, lifts: state.lifts, enemies: state.enemies, bullets: state.bullets, floors: state.floors, muted: sound.muted, audio: sound.ctx?.state || 'locked', overlay: overlayMode })) });
   renderer.resize(); refresh(); panel('ready'); requestAnimationFrame(frame);
 })();

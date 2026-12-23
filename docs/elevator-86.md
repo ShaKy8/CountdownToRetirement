@@ -24,15 +24,21 @@ with mission 1, zero points and three lives. Choosing F25 leads to F26 on
 mission 2. With the default F08, mission 13 has 20 floors and mission 14 has
 21. The selector rejects values too large for precise JavaScript coordinates.
 
-One- and two-floor runs have a single file at spawn. From three floors up,
-documents span the tower from the roof to F02. The usual eight-floor start
-has four files and gets one more every other mission until ten. From twenty
-floors on, four routes rotate file placement, guard posts and sentry patterns.
+The number of files depends on tower height whether you select that height
+or reach it by playing. F01 and F02 have one file at spawn, F03 has two.
+From F04 up the quota is half the floor count rounded down, with no file cap.
+F08 has four files, F22 has eleven, F25 has twelve and F26 has thirteen.
+From three floors up, documents span the tower from the roof to F02. From
+twenty floors on, four routes rotate file placement, guard posts and sentries.
 The mission strip points toward the nearest missing file. The desktop map
 follows the agent through up to twenty adjacent floors.
 
-Only nearby guards and lamps run in the simulation. Defeated guards and
-broken lamps stay gone when revisiting a floor. Distant empty lifts take
+Only nearby guards, lamps and doors are loaded. Each file has a stable index.
+The mission keeps a set of indices already secured, so leaving a floor never
+forgets a pickup or unlocks the exit with files still missing. The snapshot's
+`docs` lists nearby doors, `files` is the full quota, and `collected` counts
+all files taken in this mission. Defeated guards and broken lamps stay gone
+when revisiting a floor. Distant empty lifts take
 at most four seconds to arrive once moving. Occupied cars keep the familiar
 one-stop ride and hold-to-continue controls.
 
@@ -86,9 +92,9 @@ blur, simultaneous pointers, release/cancellation and layout at 320×700,
 390×844, 768×1024 and 844×390. Touch is emulated; this is not real-device testing.
 
 `scripts/elevator-audit.mjs` runs that harness, then a separate ordinary-input
-mission and isolated local fixtures for mission 2→3, the 20→21 transition,
+mission and isolated local fixtures for mission 2→3, the 20→21→22 transitions,
 lower checkpoints and the lobby camera on mission 1,000,000. The ordinary
-input checks include choosing a roof above 20, rejecting invalid starts,
+input checks include previewing F22, F25, F50 and F1000000, rejecting invalid starts,
 canceling a change, clearing F01, progressing to F02, and tapping the stepper.
 It also checks keyboard and emulated touch, saves screenshots and results, and
 supports a fixture-free `--live` smoke test against the public site. The test
@@ -144,3 +150,7 @@ checks, including the 45-check harness result. An initial ordinary playthrough
 lost a life, so the driver now returns to the lift from the actual checkpoint
 after a death. The layout and touch checks cover emulated phones down to
 320×568 and 568×320. No physical phone was used.
+
+The file quota update has rollback branch `rollback/pre-elevator-files-413ff24`.
+The local audit passed 79 checks, including the transition from F21 to F22,
+the 25-file preview at F50 on emulated touch and the first pickup there.

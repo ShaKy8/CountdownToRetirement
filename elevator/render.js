@@ -96,7 +96,7 @@
       this.rect(643, carY - 33, 18, 13, '#8ab8b0'); this.rect(665, carY - 33, 21, 13, '#69a3a5');
       this.rect(611, carY - 14, 115, 6, '#558d91'); this.rect(715, carY - 20, 10, 5, C.gold);
       for (const x of [632, 696]) { this.rect(x - 7, carY - 10, 14, 14, '#0c1823'); this.rect(x - 3, carY - 6, 6, 6, '#839190'); }
-      const cleared = s.docs.every(d => d.taken); this.text(cleared ? 'GETAWAY →' : 'ALL FILES REQUIRED', 669, carY - 48, 9, cleared ? C.mint : '#bdc7b9', 'center');
+      const cleared = s.secured.size === s.files; this.text(cleared ? 'GETAWAY →' : 'ALL FILES REQUIRED', 669, carY - 48, 9, cleared ? C.mint : '#bdc7b9', 'center');
       for (const e of s.enemies) {
         this.agent(e.x, e.y, e.dir, false, e.walk, false, e.aim > 0, e.stun > 0);
         if (e.aim > 0) { this.text('!', e.x, e.y - 47, 14, C.red, 'center'); this.rect(e.x - 12, e.y - 42, 24 * (1 - e.aim / .65), 2, C.red); }
@@ -115,7 +115,10 @@
       }
       c.restore(); this.scroll = 0;
       // Screen furniture stays legible while the world scrolls.
-      this.rect(9, 9, 121, 25, '#0b1726dc'); this.text(`FILES ${s.docs.filter(d => d.taken).length} / ${s.docs.length}`, 18, 26, 13, C.gold);
+      const counter = `FILES ${s.secured.size} / ${s.files}`;
+      const size = Math.min(13, Math.floor((this.w - 130) / (counter.length * .61)));
+      this.rect(9, 9, Math.max(121, 18 + counter.length * size * .61), 25, '#0b1726dc');
+      this.text(counter, 18, 26, size, C.gold);
       if (s.chain > 1 && s.chainTime > 0) this.text(`CHAIN ×${s.chain}`, this.w - 12, 27, 12, C.mint, 'right');
       else this.text(s.time > s.alarmAt ? 'SECURITY ALERT' : 'HELIOS TOWER', this.w - 12, 26, 10, s.time > s.alarmAt ? C.red : '#afc4bf', 'right');
       if (s.respawn > 0) { this.rect(this.w / 2 - 100, this.h / 2 - 25, 200, 50, '#101f2beb'); this.text('REDEPLOYING…', this.w / 2, this.h / 2 + 5, 16, C.gold, 'center'); }

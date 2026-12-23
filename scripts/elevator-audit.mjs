@@ -18,8 +18,8 @@ async function setFloor(text){
  await b.S('Input.insertText',{text});
 }
 async function collect(){
- const before=(await snap()).docs.filter(d=>d.taken).length;
- await b.key('KeyE');await until(async()=>(await snap()).docs.filter(d=>d.taken).length>before);await b.key('KeyE',false);
+ const before=(await snap()).collected;
+ await b.key('KeyE');await until(async()=>(await snap()).collected>before);await b.key('KeyE',false);
 }
 async function touch(selector,done){
  const point=await b.E(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,id:1}})()`);
@@ -82,7 +82,7 @@ try {
  await tap('KeyP');const paused=(await snap()).time;await wait(150);gate((await snap()).time===paused,'pause freezes the progressed mission');
  if(!live){
   await b.nav(origin+'/elevator/');await captureFixture();await fixture(2);
-  await b.E("(()=>{const s=qaState;s.docs.forEach(d=>d.taken=true);Object.assign(s.player,{x:645,floor:s.floors-1,y:Elevator86.floorY(s.floors-1)})})()");
+  await b.E("(()=>{const s=qaState;s.docs.forEach(d=>{d.taken=true;s.secured.add(d.index)});Object.assign(s.player,{x:645,floor:s.floors-1,y:Elevator86.floorY(s.floors-1)})})()");
   await walk(675);await b.click('#primary');s=await snap();gate(s.level===3&&s.floors===10&&s.docs.length===5,'mission three adds the first extra required file (boundary fixture)');
   await fixture(13);s=await snap();gate(s.floors===20&&s.docs.length===10,'mission 13 reaches twenty floors and ten files');
   await walk(246);await ride(19);await wait(500);
@@ -95,11 +95,15 @@ try {
   await b.E("(()=>{const s=qaState;s.health=1;s.player.invul=0;s.bullets=[{x:s.player.x-15,y:s.player.y-24,vx:210,hostile:true,life:2}]})()");await wait(1900);
   s=await snap();gate(s.health===3&&s.player.floor===18&&s.player.x===lower.x&&s.docs.at(-1).taken,'twenty-floor death returns to the lower checkpoint');
   const previousRoute=s.docs.map(d=>[d.floor,d.x]);
-  await b.E('qaState.docs.forEach(d=>d.taken=true)');await walk(246);await ride(19);await walk(675);
+  await b.E('qaState.docs.forEach(d=>{d.taken=true;qaState.secured.add(d.index)})');await walk(246);await ride(19);await walk(675);
   const copy=await b.E('document.querySelector("#panel-copy").textContent');gate(copy.includes('Next: 21 floors, 10 files.'),'twenty-floor victory offers floor 21');
   await b.screenshot(out+'/twenty-victory.png');await b.click('#primary');s=await snap();
   gate(s.level===14&&s.floors===21&&s.docs.length===10&&JSON.stringify(s.docs.map(d=>[d.floor,d.x]))!==JSON.stringify(previousRoute),'mission 14 adds floor 21 with a different file route');
-  await fixture(1000000);s=await snap();gate(s.floors===1000007&&s.docs.length===10&&s.enemies.length<=40,'millionth mission renders with bounded active guards');
+  await b.E("(()=>{const s=qaState;for(let i=0;i<s.files;i++)s.secured.add(i);Object.assign(s.player,{x:645,floor:s.floors-1,y:Elevator86.floorY(s.floors-1)})})()");
+  await walk(675);gate(await b.E('document.querySelector("#panel-copy").textContent.includes("Next: 22 floors, 11 files.")'),'victory shows the first quota above ten');
+  await b.click('#primary');s=await snap();
+  gate(s.floors===22&&s.files===11&&s.collected===0,'mission 15 starts with eleven required files');
+  await fixture(1000000);s=await snap();gate(s.floors===1000007&&s.files===500003&&s.docs.length<=12&&s.enemies.length<=40,'millionth mission renders with bounded active guards');
   await b.E("(()=>{const s=qaState;const floor=s.floors-2;Object.assign(s.player,{x:246,floor,y:Elevator86.floorY(floor)});Object.assign(s.lifts[0],{floor,target:floor,y:s.player.y})})()");
   await ride(1000006);await wait(550);cam=await b.E('qaCamera');s=await snap();
   gate(Math.abs(cam.y-(Elevator86WorldHeight(s)-cam.h))<2&&await b.E('document.querySelectorAll(".map-floor").length===20&&document.querySelector(".map-floor.current span").textContent==="01"'),'camera and scrolling map reach a distant lobby');
@@ -118,11 +122,17 @@ try {
   await setFloor(value);
   gate(await b.E('document.querySelector("#primary").disabled')&&(await snap()).mode==='ready','reject invalid start '+value);
  }
- await setFloor('25');await tap('ArrowUp');await tap('ArrowDown');
+ for(const [floor,files] of [[22,11],[50,25],[1000000,500000],[25,12]]){
+  await setFloor(String(floor));
+  const preview=await b.E('document.querySelector("#floor-summary").textContent');
+  gate(preview.startsWith(files+' files')&&(await snap()).files===files,'preview and mission agree on F'+floor,preview);
+ }
+ await b.screenshot(out+'/quota-25.png');
+ await tap('ArrowUp');gate((await snap()).files===13,'step from 25 to 26 adds one file');await tap('ArrowDown');
  gate(await b.E('document.querySelector("#start-floor").value==="25"&&document.querySelector("#floor-summary").textContent.includes("F26")'),'keyboard previews a custom start');
- await tap('Enter');s=await snap();gate(s.floors===25&&s.level===1&&s.score===0&&s.mode==='playing','Enter begins a fresh 25-floor tower');
+ await tap('Enter');s=await snap();gate(s.floors===25&&s.files===12&&s.level===1&&s.score===0&&s.mode==='playing','Enter begins a fresh 25-floor tower');
  await collect();await wait(200);s=await snap();
- gate(s.docs[0].taken&&await b.E('document.querySelector("#objective").textContent.includes("F22")'),'nearest remaining file appears on the HUD');
+ gate(s.docs[0].taken&&s.collected===1&&await b.E('document.querySelector("#objective").textContent.includes("1/12 FILES · ↓ F23")'),'nearest remaining file appears on the HUD');
  await b.screenshot(out+'/floor-25.png');
  await b.click('#restart');await setFloor('2');await b.click('#secondary');s=await snap();
  gate(s.floors===25&&s.score===500&&s.docs[0].taken,'cancel preserves custom run and score');
@@ -140,10 +150,13 @@ try {
  await b.size(390,844,true);await wait(300);
  await touch('#higher');await touch('#higher');await touch('#lower');
  gate(await b.E('document.querySelector("#start-floor").value==="9"'),'touch stepper selects floor 9');
+ await setFloor('49');await touch('#higher');
+ gate((await snap()).files===25,'touch stepper updates the quota at floor 50');
+ await b.screenshot(out+'/phone-50.png');
  await touch('#primary');await touch('[data-action=use]',async()=>(await snap()).docs[0].taken);
  await touch('[data-action=right]',async()=>(await snap()).player.x>=239);
  await touch('[data-action=down]',async()=>(await snap()).player.floor===1);
- s=await snap();gate(s.floors===9&&s.player.floor===1&&s.docs[0].taken,'touch collects a file and takes the lift on a chosen roof');
+ s=await snap();gate(s.floors===50&&s.files===25&&s.collected===1&&s.player.floor===1&&s.docs[0].taken,'touch collects a file and takes the lift on a chosen roof');
  await b.screenshot(out+'/touch-ride.png');
  gate(b.errors.length===0,'no uncaught browser exceptions',b.errors);
 } finally {await writeFile(out+'/results.json',JSON.stringify(results,null,2));await b.close();}
