@@ -25,6 +25,8 @@
       else if (type === 'kill') { t(110, .1, 'sawtooth', .23, 40); t(440, .08, 'triangle', .2, 220, .05); }
       else if (type === 'hurt') { t(98, .24, 'sawtooth', .35, 35); t(103, .25, 'square', .2, 39); }
       else if (type === 'document' || type === 'heal') [440, 554, 659, 880].forEach((f, i) => t(f, .17, 'triangle', .45, 0, i * .075));
+      else if (type === 'gold') [659, 988, 1319, 1661, 1976].forEach((f, i) => t(f, .23, 'triangle', .38, 0, i * .06));
+      else if (type === 'express') { t(156, .33, 'triangle', .42, 784); t(311, .25, 'sine', .28, 1568, .05); }
       else if (type === 'ding') { t(740, .2, 'sine', .4); t(988, .3, 'sine', .18, 0, .12); }
       else if (type === 'lift' || type === 'call') t(88, .3, 'triangle', .25, 122);
       else if (type === 'glass') [1200, 1850, 2400].forEach((f, i) => t(f, .13, 'triangle', .15, 400, i * .04));

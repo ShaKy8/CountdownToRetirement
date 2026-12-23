@@ -52,11 +52,28 @@
         // Secret doors are red; ordinary doors are slate and clearly unmarked.
         for (const x of [98, 365, 664]) {
           const d = s.docs.find(d => d.floor === f && d.x === x);
+          const g = s.gold.find(g => g.floor === f && g.x === x);
+          if (g && !g.taken) {
+            this.rect(x - 24, y - 67, 48, 67, '#613816');
+            this.rect(x - 22, y - 65, 44, 65, C.gold);
+            this.rect(x - 19, y - 62, 38, 62, '#a06222');
+            this.rect(x - 16, y - 58, 32, 15, '#422a19');
+            this.text('GOLD', x, y - 47, 10, '#fff3a9', 'center');
+            this.rect(x - 11, y - 35, 9, 5, '#fff6c4');
+            this.rect(x - 11, y - 32, 22, 13, '#ffd268');
+            this.rect(x - 8, y - 29, 16, 2, '#ab661e');
+            this.rect(x - 8, y - 25, 6, 2, '#ab661e');
+            const glint = this.reduced ? 2 : 2 + Math.round(1.5 * (1 + Math.sin(s.time * 5)));
+            this.rect(x + 16 - glint, y - 62, 1 + glint * 2, 1, '#fffbe4');
+            this.rect(x + 16, y - 62 - glint, 1, 1 + glint * 2, '#fffbe4');
+            if (g.progress) { this.rect(x - 22, y - 77, 44, 5, '#172733'); this.rect(x - 22, y - 77, 44 * g.progress / .75, 5, C.gold); }
+            continue;
+          }
           this.rect(x - 24, y - 66, 48, 66, '#172c36'); this.rect(x - 21, y - 63, 42, 62, d ? d.taken ? '#314f4b' : '#a9534b' : '#31414c');
           this.rect(x - 18, y - 60, 3, 55, d && !d.taken ? '#cf7765' : '#4d6365');
           this.rect(x + 12, y - 28, 4, 4, C.gold);
           this.rect(x - 14, y - 55, 28, 12, d && !d.taken ? '#542f34' : '#22343c');
-          this.text(d ? d.taken ? 'OK' : 'FILE' : `${(s.floors - f) % 100}0${x % 3 + 1}`, x, y - 46, 8, d ? C.gold : '#9eb2b1', 'center');
+          this.text(g ? 'OK' : d ? d.taken ? 'OK' : 'FILE' : `${(s.floors - f) % 100}0${x % 3 + 1}`, x, y - 46, 8, d || g ? C.gold : '#9eb2b1', 'center');
           if (d && !d.taken) {
             this.rect(x - 5, y - 35, 10, 12, '#f3dab1'); this.rect(x - 2, y - 32, 6, 1, '#9e6a5b'); this.rect(x - 2, y - 29, 6, 1, '#9e6a5b');
             if (d.progress) { this.rect(x - 22, y - 77, 44, 5, '#172733'); this.rect(x - 22, y - 77, 44 * d.progress / .55, 5, C.gold); }
@@ -81,9 +98,16 @@
       for (const l of s.lifts) {
         this.rect(l.x - 31, l.y - 72, 62, 72, '#44716f'); this.rect(l.x - 27, l.y - 67, 54, 61, '#34514f');
         this.rect(l.x - 24, l.y - 65, 22, 57, '#46736b'); this.rect(l.x + 2, l.y - 65, 22, 57, '#3c635f');
-        this.rect(l.x - 31, l.y - 75, 62, 5, C.mint); this.rect(l.x - 34, l.y - 4, 68, 7, '#a3cead');
-        this.rect(l.x - 25, l.y - 61, 50, 3, '#81a995'); this.text('↕', l.x, l.y - 42, 16, '#a5d5ba', 'center');
-        const number = String(s.floors - l.floor).padStart(2, '0'), half = 7 + number.length * 3;
+        const lit = l.express || (s.cards && !l.moving && l.floor === p.floor && E.expressTarget(s) !== null);
+        this.rect(l.x - 31, l.y - 75, 62, 5, lit ? C.gold : C.mint); this.rect(l.x - 34, l.y - 4, 68, 7, '#a3cead');
+        this.rect(l.x - 25, l.y - 61, 50, 3, '#81a995'); this.text(lit ? 'EXPRESS' : '↕', l.x, l.y - 42, lit ? 10 : 16, lit ? '#fff1a5' : '#a5d5ba', 'center');
+        if (l.express && !this.reduced) {
+          const dy = l.target > l.floor ? -1 : 1;
+          for (const side of [-1,1]) for (let i=0; i<3; i++) {
+            this.rect(l.x + side * (25 + i * 4), l.y - 36 + dy * (28 + i * 8) - 18, 2, 36, i === 1 ? '#fff5c8' : C.gold);
+          }
+        }
+        const number = String(s.floors - (l.express ? l.target : l.floor)).padStart(2, '0'), half = 7 + number.length * 3;
         this.rect(l.x - half, l.y - 89, 2 * half, 11, '#172b34'); this.text(number, l.x, l.y - 80, 9, C.mint, 'center');
       }
       for (const l of s.lights) if (!l.broken) {
@@ -99,18 +123,24 @@
       const cleared = s.secured.size === s.files; this.text(cleared ? 'GETAWAY →' : 'ALL FILES REQUIRED', 669, carY - 48, 9, cleared ? C.mint : '#bdc7b9', 'center');
       for (const e of s.enemies) {
         this.agent(e.x, e.y, e.dir, false, e.walk, false, e.aim > 0, e.stun > 0);
+        if (e.warden) { this.rect(e.x - 8, e.y - 33, 16, 3, C.gold); this.rect(e.x - e.dir * 4 - 2, e.y - 22, 4, 4, C.gold); }
         if (e.aim > 0) { this.text('!', e.x, e.y - 47, 14, C.red, 'center'); this.rect(e.x - 12, e.y - 42, 24 * (1 - e.aim / .65), 2, C.red); }
         if (e.stun > 0) this.text('···', e.x, e.y - 43, 12, C.gold, 'center');
       }
-      if (s.respawn <= 0 && (p.invul <= 0 || Math.floor(s.time * 12) % 3 !== 0)) this.agent(p.x, p.y, p.dir, true, p.walk, p.crouch, p.fire > .12, false, !p.grounded);
+      if (s.respawn <= 0 && (p.invul <= 0 || s.lifts[p.riding]?.express || Math.floor(s.time * 12) % 3 !== 0)) this.agent(p.x, p.y, p.dir, true, p.walk, p.crouch, p.fire > .12, false, !p.grounded);
       for (const b of s.bullets) { this.rect(b.x - Math.sign(b.vx) * 8, b.y - 1, 10, 3, b.hostile ? '#ff9984' : '#ffedba'); this.rect(b.x, b.y - 1, 3, 3, '#fff9df'); }
       if (!this.reduced) for (const a of s.particles) this.rect(a.x, a.y, 3, 3, a.color);
       for (const t of s.texts) this.text(t.text, t.x, t.y, 12, t.color, 'center');
       if (s.mode === 'playing' && s.respawn <= 0 && p.grounded && p.riding === null) {
         let label = '';
-        const d = s.docs.find(d => !d.taken && d.floor === p.floor && Math.abs(d.x - p.x) < 40);
-        const l = s.lifts.find(l => Math.abs(l.x - p.x) < 36);
-        if (d) label = 'HOLD ↑ / USE : STEAL'; else if (l) label = l.floor !== p.floor ? '↑ / ↓ : CALL LIFT' : '↑ / ↓ : RIDE';
+        const d = s.docs.find(d => !d.taken && d.floor === p.floor && Math.abs(d.x - p.x) < 27);
+        const g = s.gold.find(g => !g.taken && g.floor === p.floor && Math.abs(g.x - p.x) < 27);
+        const l = s.lifts.find(l => Math.abs(l.x - p.x) < 30);
+        const dest = E.expressTarget(s);
+        if (d) label = 'HOLD ↑ / USE · STEAL';
+        else if (g) label = 'HOLD ↑ / USE · GOLD + CARD';
+        else if (l && !l.moving && l.floor === p.floor && dest !== null) label = 'E / USE · EXPRESS F' + String(s.floors - dest).padStart(2,'0');
+        else if (l) label = l.floor !== p.floor ? '↑ / ↓ · CALL LIFT' : '↑ / ↓ · RIDE';
         if (label) { const x = E.clamp(p.x, this.cam.x + 83, this.cam.x + this.w - 83); this.rect(x - 83, p.y - 103, 166, 18, '#0f202be8'); this.text(label, x, p.y - 91, 9, C.gold, 'center'); }
       }
       c.restore(); this.scroll = 0;
@@ -119,6 +149,14 @@
       const size = Math.min(13, Math.floor((this.w - 130) / (counter.length * .61)));
       this.rect(9, 9, Math.max(121, 18 + counter.length * size * .61), 25, '#0b1726dc');
       this.text(counter, 18, 26, size, C.gold);
+      if (s.gold.length) {
+        const tally = `GOLD ${s.looted.size}  ·  KEYCARD ×${s.cards}`;
+        const width = 32 + tally.length * 6.8;
+        this.rect(9, 35, width, 20, '#0b1726ed');
+        this.rect(16, 40, 14, 10, C.gold); this.rect(16, 42, 14, 2, '#674325'); this.rect(18, 46, 4, 2, '#674325');
+        this.text(tally, 36, 49, 11, s.cards ? '#ffdd7d' : '#c6c8ba');
+      }
+      this.rect(this.w - 109, 9, 105, 25, '#0b1726ed');
       if (s.chain > 1 && s.chainTime > 0) this.text(`CHAIN ×${s.chain}`, this.w - 12, 27, 12, C.mint, 'right');
       else this.text(s.time > s.alarmAt ? 'SECURITY ALERT' : 'HELIOS TOWER', this.w - 12, 26, 10, s.time > s.alarmAt ? C.red : '#afc4bf', 'right');
       if (s.respawn > 0) { this.rect(this.w / 2 - 100, this.h / 2 - 25, 200, 50, '#101f2beb'); this.text('REDEPLOYING…', this.w / 2, this.h / 2 + 5, 16, C.gold, 'center'); }

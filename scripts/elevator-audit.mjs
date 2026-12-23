@@ -136,8 +136,36 @@ try {
  await b.screenshot(out+'/floor-25.png');
  await b.click('#restart');await setFloor('2');await b.click('#secondary');s=await snap();
  gate(s.floors===25&&s.score===500&&s.docs[0].taken,'cancel preserves custom run and score');
+ // Take the first detour with normal controls. Keep the card through a
+ // regular ride, then fly past intermediate floors to the next red door.
+ await walk(246); await ride(1); await wait(150);
+ s=await snap();gate(s.gold[0].x===98&&s.gold[0].floor===1&&s.cards===0,'guarded gold detour on the floor below the roof');
+ await b.screenshot(out+'/gold-door.png');
+ await walk(98,true);
+ await b.key('KeyE');await until(async()=>(await snap()).cards===1);await b.key('KeyE',false);
+ s=await snap();gate(s.goldCount===1&&s.cards===1&&s.collected===1&&s.score>=1500,'keyboard steals gold separately from required files');
+ await wait(140);
+ await b.screenshot(out+'/gold-loot.png');await walk(246);await ride(2);
+ s=await snap();gate(s.cards===1,'a normal lift ride keeps the keycard');
+ await walk(s.docs[1].x,true);await collect();await walk(246,true);await wait(170);
+ s=await snap();const dest=s.docs[2].floor;
+ const prompt=await b.E('document.querySelector("#objective").textContent');
+ gate(s.collected===2&&dest>3&&prompt.includes('EXPRESS TO F'+(s.floors-dest)),'preview names the express destination',prompt);
+ await b.screenshot(out+'/express-ready.png');
+ await tap('KeyE');gate(await until(async()=>(await snap()).lifts[0].express),'E starts an express ride');
+ await tap('KeyP');const frozen=await snap();await wait(180);
+ gate(frozen.paused&&frozen.cards===0&&(await snap()).player.y===frozen.player.y,'pause holds the express car without a second charge');
+ await tap('KeyP');await b.screenshot(out+'/express-ride.png');
+ await until(async()=>{const p=(await snap()).player;return p.floor===dest&&p.riding===null;});
+ s=await snap();gate(s.player.floor===dest&&s.cards===0&&s.collected===2&&!s.docs[2].taken,'express skips stops but leaves the file to steal');
+ await wait(160);
+ gate(s.gold.some(g=>g.floor===dest)&&await b.E('document.querySelector("#objective").textContent.includes("2/12 FILES · → F20")'),'red guidance wins when a floor also has gold');
+ await walk(98,true);await b.key('KeyE');await until(async()=>(await snap()).goldCount===2);await b.key('KeyE',false);
+ s=await snap();gate(s.goldCount===2&&s.lives===4&&s.cards===1&&s.collected===2,'second gold earns a life and leaves the red file untouched');
+ gate(await until(()=>b.E('document.querySelector("#lives").textContent==="4 LIVES"')),'fourth life appears on the HUD');
+ await b.screenshot(out+'/gold-life.png');
  await b.click('#restart');await setFloor('1');await b.click('#primary');await collect();await walk(675);
- s=await snap();gate(s.mode==='escaped'&&s.floors===1,'playable one-floor run still requires a file and getaway');
+ s=await snap();gate(s.mode==='escaped'&&s.floors===1&&s.goldCount===0&&s.cards===0,'playable one-floor run still requires a file and getaway');
  await b.click('#primary');s=await snap();gate(s.level===2&&s.floors===2&&s.docs.length===1,'custom victory adds one floor');
  await b.S('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  for(const [width,height] of [[320,568],[320,700],[390,844],[844,390],[568,320]]){
@@ -158,6 +186,16 @@ try {
  await touch('[data-action=down]',async()=>(await snap()).player.floor===1);
  s=await snap();gate(s.floors===50&&s.files===25&&s.collected===1&&s.player.floor===1&&s.docs[0].taken,'touch collects a file and takes the lift on a chosen roof');
  await b.screenshot(out+'/touch-ride.png');
+ await touch('[data-action=left]',async()=>(await snap()).player.x<=105);
+ await touch('[data-action=use]',async()=>(await snap()).cards===1);
+ s=await snap();gate(s.cards===1&&s.collected===1&&s.goldCount===1,'touch steals the optional gold file and earns a keycard');
+ await b.screenshot(out+'/touch-gold.png');
+ await touch('[data-action=right]',async()=>(await snap()).player.x>=239);
+ await wait(180);gate(await b.E('document.querySelector(".use").classList.contains("express")'),'touch USE lights up at an express lift');
+ await b.screenshot(out+'/touch-express.png');
+ const nextFile=s.docs[1].floor;
+ await touch('[data-action=use]');await until(async()=>{const p=(await snap()).player;return p.floor===nextFile&&p.riding===null;});
+ s=await snap();gate(s.player.floor===nextFile&&s.player.riding===null&&s.cards===0&&s.collected===1,'touch spends one card to reach the next file floor');
  gate(b.errors.length===0,'no uncaught browser exceptions',b.errors);
 } finally {await writeFile(out+'/results.json',JSON.stringify(results,null,2));await b.close();}
 console.log(`${results.length} browser gates passed`);

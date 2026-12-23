@@ -64,10 +64,10 @@
     const upcoming = E.missionPlan(state.level + 1, state.startFloor);
     const nextBrief = `Next: ${upcoming.floors} floors, ${fileLabel(upcoming.files)}.`;
     const data = {
-      ready: ['TRANSMISSION 001 / CLASSIFIED', 'NIGHT SHIFT.', 'Steal the red-door files and reach the car on F01. Each escape adds a floor.', 'Begin mission →', '3 lives · unlimited ammo'],
-      paused: ['TRANSMISSION ON HOLD', 'TAKE A BREATHER.', 'Your mission is safe. Resume when you’re ready.', 'Resume mission →', 'P or Escape to resume'],
+      ready: ['TRANSMISSION 001 / CLASSIFIED', 'NIGHT SHIFT.', 'Steal red files. Optional gold doors hide express cards. Escape on F01.', 'Begin mission →', '3 lives · unlimited ammo · +1 floor per escape'],
+      paused: ['TRANSMISSION ON HOLD', 'TAKE A BREATHER.', 'Gold doors give keycards. Tap E / USE in a lift for express.', 'Resume mission →', 'P or Escape to resume'],
       restart: ['NEW ASSIGNMENT', 'START OVER?', 'Reset your run and score. Your best stays saved.', 'Restart mission →', ''],
-      escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${fileLabel(state.files)} secured. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
+      escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${fileLabel(state.files)} secured${state.looted.size ? ` + ${state.looted.size} gold` : ''}. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
       gameover: ['SIGNAL LOST / MISSION ENDED', 'BUSTED.', `Mission ${state.level} · ${fileLabel(state.totalDocs)} · ${state.kills} takedowns`, 'Try again →', `Score ${state.score.toLocaleString()} · Best ${best.toLocaleString()}`]
     }[kind];
     $('panel-kicker').textContent = data[0]; $('panel-title').textContent = data[1]; $('panel-copy').textContent = data[2]; $('primary').textContent = data[3]; $('panel-note').textContent = data[4];
@@ -122,17 +122,30 @@
     $('floor').textContent = floorLabel(floor);
     for (const id of ['score', 'best', 'level']) $(id).classList.toggle('long', $(id).textContent.length > 6);
     const target = E.nearestDocument(state);
+    const p = state.player, lift = state.lifts.find(l => Math.abs(l.x - p.x) < 30);
+    const vault = state.gold.find(g => g.floor === p.floor && !g.taken);
+    const destination = E.expressTarget(state);
+    const express = !state.respawn && p.grounded && p.riding === null && lift && !lift.moving && lift.floor === p.floor && destination !== null;
+    document.querySelector('.use').classList.toggle('express', !!express && !overlayMode);
     let objective = 'STEAL THE FILES · ESCAPE ON F01';
     if (state.mode !== 'ready') {
       const arrow = target && (target.floor === state.player.floor ? (Math.abs(target.x - state.player.x) < 27 ? '◆' : target.x < state.player.x ? '←' : '→') : target.floor < state.player.floor ? '↑' : '↓');
       objective = target ? `${count}/${state.files} FILES · ${arrow} ${floorLabel(state.floors - target.floor)} · HOLD ↑ / USE` : 'ALL FILES SECURED. REACH THE CAR ON F01 →';
+      if (lift?.express && p.riding !== null) objective = `EXPRESS → ${floorLabel(state.floors - lift.target)}`;
+      else if (express) objective = `E / USE · EXPRESS TO ${floorLabel(state.floors - destination)} · 1 CARD`;
+      else if (vault && p.riding === null && !state.respawn && (target?.floor !== p.floor || Math.abs(vault.x - p.x) < 27)) {
+        const dir = Math.abs(vault.x - p.x) < 27 ? '◆' : vault.x < p.x ? '←' : '→';
+        const life = state.looted.size % 2 && state.lives < 5;
+        objective = `${dir} GOLD · HOLD ↑ / USE · ${life ? 'CARD + LIFE' : '+1 CARD'}`;
+      }
     }
     if ($('objective').textContent !== objective) $('objective').textContent = objective;
     // A local map stays readable even when the next file is far away.
     const length = state.lights.length, first = state.firstFloor;
     const map = Array.from({ length }, (_, row) => {
       const f = first + row;
-      const doc = state.docs.find(d => d.floor === f); return `<div class="map-floor${f === state.player.floor ? ' current' : ''}" aria-label="Floor ${state.floors - f}${doc ? doc.taken ? ', file secured' : ', secret file' : ''}${f === state.player.floor ? ', your position' : ''}"><span>${String(state.floors - f).padStart(2, '0')}</span><div class="track">${doc ? `<i class="marker${doc.taken ? ' taken' : ''}"></i>` : ''}${f === state.player.floor ? '<i class="you"></i>' : ''}</div></div>`;
+      const doc = state.docs.find(d => d.floor === f), gold = state.gold.find(g => g.floor === f);
+      return `<div class="map-floor${f === state.player.floor ? ' current' : ''}" aria-label="Floor ${state.floors - f}${doc ? doc.taken ? ', file secured' : ', secret file' : ''}${gold ? gold.taken ? ', gold secured' : ', optional gold file' : ''}${f === state.player.floor ? ', your position' : ''}"><span>${String(state.floors - f).padStart(2, '0')}</span><div class="track">${doc ? `<i class="marker${doc.taken ? ' taken' : ''}"></i>` : ''}${gold ? `<i class="marker gold${gold.taken ? ' taken' : ''}"></i>` : ''}${f === state.player.floor ? '<i class="you"></i>' : ''}</div></div>`;
     }).join(''); if ($('building-map').innerHTML !== map) $('building-map').innerHTML = map;
   }
   function frame(ms) {
@@ -149,6 +162,6 @@
     requestAnimationFrame(frame);
   }
   // Read-only diagnostics for audits; gameplay is driven solely by real inputs.
-  window.Elevator86App = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify({ mode: state.mode, paused, level: state.level, score: state.score, best, lives: state.lives, health: state.health, time: state.time, player: state.player, docs: state.docs, files: state.files, collected: state.secured.size, lifts: state.lifts, enemies: state.enemies, bullets: state.bullets, floors: state.floors, muted: sound.muted, audio: sound.ctx?.state || 'locked', overlay: overlayMode })) });
+  window.Elevator86App = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify({ mode: state.mode, paused, level: state.level, score: state.score, best, lives: state.lives, health: state.health, time: state.time, player: state.player, docs: state.docs, gold: state.gold, goldCount: state.looted.size, cards: state.cards, files: state.files, collected: state.secured.size, lifts: state.lifts, enemies: state.enemies, bullets: state.bullets, floors: state.floors, muted: sound.muted, audio: sound.ctx?.state || 'locked', overlay: overlayMode })) });
   renderer.resize(); refresh(); panel('ready'); requestAnimationFrame(frame);
 })();

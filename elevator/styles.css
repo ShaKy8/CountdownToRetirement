@@ -379,8 +379,13 @@ canvas {
   width:5px;
   background:var(--red)
 }
+.map-floor .gold,.legend .gold-dot {
+  background:var(--gold);
+  transform:rotate(45deg)
+}
 .map-floor .taken {
-  background:var(--gold)
+  background:transparent;
+  border:1px solid #819394
 }
 .map-floor .you {
   height:5px;
@@ -509,6 +514,11 @@ kbd {
   background:#223c3b;
   border-color:#588279;
   color:var(--mint)
+}
+.use.express {
+  background:var(--gold);
+  color:#18242e;
+  border-color:#ffecac
 }
 .jump {
   grid-column:1;

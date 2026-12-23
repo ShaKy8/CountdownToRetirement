@@ -232,3 +232,72 @@ test('very tall custom starts require no upfront list of all red doors', () => {
   assert.equal(E.documentAt(s,s.files-1).floor,s.floors-2);
   assert.equal(E.nearestDocument(s).index,0);
 });
+test('gold doors are guarded, optional and separate from red files and supplies', () => {
+  for (const roof of [1,2,3,4,8,20,21,22,23,50,1000000]) {
+    const s=E.createGame(86,roof);
+    assert.equal(s.gold.length,Math.min(5,Math.floor((roof+1)/4)));
+    for (const g of s.gold) {
+      assert.ok(g.floor>0 && g.floor<roof-1 && [98,664].includes(g.x));
+      assert.ok(!s.docs.some(d=>d.floor===g.floor && d.x===g.x));
+      assert.ok(s.enemies.some(e=>e.floor===g.floor && e.warden && e.sentry && Math.abs(e.x-g.x)<100));
+    }
+  }
+  const s=game();
+  s.docs.forEach(d=>s.secured.add(d.index));place(s,680,7);E.update(s);
+  assert.equal(s.mode,'escaped');assert.equal(s.looted.size,0);
+});
+test('gold gives points and a card once per door, with a life for each pair up to five', () => {
+  const s=E.createGame(86,17);E.start(s);s.enemies=[];s.spawnClock=1e6;
+  const first=s.gold[0];place(s,first.x,first.floor);
+  run(s,{use:true},.35);run(s,{},.5);
+  assert.equal(first.progress,0);assert.equal(s.cards,0);assert.equal(s.score,0);
+  for(const [i,g] of s.gold.entries()){
+    place(s,g.x,g.floor);
+    if(i===3)s.lives=5;
+    run(s,i%2?{up:true}:{use:true},2);
+    assert.ok(g.taken);assert.equal(s.cards,i+1);assert.equal(s.score,1000*(i+1));
+    assert.equal(s.lives,[3,4,4,5][i]);
+  }
+  assert.equal(s.secured.size,0);assert.equal(s.totalDocs,0);assert.equal(s.checkpoint.floor,0);
+  place(s,680,16);E.update(s);assert.equal(s.mode,'playing');
+  s.mode='escaped';E.next(s);assert.equal(s.score,4000);assert.equal(s.cards,0);assert.equal(s.looted.size,0);
+});
+test('express uses one card to reach the nearest missing file without collecting it', () => {
+  const s=game();s.cards=2;place(s,246);E.update(s,{usePressed:true});
+  assert.equal(s.player.riding,null);assert.equal(s.cards,2);
+  s.secured.add(0);s.docs[0].taken=true;
+  E.update(s,{usePressed:true});assert.equal(s.lifts[0].target,2);assert.ok(s.lifts[0].express);
+  assert.equal(s.cards,1);assert.ok(s.player.y>E.floorY(0)&&s.player.y<E.floorY(2));
+  run(s,{jumpPressed:true,use:true},.85);
+  assert.equal(s.player.floor,2);assert.equal(s.player.riding,null);assert.equal(s.cards,1);
+  assert.equal(s.secured.size,1);assert.ok(!s.docs[1].taken);assert.ok(!s.lifts[0].express);
+  assert.equal(s.events.filter(e=>e.type==='express').length,1);
+});
+test('calling an empty car, jumping and ordinary rides never spend a card', () => {
+  const s=game();s.cards=1;s.secured.add(0);place(s,514);
+  E.update(s,{usePressed:true});assert.equal(s.cards,1);assert.equal(s.lifts[1].target,0);
+  run(s,{},3);E.update(s,{jumpPressed:true});E.update(s,{usePressed:true});assert.equal(s.cards,1);
+  run(s,{},1);E.update(s,{down:true,usePressed:true});E.update(s,{usePressed:true});run(s,{},1);
+  assert.equal(s.player.floor,1);assert.equal(s.cards,1);
+  E.update(s,{usePressed:true});run(s,{},1);assert.equal(s.player.floor,2);assert.equal(s.cards,0);
+  s.secured.add(1);E.update(s,{usePressed:true});assert.equal(s.player.riding,null);
+});
+test('a missed roof file is reachable by express, then a final card takes you to the lobby', () => {
+  const s=E.createGame(86,80);E.start(s);s.cards=3;s.player.invul=100;
+  for(let i=1;i<s.files;i++)s.secured.add(i);
+  s.player.x=246;run(s,{down:true},85);assert.equal(s.player.floor,79);
+  E.update(s,{usePressed:true});run(s,{},2);assert.equal(s.player.floor,0);assert.equal(s.firstFloor,0);
+  assert.equal(s.cards,2);assert.ok(!s.docs[0].taken);
+  s.secured.add(0);E.update(s,{usePressed:true});run(s,{},2);assert.equal(s.player.floor,79);
+  assert.equal(s.firstFloor,60);assert.equal(s.cards,1);assert.equal(s.mode,'playing');
+  E.update(s,{usePressed:true});assert.equal(s.cards,1);s.player.x=680;E.update(s);assert.equal(s.mode,'escaped');
+});
+test('gold rewards survive death and scrolling away without duplicate pickups', () => {
+  const s=E.createGame(86,60);E.start(s);s.spawnClock=1e6;s.enemies=[];
+  const g=s.gold[0];place(s,g.x,g.floor);run(s,{use:true},1);
+  s.health=1;s.player.invul=0;s.bullets=[{x:g.x-12,y:s.player.y-24,vx:210,hostile:true,life:2}];run(s,{},2);
+  assert.equal(s.lives,2);assert.equal(s.cards,1);assert.equal(s.player.floor,0);
+  s.player.x=246;s.player.invul=100;run(s,{down:true},34);assert.ok(s.firstFloor>1);assert.ok(s.gold.length<=5);
+  run(s,{up:true},38);assert.ok(s.gold[0].taken);
+  place(s,g.x,g.floor);run(s,{use:true},1);assert.equal(s.score,1000);assert.equal(s.cards,1);
+});

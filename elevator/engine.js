@@ -50,6 +50,12 @@
     s.guide = { floor, count: s.secured.size, target };
     return target;
   }
+  // A red file on this floor takes priority. Cards never bypass a pickup.
+  function expressTarget(s) {
+    if (!s.cards) return null;
+    const target = nearestDocument(s)?.floor ?? s.floors - 1;
+    return target === s.player.floor ? null : target;
+  }
   function createGame(seed = 1986, startFloor = DEFAULT_START) {
     const s = { seed, rng: random(seed), mode: 'ready', level: 1, score: 0, lives: 3, health: 3, elapsed: 0, kills: 0, totalDocs: 0, chain: 0, chainTime: 0, events: [], bullets: [], particles: [], texts: [], shake: 0 };
     s.startFloor = validStart(startFloor) ? startFloor : DEFAULT_START;
@@ -61,12 +67,13 @@
     s.alarmAt = plan.alarmAt; s.escapeBudget = plan.escapeBudget;
     s.worldH = floorY(s.floors - 1) + 60;
     s.files = plan.files; s.secured = new Set(); s.guide = null;
+    s.gold = []; s.looted = new Set(); s.cards = 0;
     s.time = 0; s.spawnClock = 12; s.bullets = []; s.particles = []; s.texts = []; s.docs = []; s.enemies = []; s.lights = []; s.supplies = [];
     s.player = { x: 115, y: floorY(0), floor: 0, vy: 0, dir: 1, grounded: true, crouch: false, riding: null, invul: 2, fire: 0, hack: 0, walk: 0 };
     s.checkpoint = { x: 115, floor: 0 }; s.respawn = 0;
     s.lifts = [246, 514].map((x, i) => {
       const floor = Math.min(i * 3, s.floors - 1);
-      return { x, y: floorY(floor), floor, target: floor, moving: false, dwell: 0, occupied: false };
+      return { x, y: floorY(floor), floor, target: floor, moving: false, dwell: 0, express: false };
     });
     for (const floor of new Set([3, s.floors - 2])) {
       if (floor > 0 && floor < s.floors - 1) s.supplies.push({ x: 370, floor, taken: false });
@@ -88,6 +95,15 @@
       if (d.floor >= end) break;
       if (d.floor >= first) s.docs.push({ ...d, taken: s.secured.has(i), progress: 0 });
     }
+    // A guarded detour one stop below the roof, then every fourth floor.
+    // Keep both outer doors usable even when a route also puts a red file here.
+    s.gold = [];
+    for (let f = first; f < end && f < s.floors - 1; f++) {
+      if (f % 4 !== 1) continue;
+      const red = s.docs.find(d => d.floor === f);
+      const x = (red ? red.x === 664 : f % 8 === 1) ? 98 : 664;
+      s.gold.push({ floor: f, x, taken: s.looted.has(f), progress: 0 });
+    }
     const nearby = item => item.floor >= first && item.floor < end;
     s.enemies = s.enemies.filter(nearby);
     const lights = new Map(s.lights.filter(nearby).map(l => [l.floor, l]));
@@ -95,21 +111,25 @@
     for (let f = first; f < end; f++) {
       if (lights.has(f)) { s.lights.push(lights.get(f)); continue; }
       s.lights.push({ x: f % 2 ? 610 : 366, y: floorY(f) - 69, floor: f, falling: false, broken: s.brokenLights.has(f), vy: 0 });
+      const vault = s.gold.find(g => g.floor === f);
       const post = f % 2 ? 650 : 400;
       const cleared = s.cleared.get(f) || 0;
-      if (f > 0 && !(cleared & 1)) addEnemy(s, f, s.variant % 2 ? W - post : post, 1);
+      if (f > 0 && !(cleared & 1)) {
+        if (vault) addEnemy(s, f, vault.x === 98 ? 168 : 594, 1, true);
+        else addEnemy(s, f, s.variant % 2 ? W - post : post, 1);
+      }
       if (f > 2 && s.level > 1 && !(cleared & 2)) addEnemy(s, f, s.variant % 2 ? W - 115 : 115, 2);
     }
   }
   function start(s) { s.mode = 'playing'; }
   function next(s) { if (s.mode !== 'escaped') return; s.level++; s.health = Math.min(3, s.health + 1); s.lives = Math.min(5, s.lives + 1); s.chain = 0; build(s); s.mode = 'playing'; }
-  function addEnemy(s, floor, x, post = 0) {
+  function addEnemy(s, floor, x, post = 0, warden = false) {
     // Taller missions alternate patrol routes and stationary sentry posts.
     // Shot speed, reaction time and reinforcement count retain their ceilings.
-    const sentry = s.variant >= 2 && floor % (s.variant === 2 ? 2 : 3) === 0;
+    const sentry = warden || s.variant >= 2 && floor % (s.variant === 2 ? 2 : 3) === 0;
     const speed = 24 + Math.min(s.level * 4, 24) + s.rng() * 12;
-    s.enemies.push({ x, y: floorY(floor), floor, sentry, post,
-      dir: (x > 384 ? -1 : 1) * (s.variant === 1 ? -1 : 1), speed: sentry ? 0 : speed, cool: 1.4 + s.rng() * 1.8, aim: 0, alive: true, stun: 0, walk: 0, elite: s.level > 2 && s.rng() > .65 });
+    s.enemies.push({ x, y: floorY(floor), floor, sentry, post, warden,
+      dir: (x > 384 ? -1 : 1) * (s.variant === 1 ? -1 : 1), speed: sentry ? 0 : speed, cool: 1.4 + s.rng() * 1.8, aim: 0, alive: true, stun: 0, walk: 0, elite: warden || (s.level > 2 && s.rng() > .65) });
   }
   function say(s, x, y, text, color = '#f5ce72') { s.texts.push({ x, y, text, color, life: 1.2 }); }
   function burst(s, x, y, color, count = 10) { for (let i = 0; i < count; i++) s.particles.push({ x, y, vx: (s.rng() - .5) * 140, vy: -s.rng() * 130, life: .25 + s.rng() * .5, color }); }
@@ -118,6 +138,16 @@
     if (!e.alive) return; e.alive = false; s.kills++; s.chain = s.chainTime > 0 ? Math.min(5, s.chain + 1) : 1; s.chainTime = 4;
     if (e.post) s.cleared.set(e.floor, (s.cleared.get(e.floor) || 0) | e.post);
     const n = (trick ? 250 : 100) * s.chain; score(s, n, e.x, e.y - 42); burst(s, e.x, e.y - 20, '#fa8a78'); s.events.push({ type: 'kill', chain: s.chain });
+  }
+  function stealGold(s, g) {
+    g.taken = true; s.looted.add(g.floor); s.cards++;
+    const life = s.looted.size % 2 === 0 && s.lives < 5;
+    if (life) s.lives++;
+    const y = floorY(g.floor);
+    score(s, 1000, g.x, y - 84);
+    say(s, g.x, y - 66, life ? '+1 CARD  +1 LIFE' : '+1 EXPRESS CARD', '#ffdb70');
+    s.player.invul = Math.max(s.player.invul, .7);
+    burst(s, g.x, y - 36, '#ffe180', 24); s.events.push({ type: 'gold' });
   }
   function damage(s) {
     const p = s.player; if (p.invul > 0 || s.respawn > 0 || s.mode !== 'playing') return;
@@ -145,7 +175,8 @@
         s.health = 3; s.enemies.forEach(e => { if (e.floor === p.floor && Math.abs(e.x - p.x) < 120) e.x = p.x < 384 ? 650 : 115; });
       }
     } else {
-      const nearDoc = s.docs.find(d => !d.taken && d.floor === p.floor && Math.abs(d.x - p.x) < 27 && p.grounded);
+      const atDoor = d => !d.taken && d.floor === p.floor && Math.abs(d.x - p.x) < 27 && p.grounded && p.riding === null;
+      const nearDoc = s.docs.find(atDoor), nearGold = s.gold.find(atDoor);
       const liftIndex = s.lifts.findIndex(l => Math.abs(l.x - p.x) < 30);
       const lift = s.lifts[liftIndex];
       const direction = input.down ? 1 : input.up ? -1 : 0;
@@ -154,9 +185,15 @@
         if (lift.floor !== p.floor) { lift.target = p.floor; lift.moving = true; s.events.push({ type: 'call' }); }
         else { const target = clamp(p.floor + direction, 0, s.floors - 1); if (target !== p.floor) { p.riding = liftIndex; lift.target = target; lift.moving = true; s.events.push({ type: 'lift' }); } }
       }
-      if (input.usePressed && !nearDoc && !direction && p.grounded) {
+      if (input.usePressed && !nearDoc && !nearGold && !direction && p.grounded && p.riding === null) {
         const closest = s.lifts.reduce((a, b) => Math.abs(a.x - p.x) < Math.abs(b.x - p.x) ? a : b);
-        if (Math.abs(closest.x - p.x) < 95 && !closest.moving && closest.floor !== p.floor) { closest.target = p.floor; closest.moving = true; s.events.push({ type: 'call' }); }
+        if (lift && !lift.moving && lift.floor === p.floor) {
+          const target = expressTarget(s);
+          if (target !== null) {
+            s.cards--; p.riding = liftIndex; lift.target = target; lift.moving = true; lift.express = true;
+            s.events.push({ type: 'express' });
+          }
+        } else if (Math.abs(closest.x - p.x) < 95 && !closest.moving && closest.floor !== p.floor) { closest.target = p.floor; closest.moving = true; s.events.push({ type: 'call' }); }
       }
       p.crouch = !!(input.down && p.grounded && p.riding === null && !lift);
       if (p.riding === null) {
@@ -173,6 +210,12 @@
           if (d.progress >= .55) { d.taken = true; s.secured.add(d.index); s.totalDocs++; score(s, 500, d.x, floorY(d.floor) - 80); s.checkpoint = { x: d.x, floor: d.floor }; p.invul = Math.max(p.invul, .7); s.events.push({ type: 'document' }); burst(s, d.x, floorY(d.floor) - 32, '#f5ce72', 18); }
         } else if (!d.taken) d.progress = Math.max(0, d.progress - dt * 2);
       }
+      for (const g of s.gold) {
+        if (g === nearGold && (input.up || input.use)) {
+          g.progress += dt;
+          if (g.progress >= .75) stealGold(s, g);
+        } else if (!g.taken) g.progress = Math.max(0, g.progress - dt * 2);
+      }
       for (const item of s.supplies) if (!item.taken && item.floor === p.floor && Math.abs(item.x - p.x) < 23) { item.taken = true; s.health = Math.min(3, s.health + 1); score(s, 100, item.x, p.y - 50); say(s, item.x, p.y - 70, 'MEDKIT', '#70efdc'); s.events.push({ type: 'heal' }); }
       if (p.floor === s.floors - 1 && p.x > 650 && p.grounded && s.secured.size === s.files) {
         s.bonus = Math.max(0, s.escapeBudget - Math.floor(s.time) * 5) + s.health * 200; s.score += s.bonus; s.mode = 'escaped'; s.events.push({ type: 'escaped' }); return;
@@ -182,12 +225,19 @@
       const l = s.lifts[i]; l.dwell -= dt;
       if (!l.moving) continue;
       // Bound the wait for an empty car called from across a tall tower.
-      const speed = Math.max(130, Math.abs(l.target - l.floor) * GAP / 4);
+      const distance = Math.abs(l.target - l.floor) * GAP;
+      const speed = l.express ? Math.max(390, distance / 1.4) : Math.max(130, distance / 4);
       const targetY = floorY(l.target), delta = targetY - l.y, step = speed * dt;
       l.y += Math.sign(delta) * Math.min(Math.abs(delta), step);
       if (p.riding === i) { p.x = l.x; p.y = l.y; p.crouch = false; }
+      if (l.express && p.riding === i) {
+        // Stream the shaft during long jumps, including a missed file far above.
+        p.invul = Math.max(p.invul, .65);
+        p.floor = clamp(Math.round((p.y - TOP) / GAP), 0, s.floors - 1);
+        loadFloors(s);
+      }
       if (Math.abs(l.y - targetY) < .01) {
-        l.floor = l.target; l.moving = false; l.dwell = .16;
+        l.floor = l.target; l.moving = false; l.express = false; l.dwell = .16;
         if (p.riding === i) { p.floor = l.floor; p.riding = null; p.grounded = true; loadFloors(s); }
         s.events.push({ type: 'ding' });
       }
@@ -232,5 +282,5 @@
     s.particles = s.particles.filter(a => a.life > 0);
     for (const t of s.texts) { t.y -= 22 * dt; t.life -= dt; } s.texts = s.texts.filter(t => t.life > 0);
   }
-  return { W, GAP, TOP, STEP, DEFAULT_START, validStart, missionPlan, documentAt, nearestDocument, floorY, clamp, random, createGame, start, next, update };
+  return { W, GAP, TOP, STEP, DEFAULT_START, validStart, missionPlan, documentAt, nearestDocument, expressTarget, floorY, clamp, random, createGame, start, next, update };
 });

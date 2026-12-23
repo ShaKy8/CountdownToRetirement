@@ -33,11 +33,32 @@ twenty floors on, four routes rotate file placement, guard posts and sentries.
 The mission strip points toward the nearest missing file. The desktop map
 follows the agent through up to twenty adjacent floors.
 
+## Optional gold and express lifts
+
+Look one floor below the roof and every four floors after that, excluding
+the getaway floor. On the default run the gold doors are on F07 and F03.
+Each has a gold-banded sentry. Hold Up, E or USE at a gold door for 0.75
+seconds to earn 1,000 points and one keycard. Each pair of gold files in a
+mission grants a life up to the five-life limit. Gold never counts toward
+the red quota or changes the checkpoint. Gold and cards survive a death
+and reset with each new mission or restart.
+
+Stand inside either stopped lift and tap E or USE to spend one card. The
+gold prompt previews the nearest missing red file floor. Collect that file
+yourself. When all red files are in hand, a spare card goes to F01.
+Calling a car, ordinary rides and pressing USE on a floor with a missing
+red file all leave your cards intact. The destination can be above you.
+The express ride protects the agent in transit and briefly on arrival.
+
+## Tower simulation
+
 Only nearby guards, lamps and doors are loaded. Each file has a stable index.
 The mission keeps a set of indices already secured, so leaving a floor never
 forgets a pickup or unlocks the exit with files still missing. The snapshot's
 `docs` lists nearby doors, `files` is the full quota, and `collected` counts
-all files taken in this mission. Defeated guards and broken lamps stay gone
+all required files taken in this mission. `gold` lists nearby optional doors,
+`goldCount` counts gold pickups and `cards` tracks remaining rides.
+Defeated guards and broken lamps stay gone
 when revisiting a floor. Distant empty lifts take
 at most four seconds to arrive once moving. Occupied cars keep the familiar
 one-stop ride and hold-to-continue controls.
@@ -154,3 +175,8 @@ after a death. The layout and touch checks cover emulated phones down to
 The file quota update has rollback branch `rollback/pre-elevator-files-413ff24`.
 The local audit passed 79 checks, including the transition from F21 to F22,
 the 25-file preview at F50 on emulated touch and the first pickup there.
+
+The gold files and express lifts release has rollback branch
+`rollback/pre-elevator-gold-89bed63`. The ordinary-input audit tests a gold
+pickup, saving the card for a later floor, pausing in transit, collecting
+the second gold for a life and taking an express ride on emulated touch.

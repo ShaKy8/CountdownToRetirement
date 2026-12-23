@@ -7,11 +7,11 @@
   <meta name="description" content="Infiltrate a neon tower, steal the secret files, and make your getaway. Elevator ’86 is an original retro spy arcade game by BranyonTech. Play with keyboard or touch.">
   <title>Elevator ’86 — BranyonTech Arcade</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=71fc590a8f">
-  <script defer src="engine.js?v=e8c9d0e251"></script>
-  <script defer src="audio.js?v=c79ef1c1dc"></script>
-  <script defer src="render.js?v=02644432fa"></script>
-  <script defer src="app.js?v=8a4c013f6b"></script>
+  <link rel="stylesheet" href="styles.css?v=7ece7ce160">
+  <script defer src="engine.js?v=f2488c6cf7"></script>
+  <script defer src="audio.js?v=37e55c4da4"></script>
+  <script defer src="render.js?v=74d877aacc"></script>
+  <script defer src="app.js?v=798121cf41"></script>
 </head>
 <body>
   <a class="skip" href="#briefing">Skip to game instructions</a>
@@ -27,7 +27,7 @@
         <section class="play-area" aria-label="Elevator ’86 arcade game">
           <div class="hud" aria-label="Mission statistics"><div><span>SCORE</span><strong id="score">000000</strong></div><div><span>BEST</span><strong id="best">000000</strong></div><div><span>MISSION</span><strong id="level">01</strong></div><div class="vitals"><span id="lives">3 LIVES</span><strong id="health" aria-label="3 health">♥ ♥ ♥</strong></div></div>
           <div class="screen" id="screen">
-            <canvas id="game" tabindex="0" aria-label="Spy arcade game. Arrow keys move and operate lifts, Space jumps, X shoots. Full instructions below."></canvas>
+            <canvas id="game" tabindex="0" aria-label="Spy arcade game. Arrow keys move and operate lifts, Space jumps, X shoots. Hold E to steal red files or optional gold. Tap E inside a lift with a keycard for express."></canvas>
             <div id="overlay" class="overlay">
               <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby="panel-copy">
                 <p class="eyebrow" id="panel-kicker">TRANSMISSION 001 / CLASSIFIED</p>
@@ -49,19 +49,19 @@
           <div class="mission-strip"><span class="live-dot" aria-hidden="true"></span><p id="objective" aria-live="polite">YOUR MISSION: ALL FILES. GROUND FLOOR. GETAWAY.</p><span id="floor">F08</span></div>
           <div class="touch-controls" id="touch-controls" aria-label="Touch game controls">
             <div class="dpad"><button type="button" data-action="up" class="up" aria-label="Lift up or collect file">▲</button><button type="button" data-action="left" class="left" aria-label="Move left">◀</button><button type="button" data-action="down" class="down" aria-label="Lift down or crouch">▼</button><button type="button" data-action="right" class="right" aria-label="Move right">▶</button></div>
-            <div class="action-pad"><button type="button" data-action="use" class="use">USE</button><button type="button" data-action="jump" class="jump">JUMP</button><button type="button" data-action="fire" class="fire">FIRE</button></div>
+            <div class="action-pad"><button type="button" data-action="use" class="use" aria-label="Use or ride express">USE</button><button type="button" data-action="jump" class="jump">JUMP</button><button type="button" data-action="fire" class="fire">FIRE</button></div>
           </div>
         </section>
         <aside class="dossier" id="briefing">
           <div class="dossier-heading"><span>FIELD MANUAL</span><b>86</b></div>
           <h2>Going down?</h2><p>Every two floors add a file. Pick F25 for 12 files or F50 for 25.</p>
           <div class="building-map" id="building-map" aria-label="Building floor and document map"></div>
-          <div class="legend"><span><i class="file-dot"></i> SECRET FILE</span><span><i class="agent-dot"></i> YOU</span></div>
-          <ol class="instructions"><li><b>Choose a start floor.</b> Enter a number or tap − / +. Every escape adds a floor.</li><li><b>Find the red doors.</b> Hold ↑ or E / USE to steal a file.</li><li><b>Stand on a lift.</b> Hold ↑ / ↓ to call it and ride. Hold to travel several floors.</li><li><b>Stay one step ahead.</b> Crouch under shots. Jump and fire to drop a ceiling lamp.</li><li><b>Take the getaway.</b> All files collected? Find the car on the lowest floor.</li></ol>
+          <div class="legend"><span><i class="file-dot"></i> FILE</span><span><i class="gold-dot"></i> GOLD</span><span><i class="agent-dot"></i> YOU</span></div>
+          <ol class="instructions"><li><b>Choose a start floor.</b> Enter a number or tap − / +. Every escape adds a floor.</li><li><b>Find the red doors.</b> Hold ↑ or E / USE to steal a file.</li><li><b>Stand on a lift.</b> Hold ↑ / ↓ to call it and ride. Hold to travel several floors.</li><li><b>Try a gold door.</b> Hold ↑ or E / USE for 1,000 points and a keycard. Every pair earns a life, up to five.</li><li><b>Ride express.</b> Tap E / USE inside either lift to spend a card. Go straight to the nearest missing red file, or F01 when clear.</li><li><b>Stay one step ahead.</b> Crouch under shots. Jump and fire to drop a ceiling lamp.</li><li><b>Take the getaway.</b> All red files collected? Find the car on the lowest floor.</li></ol>
           <p class="tip">Yellow cabinet = medkit.<br>Quick takedowns build a ×5 score chain.</p>
         </aside>
       </div>
-      <section class="keyboard-guide" aria-label="Keyboard controls"><span><kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>↑</kbd><kbd>↓</kbd> Lift / crouch</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>X</kbd> Fire</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Pause</span><span><kbd>M</kbd> Mute</span></section>
+      <section class="keyboard-guide" aria-label="Keyboard controls"><span><kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>↑</kbd><kbd>↓</kbd> Lift / crouch</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>X</kbd> Fire</span><span><kbd>E</kbd> Use / express</span><span><kbd>P</kbd> Pause</span><span><kbd>M</kbd> Mute</span></section>
       <p class="support">WASD movement and J / Z fire / jump also work. Touch controls appear on phones and tablets. Your best score and sound choice stay on this browser.</p>
       <noscript><p class="nojs">Enable JavaScript to play Elevator ’86. <a href="/">Return to BranyonTech</a>.</p></noscript>
     </main>
