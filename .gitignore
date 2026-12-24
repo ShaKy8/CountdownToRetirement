@@ -28,3 +28,6 @@ secrets/
 # holds audio samples; tests.js's no-audio-files test skips git-ignored paths.
 /postcards-in-sound/_proto/
 /scripts/__pycache__/
+
+# graphify's generated graph of this repo; it holds this machine's paths.
+graphify-out/
