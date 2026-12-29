@@ -34,6 +34,7 @@
     } else {
       $('floor-summary').textContent = Number(start.value) > 0 && /^\d+$/.test(start.value) ? 'Floor too large. Try fewer digits.' : 'Enter a whole floor from 1 up.';
     }
+    if (overlayMode === 'ready') $('panel-kicker').textContent = n && n % 10 === 0 ? 'BOSS FLOOR · LIFTS LOCK ON ARRIVAL' : 'TRANSMISSION 001 / CLASSIFIED';
     if (n && overlayMode === 'ready' && n !== state.floors) {
       state = E.createGame(state.seed, n); refresh();
     }
@@ -70,6 +71,8 @@
       escaped: ['TRANSMISSION COMPLETE', 'CLEAN GETAWAY.', `Mission ${state.level} complete. ${fileLabel(state.files)} secured${state.looted.size ? ` + ${state.looted.size} gold` : ''}. +${state.bonus || 0} escape bonus. ${nextBrief}`, 'Next mission →', `Score ${state.score.toLocaleString()} · +1 life and +1 health next mission`],
       gameover: ['SIGNAL LOST / MISSION ENDED', 'BUSTED.', `Mission ${state.level} · ${fileLabel(state.totalDocs)} · ${state.kills} takedowns`, 'Try again →', `Score ${state.score.toLocaleString()} · Best ${best.toLocaleString()}`]
     }[kind];
+    if (kind === 'ready' && selectedFloor() % 10 === 0) data[0] = 'BOSS FLOOR · LIFTS LOCK ON ARRIVAL';
+    if (kind === 'paused' && state.boss) data[2] = 'Duck high beams. Jump low beams. Fire when the shield drops or shoot the lamp.';
     $('panel-kicker').textContent = data[0]; $('panel-title').textContent = data[1]; $('panel-copy').textContent = data[2]; $('primary').textContent = data[3]; $('panel-note').textContent = data[4];
     $('pause').disabled = kind === 'ready' || kind === 'escaped' || kind === 'gameover'; $('restart').disabled = kind === 'ready'; $('pause').textContent = kind === 'paused' ? 'Resume' : 'Pause';
     $('primary').focus({ preventScroll: true });
@@ -139,13 +142,19 @@
         objective = `${dir} GOLD · HOLD ↑ / USE · ${life ? 'CARD + LIFE' : '+1 CARD'}`;
       }
     }
+    if (state.boss) {
+      const b = state.boss, hint = E.bossHint(b);
+      objective = b.phase === 'open' ? 'SHIELD DOWN · HOLD X / FIRE' :
+        `LIFTS LOCKED · ${b.attack === 'low' ? 'LOW' : 'HIGH'} BEAM · ${hint}`;
+    }
     if ($('objective').textContent !== objective) $('objective').textContent = objective;
     // A local map stays readable even when the next file is far away.
     const length = state.lights.length, first = state.firstFloor;
     const map = Array.from({ length }, (_, row) => {
       const f = first + row;
       const doc = state.docs.find(d => d.floor === f), gold = state.gold.find(g => g.floor === f);
-      return `<div class="map-floor${f === state.player.floor ? ' current' : ''}" aria-label="Floor ${state.floors - f}${doc ? doc.taken ? ', file secured' : ', secret file' : ''}${gold ? gold.taken ? ', gold secured' : ', optional gold file' : ''}${f === state.player.floor ? ', your position' : ''}"><span>${String(state.floors - f).padStart(2, '0')}</span><div class="track">${doc ? `<i class="marker${doc.taken ? ' taken' : ''}"></i>` : ''}${gold ? `<i class="marker gold${gold.taken ? ' taken' : ''}"></i>` : ''}${f === state.player.floor ? '<i class="you"></i>' : ''}</div></div>`;
+      const boss = (state.floors - f) % 10 === 0 && !state.beaten.has(f);
+      return `<div class="map-floor${f === state.player.floor ? ' current' : ''}" aria-label="Floor ${state.floors - f}${doc ? doc.taken ? ', file secured' : ', secret file' : ''}${gold ? gold.taken ? ', gold secured' : ', optional gold file' : ''}${boss ? ', boss agent' : ''}${f === state.player.floor ? ', your position' : ''}"><span>${String(state.floors - f).padStart(2, '0')}</span><div class="track">${doc ? `<i class="marker${doc.taken ? ' taken' : ''}"></i>` : ''}${gold ? `<i class="marker gold${gold.taken ? ' taken' : ''}"></i>` : ''}${boss ? '<b class="boss-mark">BOSS</b>' : ''}${f === state.player.floor ? '<i class="you"></i>' : ''}</div></div>`;
     }).join(''); if ($('building-map').innerHTML !== map) $('building-map').innerHTML = map;
   }
   function frame(ms) {
@@ -162,6 +171,6 @@
     requestAnimationFrame(frame);
   }
   // Read-only diagnostics for audits; gameplay is driven solely by real inputs.
-  window.Elevator86App = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify({ mode: state.mode, paused, level: state.level, score: state.score, best, lives: state.lives, health: state.health, time: state.time, player: state.player, docs: state.docs, gold: state.gold, goldCount: state.looted.size, cards: state.cards, files: state.files, collected: state.secured.size, lifts: state.lifts, enemies: state.enemies, bullets: state.bullets, floors: state.floors, muted: sound.muted, audio: sound.ctx?.state || 'locked', overlay: overlayMode })) });
+  window.Elevator86App = Object.freeze({ snapshot: () => JSON.parse(JSON.stringify({ mode: state.mode, paused, level: state.level, score: state.score, best, lives: state.lives, health: state.health, time: state.time, player: state.player, docs: state.docs, gold: state.gold, goldCount: state.looted.size, boss: state.boss, bossesDefeated: state.beaten.size, cards: state.cards, files: state.files, collected: state.secured.size, lifts: state.lifts, enemies: state.enemies, bullets: state.bullets, floors: state.floors, muted: sound.muted, audio: sound.ctx?.state || 'locked', overlay: overlayMode })) });
   renderer.resize(); refresh(); panel('ready'); requestAnimationFrame(frame);
 })();

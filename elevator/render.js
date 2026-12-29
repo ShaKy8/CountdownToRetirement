@@ -5,14 +5,21 @@
   class Renderer {
     constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false }); this.cam = { x: 0, y: 0 }; this.w = 768; this.h = 500; this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; }
     resize() {
-      const r = this.canvas.getBoundingClientRect(); this.w = r.width < 600 ? 384 : 768; this.h = Math.round(this.w * r.height / Math.max(1, r.width));
+      const r = this.canvas.getBoundingClientRect();
+      this.w = this.duel && r.width / r.height > 1.8 ? 768 : r.width < 600 ? (this.duel ? 456 : 384) : 768;
+      this.h = Math.round(this.w * r.height / Math.max(1, r.width));
       this.canvas.width = this.w; this.canvas.height = this.h; this.c.imageSmoothingEnabled = false;
     }
     rect(x, y, w, h, color) { this.c.fillStyle = color; this.c.fillRect(Math.round(x), Math.round(y - this.scroll), Math.ceil(w), Math.ceil(h)); }
     text(text, x, y, size = 10, color = C.gold, align = 'left') { this.c.fillStyle = color; this.c.font = `bold ${size}px monospace`; this.c.textAlign = align; this.c.fillText(text, Math.round(x), Math.round(y - this.scroll)); }
     draw(s, dt = 1 / 60) {
+      if (this.duel !== !!s.boss) { this.duel = !!s.boss; this.resize(); }
       const c = this.c, p = s.player, maxY = Math.max(0, s.worldH - this.h);
-      const tx = E.clamp(p.x - this.w / 2, 0, E.W - this.w), ty = E.clamp(p.y - this.h * .48, 0, maxY);
+      // Frame the opponent even from the far door. Keep the fight above the
+      // landscape touch pad and leave room for a jump under the boss bar.
+      const focus = s.boss ? (p.x + s.boss.x) / 2 : p.x;
+      const tx = E.clamp(focus - this.w / 2, 0, E.W - this.w);
+      const ty = E.clamp((s.boss?.y ?? p.y) - (s.boss && this.h < 310 ? 99 : this.h * .48), 0, maxY);
       const ease = this.reduced || Math.abs(ty - this.cam.y) > this.h ? 1 : Math.min(1, dt * 10);
       this.cam.x += (tx - this.cam.x) * ease; this.cam.y += (ty - this.cam.y) * ease;
       this.scroll = 0;
@@ -121,13 +128,14 @@
       this.rect(611, carY - 14, 115, 6, '#558d91'); this.rect(715, carY - 20, 10, 5, C.gold);
       for (const x of [632, 696]) { this.rect(x - 7, carY - 10, 14, 14, '#0c1823'); this.rect(x - 3, carY - 6, 6, 6, '#839190'); }
       const cleared = s.secured.size === s.files; this.text(cleared ? 'GETAWAY →' : 'ALL FILES REQUIRED', 669, carY - 48, 9, cleared ? C.mint : '#bdc7b9', 'center');
+      if (s.boss) this.drawBoss(s);
       for (const e of s.enemies) {
         this.agent(e.x, e.y, e.dir, false, e.walk, false, e.aim > 0, e.stun > 0);
         if (e.warden) { this.rect(e.x - 8, e.y - 33, 16, 3, C.gold); this.rect(e.x - e.dir * 4 - 2, e.y - 22, 4, 4, C.gold); }
         if (e.aim > 0) { this.text('!', e.x, e.y - 47, 14, C.red, 'center'); this.rect(e.x - 12, e.y - 42, 24 * (1 - e.aim / .65), 2, C.red); }
         if (e.stun > 0) this.text('···', e.x, e.y - 43, 12, C.gold, 'center');
       }
-      if (s.respawn <= 0 && (p.invul <= 0 || s.lifts[p.riding]?.express || Math.floor(s.time * 12) % 3 !== 0)) this.agent(p.x, p.y, p.dir, true, p.walk, p.crouch, p.fire > .12, false, !p.grounded);
+      if (s.respawn <= 0 && (p.invul <= 0 || s.boss || s.lifts[p.riding]?.express || Math.floor(s.time * 12) % 3 !== 0)) this.agent(p.x, p.y, p.dir, true, p.walk, p.crouch, p.fire > .12, false, !p.grounded);
       for (const b of s.bullets) { this.rect(b.x - Math.sign(b.vx) * 8, b.y - 1, 10, 3, b.hostile ? '#ff9984' : '#ffedba'); this.rect(b.x, b.y - 1, 3, 3, '#fff9df'); }
       if (!this.reduced) for (const a of s.particles) this.rect(a.x, a.y, 3, 3, a.color);
       for (const t of s.texts) this.text(t.text, t.x, t.y, 12, t.color, 'center');
@@ -137,7 +145,8 @@
         const g = s.gold.find(g => !g.taken && g.floor === p.floor && Math.abs(g.x - p.x) < 27);
         const l = s.lifts.find(l => Math.abs(l.x - p.x) < 30);
         const dest = E.expressTarget(s);
-        if (d) label = 'HOLD ↑ / USE · STEAL';
+        if (s.boss) label = '';
+        else if (d) label = 'HOLD ↑ / USE · STEAL';
         else if (g) label = 'HOLD ↑ / USE · GOLD + CARD';
         else if (l && !l.moving && l.floor === p.floor && dest !== null) label = 'E / USE · EXPRESS F' + String(s.floors - dest).padStart(2,'0');
         else if (l) label = l.floor !== p.floor ? '↑ / ↓ · CALL LIFT' : '↑ / ↓ · RIDE';
@@ -145,6 +154,7 @@
       }
       c.restore(); this.scroll = 0;
       // Screen furniture stays legible while the world scrolls.
+      if (s.boss) { this.bossBar(s.boss); return; }
       const counter = `FILES ${s.secured.size} / ${s.files}`;
       const size = Math.min(13, Math.floor((this.w - 130) / (counter.length * .61)));
       this.rect(9, 9, Math.max(121, 18 + counter.length * size * .61), 25, '#0b1726dc');
@@ -160,6 +170,61 @@
       if (s.chain > 1 && s.chainTime > 0) this.text(`CHAIN ×${s.chain}`, this.w - 12, 27, 12, C.mint, 'right');
       else this.text(s.time > s.alarmAt ? 'SECURITY ALERT' : 'HELIOS TOWER', this.w - 12, 26, 10, s.time > s.alarmAt ? C.red : '#afc4bf', 'right');
       if (s.respawn > 0) { this.rect(this.w / 2 - 100, this.h / 2 - 25, 200, 50, '#101f2beb'); this.text('REDEPLOYING…', this.w / 2, this.h / 2 + 5, 16, C.gold, 'center'); }
+    }
+    bossBar(b) {
+      const w = Math.min(this.w - 18, 352), x = Math.floor((this.w - w) / 2);
+      this.c.save(); this.c.translate(0, this.h < 310 ? -56 : -50);
+      const tint = b.phase === 'open' ? C.mint : b.attack === 'low' ? C.gold : '#ff8e92';
+      this.rect(x, 58, w, 27, '#0b1522fa');
+      this.rect(x, 58, 3, 27, tint);
+      this.text('BOSS · ' + b.name, x + 10, 75, 12, '#fff4d0');
+      for (let i = 0; i < b.maxHp; i++) this.rect(x + 117 + 13 * i, 66, 10, 10, i < b.hp ? '#f47979' : '#374455');
+      this.text(E.bossHint(b), x + w - 9, 76, 15, tint, 'right');
+      this.rect(x, 83, w * b.timer / b.duration, 3, tint);
+      this.c.restore();
+    }
+    drawBoss(s) {
+      const b = s.boss, x = b.x, y = b.y, dir = s.player.x < x ? -1 : 1;
+      const suit = b.flash > .18 ? '#fff6ba' : ['#b44b67','#287e96','#8360be'][b.type];
+      const trim = ['#ff9973','#9eebfd','#e9b2ff'][b.type];
+      const low = b.attack === 'low', tint = low ? C.gold : '#ff7a85';
+      if (b.phase !== 'open') {
+        const h = y - (low ? 8 : 27);
+        if (E.beamActive(b)) {
+          this.rect(30, h - 5, 705, 11, tint + '77');
+          this.rect(30, h - 2, 705, 5, tint); this.rect(30, h, 705, 2, '#fff7e4');
+        } else {
+          for (let left = 32; left < 730; left += 17) this.rect(left, h, b.cue ? 13 : 7, b.cue ? 2 : 1, tint);
+        }
+      }
+      // Armoured greatcoat, visor, shoulder plates and three different helmets.
+      for (const side of [-1, 1]) {
+        this.rect(x + side * 8 - 5, y - 16, 10, 17, '#121b2b');
+        this.rect(x + side * 9 - 6, y - 4, 12, 3, '#445268');
+        this.rect(x + side * 15 - 6, y - 33, 12, 16, '#1a2034');
+        this.rect(x + side * 15 - 6, y - 34, 12, 5, trim);
+      }
+      this.rect(x - 14, y - 34, 28, 23, '#171e30'); this.rect(x - 12, y - 33, 24, 21, suit);
+      this.rect(x - 14, y - 16, 28, 7, suit); this.rect(x - 2, y - 33, 4, 24, '#201e30');
+      this.rect(x - 12, y - 20, 24, 4, '#25304a'); this.rect(x - 3, y - 20, 6, 4, C.gold);
+      this.rect(x - 10, y - 48, 20, 15, '#11182a'); this.rect(x - 9, y - 48, 18, 5, suit);
+      this.rect(x - 7 + dir * 2, y - 42, 14, 3, trim); this.rect(x - 3, y - 36, 6, 2, '#8492a5');
+      if (b.type === 0) { this.rect(x - 15, y - 46, 30, 3, '#222233'); this.rect(x - 8, y - 51, 16, 4, '#29263a'); }
+      if (b.type === 1) { this.rect(x - 3, y - 53, 6, 9, trim); this.rect(x - 13, y - 45, 4, 9, trim); }
+      if (b.type === 2) for (const side of [-1, 1]) this.rect(x + side * 9 - 2, y - 54, 4, 11, trim);
+      this.rect(x + 17 * dir - 11, y - 29, 22, 8, '#0f1723');
+      this.rect(x + 26 * dir - 3, y - 28, 6, 5, b.phase === 'open' ? C.mint : tint);
+      if (b.phase !== 'open') {
+        for (const side of [-1,1]) {
+          this.rect(x + side * 26 - 2, y - 50, 4, 42, '#a0cef6');
+          this.rect(x + side * 23 - 2, y - 54, 4, 4, '#a0cef6');
+          this.rect(x + side * 23 - 2, y - 8, 4, 4, '#a0cef6');
+        }
+      }
+      if (y - this.scroll > 135) {
+        this.rect(x - 39, y - 95, 78, 14, '#101c2bed');
+        this.text(b.phase === 'open' ? 'EXPOSED' : 'SHIELD', x, y - 84, 10, b.phase === 'open' ? C.mint : '#b5ddff', 'center');
+      }
     }
     agent(x, y, dir, player, walk, crouch, firing, stunned, airborne = false) {
       const c = this.c, scroll = this.scroll; c.save(); c.translate(Math.round(x), Math.round(y - scroll)); c.scale(dir, 1);

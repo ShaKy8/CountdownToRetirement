@@ -25,6 +25,13 @@
       else if (type === 'kill') { t(110, .1, 'sawtooth', .23, 40); t(440, .08, 'triangle', .2, 220, .05); }
       else if (type === 'hurt') { t(98, .24, 'sawtooth', .35, 35); t(103, .25, 'square', .2, 39); }
       else if (type === 'document' || type === 'heal') [440, 554, 659, 880].forEach((f, i) => t(f, .17, 'triangle', .45, 0, i * .075));
+      else if (type === 'boss') { t(165, .48, 'sawtooth', .2, 55); t(116, .42, 'square', .16, 49, .19); }
+      else if (type === 'jumpCue') t(480, .16, 'square', .21, 1180);
+      else if (type === 'duckCue') t(600, .16, 'square', .21, 190);
+      else if (type === 'beam') t(870, .27, 'sawtooth', .18, 70);
+      else if (type === 'open') t(880, .23, 'sine', .42, 1320);
+      else if (type === 'bossHit') t(180, .11, 'square', .22, 63);
+      else if (type === 'bossDown') { t(120, .54, 'sawtooth', .3, 28); t(440, .33, 'triangle', .37, 1760, .2); }
       else if (type === 'gold') [659, 988, 1319, 1661, 1976].forEach((f, i) => t(f, .23, 'triangle', .38, 0, i * .06));
       else if (type === 'express') { t(156, .33, 'triangle', .42, 784); t(311, .25, 'sine', .28, 1568, .05); }
       else if (type === 'ding') { t(740, .2, 'sine', .4); t(988, .3, 'sine', .18, 0, .12); }

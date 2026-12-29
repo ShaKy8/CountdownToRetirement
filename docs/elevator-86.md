@@ -37,7 +37,8 @@ follows the agent through up to twenty adjacent floors.
 
 Look one floor below the roof and every four floors after that, excluding
 the getaway floor. On the default run the gold doors are on F07 and F03.
-Each has a gold-banded sentry. Hold Up, E or USE at a gold door for 0.75
+A gold-banded sentry guards each one unless a boss controls the floor.
+Hold Up, E or USE at a gold door for 0.75
 seconds to earn 1,000 points and one keycard. Each pair of gold files in a
 mission grants a life up to the five-life limit. Gold never counts toward
 the red quota or changes the checkpoint. Gold and cards survive a death
@@ -49,6 +50,28 @@ yourself. When all red files are in hand, a spare card goes to F01.
 Calling a car, ordinary rides and pressing USE on a floor with a missing
 red file all leave your cards intact. The destination can be above you.
 The express ride protects the agent in transit and briefly on arrival.
+
+## Boss agents
+
+Every numbered floor divisible by ten locks the lifts when you arrive,
+including your starting floor. An express car can pass through without
+stopping. The boss takes the place of the usual guards and reinforcements.
+
+- F10 pits you against Vesper, who alternates high and low beams.
+- F20 brings Switch, who opens low and follows with two high pulses.
+- F30 brings Cipher, who opens with two high pulses and fires low twice.
+
+The rotation repeats. Boss health starts at five and tops out at seven.
+Hold Down to duck high beams, even on a lift. Jump when the low beam cue
+changes to JUMP. The shield drops after each attack. Hold X or FIRE while
+standing still to aim at the boss. A jump shot that drops the lamp deals
+two damage through the shield and gives you a longer opening.
+
+Each defeat unlocks both lifts and pays 2,000 points plus 500 if you took
+no damage in the fight. A lost life preserves damage dealt and forfeits the
+bonus. On a return visit, a surviving boss gives you a fresh warning.
+Defeated bosses stay gone for the mission. Restarting resets encounters.
+The audit snapshot exposes the current `boss` and `bossesDefeated` count.
 
 ## Tower simulation
 
@@ -180,3 +203,8 @@ The gold files and express lifts release has rollback branch
 `rollback/pre-elevator-gold-89bed63`. The ordinary-input audit tests a gold
 pickup, saving the card for a later floor, pausing in transit, collecting
 the second gold for a life and taking an express ride on emulated touch.
+
+The boss update uses rollback branch `rollback/pre-elevator-boss-fed96b9`.
+The browser audit tests a direct F10 start, an express arrival on F20 and
+emulated touch duels on F50 and F30. Its separate camera fixtures use a
+cleared route on the 20-floor tower.

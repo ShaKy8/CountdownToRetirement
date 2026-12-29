@@ -28,6 +28,53 @@ async function touch(selector,done){
  await b.S('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await wait(100);
 }
+async function fight(name,phone=false){
+ const initial=await snap(),boss=initial.boss;
+ gate(boss?.name===name&&boss.phase==='warn','boss arrives with advance warning '+name);
+ const slug=name.toLowerCase()+(phone?'-touch':'');
+ await b.screenshot(out+'/'+slug+'.png');
+ const firing=phone?'[data-action=fire]':'KeyX';
+ if(phone){
+  await touch('[data-action=down]',async()=>(await snap()).player.crouch);
+  gate((await snap()).player.floor===initial.player.floor,'touch crouches during lockdown');
+ }
+ // Use only key presses or touches. Keep firing and react to the beam cue.
+ let down=false,jumped=-1;
+ const dodge=async()=>{
+  const s=await snap(),a=s.boss;
+  if(!a)return true;
+  if(a.attack==='low'&&a.phase==='warn'&&a.timer<.36&&jumped!==a.cycle){
+   jumped=a.cycle;
+   if(phone)await secondFinger('[data-action=jump]',true);
+   else await tap('Space');
+  }
+  if(phone&&jumped===a.cycle&&a.phase==='open'&&second)await secondFinger('[data-action=jump]',false);
+  const duck=a.attack!=='low'&&a.phase!=='open';
+  if(duck!==down){
+   down=duck;
+   if(phone)await secondFinger('[data-action=down]',duck);
+   else await b.key('ArrowDown',duck);
+  }
+  return false;
+ };
+ const point=async(selector,id)=>b.E(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,id:${id}}})()`);
+ const finger=phone?await point(firing,1):null;
+ let second=null;
+ async function secondFinger(selector,active){
+  second=active?await point(selector,2):null;
+  // Chromium ends the entire gesture on touchEnd. Repress FIRE alone.
+  if(!active)await b.S('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await b.S('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:second?[finger,second]:[finger]});
+ }
+ if(phone)await b.S('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
+ else await b.key(firing);
+ const won=await until(dodge,22000);
+ if(phone)await b.S('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ else{await b.key(firing,false);await b.key('ArrowDown',false);}
+ const result=await snap();
+ gate(won&&result.bossesDefeated===initial.bossesDefeated+1&&result.score===initial.score+2500&&result.lives===initial.lives&&result.health===initial.health&&result.cards===initial.cards&&result.collected===initial.collected,'clean '+(phone?'touch':'keyboard')+' defeat of '+name,{score:result.score,health:result.health});
+ await wait(160);await b.screenshot(out+'/'+slug+'-cleared.png');
+}
 async function walk(x,fire=false){
  let s=await snap();const dir=s.player.x<x?'ArrowRight':'ArrowLeft';
  if(fire)await b.key('KeyX');await b.key(dir);
@@ -38,11 +85,11 @@ async function walk(x,fire=false){
 async function ride(floor){
  let s=await snap();if(s.player.floor===floor&&s.player.riding===null)return;
  const dir=s.player.floor<floor?'ArrowDown':'ArrowUp';await b.key(dir);
- const arrived=await until(async()=>{s=await snap();return s.player.floor===floor&&s.player.riding===null;},28000);
+ const arrived=await until(async()=>{s=await snap();return s.player.floor===floor&&s.player.riding===null;},45000);
  await b.key(dir,false);gate(arrived,'lift reaches requested floor',floor);
 }
 async function fixture(level){
- await b.E(`(()=>{const s=window.qaState;s.level=${level-1};s.mode='escaped';Elevator86.next(s);s.enemies=[];s.spawnClock=1e6;})()`);
+ await b.E(`(()=>{const s=window.qaState;s.level=${level-1};s.mode='escaped';Elevator86.next(s);s.enemies=[];s.spawnClock=1e6;if(s.floors===20){s.boss=null;s.beaten.add(0);s.beaten.add(10);}})()`);
  await wait(150);
 }
 async function captureFixture(){
@@ -58,6 +105,12 @@ try {
   const failures=await b.E('[...document.querySelectorAll("#results .fail")].map(e=>e.textContent)');
   gate(failures.length===0,'existing restart/combat/storage/touch/layout checks', {summary,failures});
  }
+ await b.nav(origin+'/elevator/');await b.loaded('window.Elevator86App','/elevator/');
+ await setFloor('10');gate(await b.E('document.querySelector("#panel-kicker").textContent.includes("BOSS")'),'F10 warns of lockdown in the picker');
+ await b.click('#primary');await tap('KeyP');const bossPause=await snap();await wait(200);
+ gate(bossPause.boss.name==='VESPER'&&(await snap()).boss.timer===bossPause.boss.timer,'pause freezes boss windup');
+ await tap('KeyP');await fight('VESPER');await collect();await walk(246);await ride(1);
+ gate((await snap()).collected===1,'first file and lift available after a roof boss');
  await b.nav(origin+'/elevator/');await b.loaded('window.Elevator86App','/elevator/');await b.screenshot(out+'/desktop-ready.png');await b.click('#primary');
  // Guards can kill the agent en route. Resume at the actual file checkpoint
  // and take the lift again instead of walking toward the car on the wrong floor.
@@ -92,7 +145,9 @@ try {
   await b.screenshot(out+'/twenty-floor-ground.png');
   await ride(18);const lower=(await snap()).docs.at(-1);await walk(lower.x);await collect();
   gate((await snap()).docs.at(-1).taken,'lower-floor document is collectible after full descent');
-  await b.E("(()=>{const s=qaState;s.health=1;s.player.invul=0;s.bullets=[{x:s.player.x-15,y:s.player.y-24,vx:210,hostile:true,life:2}]})()");await wait(1900);
+  await b.E("(()=>{const s=qaState;s.health=1;s.player.invul=0;s.bullets=[{x:s.player.x-15,y:s.player.y-24,vx:210,hostile:true,life:2}]})()");
+  // The simulation can advance slower than wall time in a headless browser.
+  await until(async()=>(await snap()).health===3,6500);
   s=await snap();gate(s.health===3&&s.player.floor===18&&s.player.x===lower.x&&s.docs.at(-1).taken,'twenty-floor death returns to the lower checkpoint');
   const previousRoute=s.docs.map(d=>[d.floor,d.x]);
   await b.E('qaState.docs.forEach(d=>{d.taken=true;qaState.secured.add(d.index)})');await walk(246);await ride(19);await walk(675);
@@ -158,6 +213,7 @@ try {
  await tap('KeyP');await b.screenshot(out+'/express-ride.png');
  await until(async()=>{const p=(await snap()).player;return p.floor===dest&&p.riding===null;});
  s=await snap();gate(s.player.floor===dest&&s.cards===0&&s.collected===2&&!s.docs[2].taken,'express skips stops but leaves the file to steal');
+ await fight('SWITCH');
  await wait(160);
  gate(s.gold.some(g=>g.floor===dest)&&await b.E('document.querySelector("#objective").textContent.includes("2/12 FILES · → F20")'),'red guidance wins when a floor also has gold');
  await walk(98,true);await b.key('KeyE');await until(async()=>(await snap()).goldCount===2);await b.key('KeyE',false);
@@ -181,7 +237,7 @@ try {
  await setFloor('49');await touch('#higher');
  gate((await snap()).files===25,'touch stepper updates the quota at floor 50');
  await b.screenshot(out+'/phone-50.png');
- await touch('#primary');await touch('[data-action=use]',async()=>(await snap()).docs[0].taken);
+ await touch('#primary');await fight('SWITCH',true);await touch('[data-action=use]',async()=>(await snap()).docs[0].taken);
  await touch('[data-action=right]',async()=>(await snap()).player.x>=239);
  await touch('[data-action=down]',async()=>(await snap()).player.floor===1);
  s=await snap();gate(s.floors===50&&s.files===25&&s.collected===1&&s.player.floor===1&&s.docs[0].taken,'touch collects a file and takes the lift on a chosen roof');
@@ -196,6 +252,10 @@ try {
  const nextFile=s.docs[1].floor;
  await touch('[data-action=use]');await until(async()=>{const p=(await snap()).player;return p.floor===nextFile&&p.riding===null;});
  s=await snap();gate(s.player.floor===nextFile&&s.player.riding===null&&s.cards===0&&s.collected===1,'touch spends one card to reach the next file floor');
+ await b.size(568,320,true);await b.nav(origin+'/elevator/');await b.loaded('window.Elevator86App','/elevator/');
+ await setFloor('30');await touch('#primary');await fight('CIPHER',true);
+ await touch('#restart');await touch('#primary');
+ gate((await snap()).boss?.hp===7&&(await snap()).bossesDefeated===0,'restart restores boss and resets its reward');
  gate(b.errors.length===0,'no uncaught browser exceptions',b.errors);
 } finally {await writeFile(out+'/results.json',JSON.stringify(results,null,2));await b.close();}
 console.log(`${results.length} browser gates passed`);

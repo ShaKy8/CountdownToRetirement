@@ -379,6 +379,11 @@ canvas {
   width:5px;
   background:var(--red)
 }
+.map-floor .boss-mark {
+  color:#ffaca7;
+  font-size:9px;
+  letter-spacing:1px
+}
 .map-floor .gold,.legend .gold-dot {
   background:var(--gold);
   transform:rotate(45deg)

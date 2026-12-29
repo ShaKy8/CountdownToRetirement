@@ -52,7 +52,7 @@
   }
   // A red file on this floor takes priority. Cards never bypass a pickup.
   function expressTarget(s) {
-    if (!s.cards) return null;
+    if (!s.cards || s.boss) return null;
     const target = nearestDocument(s)?.floor ?? s.floors - 1;
     return target === s.player.floor ? null : target;
   }
@@ -68,6 +68,7 @@
     s.worldH = floorY(s.floors - 1) + 60;
     s.files = plan.files; s.secured = new Set(); s.guide = null;
     s.gold = []; s.looted = new Set(); s.cards = 0;
+    s.boss = null; s.beaten = new Set(); s.wounds = new Map(); s.releaseLift = false;
     s.time = 0; s.spawnClock = 12; s.bullets = []; s.particles = []; s.texts = []; s.docs = []; s.enemies = []; s.lights = []; s.supplies = [];
     s.player = { x: 115, y: floorY(0), floor: 0, vy: 0, dir: 1, grounded: true, crouch: false, riding: null, invul: 2, fire: 0, hack: 0, walk: 0 };
     s.checkpoint = { x: 115, floor: 0 }; s.respawn = 0;
@@ -110,7 +111,9 @@
     s.lights = []; s.firstFloor = first;
     for (let f = first; f < end; f++) {
       if (lights.has(f)) { s.lights.push(lights.get(f)); continue; }
-      s.lights.push({ x: f % 2 ? 610 : 366, y: floorY(f) - 69, floor: f, falling: false, broken: s.brokenLights.has(f), vy: 0 });
+      const arena = (s.floors - f) % 10 === 0;
+      s.lights.push({ x: arena ? 336 : f % 2 ? 610 : 366, y: floorY(f) - 69, floor: f, falling: false, broken: s.brokenLights.has(f), vy: 0 });
+      if (arena) continue;
       const vault = s.gold.find(g => g.floor === f);
       const post = f % 2 ? 650 : 400;
       const cleared = s.cleared.get(f) || 0;
@@ -121,8 +124,76 @@
       if (f > 2 && s.level > 1 && !(cleared & 2)) addEnemy(s, f, s.variant % 2 ? W - 115 : 115, 2);
     }
   }
-  function start(s) { s.mode = 'playing'; }
-  function next(s) { if (s.mode !== 'escaped') return; s.level++; s.health = Math.min(3, s.health + 1); s.lives = Math.min(5, s.lives + 1); s.chain = 0; build(s); s.mode = 'playing'; }
+  const bosses = [
+    { name: 'VESPER', pattern: ['high', 'low'] },
+    { name: 'SWITCH', pattern: ['low', 'double', 'high'] },
+    { name: 'CIPHER', pattern: ['double', 'low', 'low', 'high'] }
+  ];
+  function engage(s) {
+    const f = s.player.floor, number = s.floors - f;
+    if (s.boss || s.respawn > 0 || s.player.riding !== null || number % 10 || s.beaten.has(f)) return;
+    const rank = number / 10 - 1, type = rank % bosses.length, maxHp = 5 + Math.min(rank, 2);
+    const profile = bosses[type];
+    s.boss = { name: profile.name, type, floor: f, x: 336, y: floorY(f), maxHp, hp: s.wounds.get(f) ?? maxHp,
+      phase: 'warn', timer: 2.25, duration: 2.25, cycle: 0, attack: profile.pattern[0], flash: 0, cue: false,
+      clean: !s.wounds.has(f) };
+    s.events.push({ type: 'boss' });
+  }
+  function bossPhase(b, phase, duration) {
+    b.phase = phase; b.timer = b.duration = duration; b.cue = false;
+  }
+  function bossHint(b) {
+    if (b.phase === 'open') return 'FIRE NOW';
+    if (b.attack === 'low') return b.phase === 'warn' && b.timer > .40 ? 'GET READY' : 'JUMP!';
+    return b.attack === 'double' ? 'HOLD DOWN' : 'DUCK!';
+  }
+  function beamActive(b) {
+    return b.phase === 'beam' && (b.attack !== 'double' || b.timer > .36 || b.timer <= .12);
+  }
+  function updateBoss(s, dt) {
+    const b = s.boss, p = s.player;
+    if (!b || s.respawn > 0) return;
+    const wasActive = beamActive(b);
+    b.timer -= dt; b.flash = Math.max(0, b.flash - dt);
+    if (b.phase === 'warn' && !b.cue && b.timer <= .40) {
+      b.cue = true; s.events.push({ type: b.attack === 'low' ? 'jumpCue' : 'duckCue' });
+    }
+    if (b.timer <= 0) {
+      if (b.phase === 'warn') {
+        bossPhase(b, 'beam', b.attack === 'double' ? .48 : .12);
+      } else if (b.phase === 'beam') {
+        bossPhase(b, 'open', 1.22); s.events.push({ type: 'open' });
+      } else {
+        const pattern = bosses[b.type].pattern;
+        b.attack = pattern[++b.cycle % pattern.length];
+        bossPhase(b, 'warn', b.hp <= 2 ? .95 : 1.32);
+      }
+    }
+    if (beamActive(b)) {
+      if (!wasActive) s.events.push({ type: 'beam' });
+      const height = b.y - p.y;
+      if (b.attack === 'low' ? height < 12 : height < 31 && !p.crouch) damage(s);
+    }
+  }
+  function hitBoss(s, lamp = false) {
+    const b = s.boss;
+    if (lamp) bossPhase(b, 'open', 1.9);
+    else if (b.phase !== 'open' || b.flash > 0) {
+      burst(s, b.x, b.y - 23, '#a6caef', 4); return;
+    }
+    b.hp -= lamp ? 2 : 1; b.flash = .28;
+    burst(s, b.x, b.y - 26, '#ffbb7c', 10);
+    if (b.hp > 0) {
+      s.wounds.set(b.floor, b.hp); s.events.push({ type: 'bossHit' }); return;
+    }
+    s.wounds.delete(b.floor); s.beaten.add(b.floor); s.boss = null; s.kills++;
+    s.releaseLift = s.player.crouch;
+    score(s, b.clean ? 2500 : 2000, b.x, b.y - 78);
+    say(s, b.x, b.y - 57, b.clean ? 'FLAWLESS!' : 'LIFTS ONLINE', '#7af5cb');
+    burst(s, b.x, b.y - 25, '#ffba77', 32); s.events.push({ type: 'bossDown' });
+  }
+  function start(s) { s.mode = 'playing'; engage(s); }
+  function next(s) { if (s.mode !== 'escaped') return; s.level++; s.health = Math.min(3, s.health + 1); s.lives = Math.min(5, s.lives + 1); s.chain = 0; build(s); start(s); }
   function addEnemy(s, floor, x, post = 0, warden = false) {
     // Taller missions alternate patrol routes and stationary sentry posts.
     // Shot speed, reaction time and reinforcement count retain their ceilings.
@@ -151,9 +222,13 @@
   }
   function damage(s) {
     const p = s.player; if (p.invul > 0 || s.respawn > 0 || s.mode !== 'playing') return;
+    if (s.boss) {
+      s.boss.clean = false;
+      s.wounds.set(s.boss.floor, s.boss.hp);
+    }
     s.health--; p.invul = 1.6; s.shake = .22; s.chain = 0; burst(s, p.x, p.y - 20, '#70efdc'); s.events.push({ type: 'hurt' });
     if (s.health <= 0) {
-      s.lives--; s.bullets = [];
+      s.lives--; s.bullets = []; s.boss = null;
       if (s.lives <= 0) { s.mode = 'gameover'; s.events.push({ type: 'gameover' }); }
       else { s.respawn = 1.5; say(s, p.x, p.y - 45, 'AGENT DOWN', '#fa8a78'); }
     }
@@ -167,11 +242,12 @@
     if (s.mode !== 'playing') return;
     dt = clamp(dt, 0, .05); s.time += dt; s.elapsed += dt; s.shake = Math.max(0, s.shake - dt); s.chainTime -= dt;
     const p = s.player; p.invul = Math.max(0, p.invul - dt); p.fire = Math.max(0, p.fire - dt);
+    engage(s);
     if (s.respawn > 0) {
       s.respawn -= dt;
       if (s.respawn <= 0) {
         Object.assign(p, { x: s.checkpoint.x, floor: s.checkpoint.floor, y: floorY(s.checkpoint.floor), vy: 0, riding: null, grounded: true, invul: 3 });
-        loadFloors(s);
+        loadFloors(s); engage(s);
         s.health = 3; s.enemies.forEach(e => { if (e.floor === p.floor && Math.abs(e.x - p.x) < 120) e.x = p.x < 384 ? 650 : 115; });
       }
     } else {
@@ -181,11 +257,12 @@
       const lift = s.lifts[liftIndex];
       const direction = input.down ? 1 : input.up ? -1 : 0;
       // A call always comes to the agent first; holding the direction then rides it.
-      if (p.grounded && lift && direction && !nearDoc && !lift.moving && lift.dwell <= 0) {
+      if (!direction) s.releaseLift = false;
+      if (!s.boss && !s.releaseLift && p.grounded && lift && direction && !nearDoc && !lift.moving && lift.dwell <= 0) {
         if (lift.floor !== p.floor) { lift.target = p.floor; lift.moving = true; s.events.push({ type: 'call' }); }
         else { const target = clamp(p.floor + direction, 0, s.floors - 1); if (target !== p.floor) { p.riding = liftIndex; lift.target = target; lift.moving = true; s.events.push({ type: 'lift' }); } }
       }
-      if (input.usePressed && !nearDoc && !nearGold && !direction && p.grounded && p.riding === null) {
+      if (!s.boss && input.usePressed && !nearDoc && !nearGold && !direction && p.grounded && p.riding === null) {
         const closest = s.lifts.reduce((a, b) => Math.abs(a.x - p.x) < Math.abs(b.x - p.x) ? a : b);
         if (lift && !lift.moving && lift.floor === p.floor) {
           const target = expressTarget(s);
@@ -195,9 +272,10 @@
           }
         } else if (Math.abs(closest.x - p.x) < 95 && !closest.moving && closest.floor !== p.floor) { closest.target = p.floor; closest.moving = true; s.events.push({ type: 'call' }); }
       }
-      p.crouch = !!(input.down && p.grounded && p.riding === null && !lift);
+      p.crouch = !!(input.down && p.grounded && p.riding === null && (!lift || s.boss));
       if (p.riding === null) {
         const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        if (s.boss && !dx && input.fire) p.dir = p.x <= s.boss.x ? 1 : -1;
         if (dx) { p.dir = dx; p.x = clamp(p.x + dx * (p.crouch ? 65 : 158) * dt, 30, W - 30); p.walk += dt * (p.crouch ? 5 : 12); }
         else p.walk = 0;
         if (input.jumpPressed && p.grounded) { p.vy = -330; p.grounded = false; p.crouch = false; s.events.push({ type: 'jump' }); }
@@ -238,10 +316,11 @@
       }
       if (Math.abs(l.y - targetY) < .01) {
         l.floor = l.target; l.moving = false; l.express = false; l.dwell = .16;
-        if (p.riding === i) { p.floor = l.floor; p.riding = null; p.grounded = true; loadFloors(s); }
+        if (p.riding === i) { p.floor = l.floor; p.riding = null; p.grounded = true; loadFloors(s); engage(s); }
         s.events.push({ type: 'ding' });
       }
     }
+    updateBoss(s, dt);
     for (const e of s.enemies) {
       if (!e.alive) continue; e.stun -= dt; e.cool -= dt;
       if (e.stun > 0) continue;
@@ -261,6 +340,10 @@
       const hitX = x => x >= Math.min(oldX, b.x) - 12 && x <= Math.max(oldX, b.x) + 12;
       if (b.hostile) { if (s.respawn <= 0 && hitX(p.x) && b.y > p.y - (p.crouch ? 17 : 37) && b.y < p.y - 2) { damage(s); b.life = 0; } }
       else {
+        const boss = s.boss;
+        if (boss && b.y > boss.y - 47 && b.y < boss.y && (hitX(boss.x) || Math.abs(oldX - boss.x) < 21)) {
+          hitBoss(s); b.life = 0; continue;
+        }
         for (const e of s.enemies) if (e.alive && hitX(e.x) && b.y > e.y - 38 && b.y < e.y) { kill(s, e); b.life = 0; break; }
         if (b.life > 0) for (const l of s.lights) if (!l.falling && !l.broken && hitX(l.x) && Math.abs(b.y - l.y) < 10) { l.falling = true; b.life = 0; s.events.push({ type: 'glass' }); break; }
       }
@@ -268,13 +351,14 @@
     for (const l of s.lights) if (l.falling && !l.broken) {
       l.vy += 520 * dt; l.y += l.vy * dt;
       for (const e of s.enemies) if (e.alive && e.floor === l.floor && Math.abs(e.x - l.x) < 40 && l.y > e.y - 38) kill(s, e, true);
+      if (l.y > floorY(l.floor) - 8 && s.boss?.floor === l.floor) hitBoss(s, true);
       if (l.y > floorY(l.floor) - 8) { l.broken = true; s.brokenLights.add(l.floor); burst(s, l.x, l.y, '#d2e6af', 15); s.enemies.filter(e => e.floor === l.floor && Math.abs(e.x - l.x) < 180).forEach(e => { e.stun = 2.5; e.aim = 0; }); }
     }
     s.spawnClock -= dt;
     if (s.spawnClock <= 0 && s.floors > 1) {
       s.spawnClock = Math.max(8, 19 - s.level);
       const f = clamp(p.floor + (s.rng() < .5 ? -1 : 1), 1, s.floors - 1);
-      if (s.enemies.filter(e => e.alive && e.floor === f).length < 3) addEnemy(s, f, p.x < 384 ? 700 : 60);
+      if ((s.floors - f) % 10 && s.enemies.filter(e => e.alive && e.floor === f).length < 3) addEnemy(s, f, p.x < 384 ? 700 : 60);
     }
     s.bullets = s.bullets.filter(b => b.life > 0 && b.x > 10 && b.x < W - 10);
     s.enemies = s.enemies.filter(e => e.alive);
@@ -282,5 +366,5 @@
     s.particles = s.particles.filter(a => a.life > 0);
     for (const t of s.texts) { t.y -= 22 * dt; t.life -= dt; } s.texts = s.texts.filter(t => t.life > 0);
   }
-  return { W, GAP, TOP, STEP, DEFAULT_START, validStart, missionPlan, documentAt, nearestDocument, expressTarget, floorY, clamp, random, createGame, start, next, update };
+  return { W, GAP, TOP, STEP, DEFAULT_START, validStart, missionPlan, documentAt, nearestDocument, expressTarget, bossHint, beamActive, floorY, clamp, random, createGame, start, next, update };
 });

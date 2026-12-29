@@ -11,6 +11,107 @@ const guard = (x, floor = 0) => ({ x, y: E.floorY(floor), floor, dir: -1, speed:
 test('seeded missions are reproducible and have a reachable exit and distinct files', () => {
   const a = E.createGame(86), b = E.createGame(86); assert.deepEqual(a.enemies, b.enemies); assert.equal(a.floors, 8); assert.equal(a.docs.length, 4); assert.equal(a.lives, 3); assert.ok(a.docs.every(d => d.floor < a.floors - 1));
 });
+// Traversal-only fixtures model a return trip through already cleared floors.
+function clearedRoute(s) {
+  for(let f=s.floors%10; f<Math.min(s.floors,100); f+=10) s.beaten.add(f);
+  s.boss=null;
+}
+function duel(roof=10) {
+  const s=E.createGame(86,roof);E.start(s);E.update(s);
+  assert.ok(s.boss);return s;
+}
+function untilPhase(s,phase) {
+  for(let i=0;i<300 && s.boss && s.boss.phase!==phase;i++) E.update(s);
+  assert.equal(s.boss?.phase,phase);
+}
+test('the displayed floor sets the boss, including a chosen roof and the first ten-floor mission',()=>{
+  for(const h of [1,8,9,10,11,20,30,40,1000000,1000000000000]){
+    const s=E.createGame(3,h);E.start(s);E.update(s);
+    assert.equal(!!s.boss,h%10===0);
+    assert.ok(s.enemies.every(e=>(h-e.floor)%10!==0));
+    if(s.boss)assert.ok(s.boss.hp>=5&&s.boss.hp<=7);
+  }
+  const s=mission(3);E.update(s);assert.equal(s.boss.name,'VESPER');
+  assert.equal(duel(20).boss.name,'SWITCH');assert.equal(duel(30).boss.name,'CIPHER');
+  assert.equal(duel(40).boss.name,'VESPER');
+});
+test('landing locks both lifts, protects cards and allows crouching on the platform',()=>{
+  const s=E.createGame(86,11);E.start(s);s.player.x=246;s.cards=1;
+  run(s,{down:true},1.3);assert.equal(s.player.floor,1);assert.equal(s.boss.name,'VESPER');
+  assert.ok(s.player.crouch);assert.equal(s.player.riding,null);assert.equal(E.expressTarget(s),null);
+  for(const l of s.lifts){
+    s.player.x=l.x;E.update(s,{usePressed:true});E.update(s,{up:true});
+    assert.equal(s.cards,1);assert.ok(!l.moving);assert.equal(s.player.riding,null);
+  }
+  assert.ok(!s.enemies.some(e=>e.floor===1));
+});
+test('shield blocks gunfire, high beams punish standing and permit crouching',()=>{
+  const s=duel(),b=s.boss;s.player.invul=0;
+  run(s,{fire:true},1);assert.equal(b.hp,b.maxHp);assert.equal(s.health,3);
+  untilPhase(s,'beam');run(s,{},.12);assert.equal(s.health,2);
+  const safe=duel();safe.player.invul=0;run(safe,{down:true},3);
+  assert.equal(safe.health,3);assert.ok(safe.events.some(e=>e.type==='beam'));
+});
+test('low beam can be jumped on cue but still hits a crouching player',()=>{
+  for(const jump of [true,false]){
+    const s=duel(20);s.player.invul=0;
+    while(s.boss.phase==='warn'&&s.boss.timer>.32) E.update(s);
+    assert.equal(s.boss.attack,'low');
+    run(s,{jumpPressed:jump,down:!jump},.52);assert.equal(s.health,jump?3:2);
+  }
+});
+test('a ceiling lamp breaks the shield once and creates a firing window',()=>{
+  const s=duel(20),b=s.boss,l=s.lights[0];
+  s.bullets.push({x:l.x-14,y:l.y,vx:560,hostile:false,life:1});run(s,{},.7);
+  assert.ok(l.broken);assert.equal(b.hp,b.maxHp-2);assert.equal(b.phase,'open');
+  run(s,{fire:true},.8);assert.ok(b.hp<b.maxHp-2);
+});
+test('all three bosses can be beaten without damage through normal inputs and pay exactly once',()=>{
+  for(const roof of [10,20,30,1000000]){
+    const s=duel(roof);s.player.invul=0;
+    for(let i=0;i<1800&&s.boss;i++){
+      const b=s.boss;
+      E.update(s,{fire:true,down:b.attack!=='low'&&b.phase!=='open',jumpPressed:b.phase==='warn'&&b.attack==='low'&&b.timer<.32&&s.player.grounded});
+    }
+    assert.equal(s.health,3);assert.equal(s.boss,null);assert.equal(s.score,2500);
+    assert.equal(s.kills,1);assert.equal(s.beaten.size,1);assert.equal(s.secured.size,0);
+    assert.equal(s.events.filter(e=>e.type==='bossDown').length,1);
+    s.player.x=246;run(s,{down:true},.1);run(s,{},1.1);run(s,{up:true},.2);run(s,{},1);
+    assert.equal(s.player.floor,0);assert.equal(s.boss,null);assert.equal(s.score,2500);
+    s.mode='escaped';E.next(s);assert.equal(s.beaten.size,0);
+  }
+});
+test('boss health persists through a checkpoint death, retries get a fresh warning',()=>{
+  const s=duel();s.player.invul=0;
+  while(s.boss.phase!=='open')E.update(s,{down:true});
+  run(s,{fire:true},1.2);const hp=s.boss.hp;assert.ok(hp<s.boss.maxHp);
+  s.health=1;for(let i=0;i<180&&s.boss;i++) E.update(s);run(s,{},1.7);
+  assert.equal(s.lives,2);assert.equal(s.health,3);assert.equal(s.boss.hp,hp);
+  assert.equal(s.boss.phase,'warn');assert.ok(s.boss.timer>1);assert.equal(s.boss.clean,false);
+});
+test('taking a hit removes the flawless bonus, and holding Down after a win cannot ride away',()=>{
+  const s=duel();s.player.x=246;s.player.invul=0;
+  untilPhase(s,'beam');assert.equal(s.health,2);
+  for(let i=0;i<700&&s.boss;i++)E.update(s,{down:true,fire:true});
+  assert.equal(s.boss,null);assert.equal(s.score,2000);run(s,{down:true},1.3);
+  assert.equal(s.player.floor,0);assert.equal(s.player.riding,null);
+  E.update(s,{});E.update(s,{down:true});assert.equal(s.player.riding,0);
+});
+test('Cipher fires two distinct high pulses with a safe gap, then a low attack',()=>{
+  const s=duel(30);run(s,{down:true},4.1);
+  assert.equal(s.events.filter(e=>e.type==='beam').length,2);assert.equal(s.health,3);
+  assert.equal(s.boss.attack,'low');assert.equal(E.bossHint(s.boss),'GET READY');
+});
+test('a jump shot from the roof spawn drops the lamp using normal controls',()=>{
+  const s=duel(20);run(s,{fire:true,jumpPressed:true},1.5);
+  assert.ok(s.lights[0].broken);assert.equal(s.boss.phase,'open');assert.ok(s.boss.hp<=4);
+});
+test('express skips intermediate bosses but engages on a boss landing',()=>{
+  const s=E.createGame(86,11);E.start(s);s.cards=1;s.player.x=246;s.secured.add(0);
+  E.update(s,{usePressed:true});run(s,{},1);assert.equal(s.player.floor,2);assert.equal(s.boss,null);assert.equal(s.beaten.size,0);
+  const t=E.createGame(86,12);E.start(t);t.cards=1;t.player.x=246;t.secured.add(0);
+  E.update(t,{usePressed:true});run(t,{},1);assert.equal(t.player.floor,2);assert.equal(t.boss.name,'VESPER');
+});
 test('ready, escaped and gameover states freeze simulation', () => { for (const mode of ['ready', 'escaped', 'gameover']) { const s = game(); s.mode = mode; const before = JSON.stringify(s); run(s, { right: true, fire: true }); assert.equal(JSON.stringify(s), before); } });
 test('walking is frame-rate independent at fixed simulation steps and clamped to walls', () => { const s = game(); run(s, { right: true }); assert.ok(Math.abs(s.player.x - 273) < .001); run(s, { left: true }, 20); assert.equal(s.player.x, 30); run(s, { right: true }, 20); assert.equal(s.player.x, 738); });
 test('jump rises above head-height shots and returns to the same floor', () => { const s = game(); run(s, { jumpPressed: true }, .2); assert.ok(s.player.y < E.floorY(0) - 35); assert.equal(s.player.grounded, false); run(s, {}, 1); assert.equal(s.player.y, E.floorY(0)); assert.equal(s.player.grounded, true); });
@@ -117,7 +218,7 @@ test('growing towers rotate file routes and guard posts past twenty', () => {
   assert.ok(twenty[2].enemies.some(e=>e.sentry));
   assert.ok(twenty[2].enemies.some(e=>!e.sentry));
   assert.notDeepEqual(twenty[2].enemies.filter(e=>e.sentry).map(e=>e.floor),twenty[3].enemies.filter(e=>e.sentry).map(e=>e.floor));
-  for (const s of twenty) { assert.equal(s.floors, s.level + 7); assert.equal(s.files,Math.floor(s.floors/2)); assert.equal(s.enemies.length,36); }
+  for (const s of twenty) { assert.equal(s.floors, s.level + 7); assert.equal(s.files,Math.floor(s.floors/2)); assert.equal(s.enemies.length, s.floors===20?34:s.floors===23?32:33); }
 });
 test('sentries hold their post and telegraph shots; patrollers keep moving', () => {
   const s=mission(15,false);s.spawnClock=1e6;
@@ -138,13 +239,13 @@ test('very high missions retain bounded difficulty, effects and entity counts', 
 });
 test('both elevators traverse all twenty floors in both directions and stop at boundaries', () => {
   for (const lift of [0,1]) {
-    const s=mission(13);place(s,s.lifts[lift].x,0);
+    const s=mission(13);clearedRoute(s);place(s,s.lifts[lift].x,0);
     run(s,{down:true},26);assert.equal(s.player.floor,19);assert.equal(s.player.y,E.floorY(19));assert.equal(s.player.riding,null);
     run(s,{up:true},24);assert.equal(s.player.floor,0);assert.equal(s.player.y,E.floorY(0));assert.equal(s.player.riding,null);
   }
 });
 test('tall tower checkpoint deaths preserve the lower-floor objective and cleanly respawn', () => {
-  const s=mission(16);
+  const s=mission(16);clearedRoute(s);
   s.player.x=246;s.player.invul=100;
   while(s.player.floor<s.floors-2 && s.time<30) E.update(s,{down:true});
   const file=s.docs.at(-1);assert.equal(file.floor,s.floors-2);
@@ -161,13 +262,13 @@ test('expanded building gets proportionate alarm and escape-time budgets', () =>
   twenty.time=200;twenty.docs.forEach(d=>{d.taken=true;twenty.secured.add(d.index);});place(twenty,690,19);E.update(twenty);
   assert.equal(twenty.mode,'escaped');assert.equal(twenty.bonus,2000);
 });
-test('growing layouts beyond twenty can be fully cleared using only walking, lifts and collection', () => {
+test('growing layouts beyond twenty can be fully cleared using walking, lifts, boss combat and collection', () => {
   for (const level of [2,3,12,13,14,15,16,81]) {
     const s=mission(level);s.player.invul=1e5;
     const walk=x=>{let limit=600;while(s.mode==='playing'&&Math.abs(s.player.x-x)>2&&limit--)E.update(s,{left:s.player.x>x,right:s.player.x<x});assert.ok(limit>0,`mission ${level} walk`);};
-    const ride=f=>{walk(246);let limit=1800;while((s.player.floor!==f||s.player.riding!==null)&&limit--)E.update(s,{down:s.player.floor<f,up:s.player.floor>f});assert.ok(limit>0,`mission ${level} lift`);};
+    const ride=f=>{walk(246);let limit=2400;while((s.player.floor!==f||s.player.riding!==null||s.boss)&&limit--)E.update(s,s.boss?{fire:true}:{down:s.player.floor<f,up:s.player.floor>f});assert.ok(limit>0,`mission ${level} lift`);};
     for(let i=0;i<s.files;i++){const file=E.documentAt(s,i);ride(file.floor);walk(file.x);run(s,{use:true},.7);assert.ok(s.secured.has(i));}
-    ride(s.floors-1);walk(665);assert.equal(s.mode,'escaped');assert.equal(s.totalDocs,s.files);
+    ride(s.floors-1);walk(665);assert.equal(s.mode,'escaped');assert.equal(s.totalDocs,s.files);assert.equal(s.beaten.size,Math.floor(s.floors/10));
   }
 });
 test('invalid start values cannot build a broken tower', () => {
@@ -177,7 +278,7 @@ test('invalid start values cannot build a broken tower', () => {
   }
 });
 test('a million-floor roof streams guards and preserves kills and damage after backtracking', () => {
-  const s = E.createGame(86, 1000000); E.start(s);
+  const s = E.createGame(86, 1000000); E.start(s);clearedRoute(s);
   s.player.invul=1e6; s.spawnClock=1e6;
   const light = s.lights[0];
   s.bullets = [{x:light.x-30,y:light.y,vx:560,hostile:false,life:2}];
@@ -189,7 +290,7 @@ test('a million-floor roof streams guards and preserves kills and damage after b
   assert.ok(s.player.floor>40);
   assert.equal(s.lights.length,20);
   assert.ok(s.lights.every(l=>Math.abs(l.floor-s.player.floor)<=10));
-  assert.equal(s.enemies.length,20);
+  assert.equal(s.enemies.length,18);
   run(s,{up:true},48);
   assert.equal(s.player.floor,0);assert.ok(s.lights[0].broken);
   assert.ok(!s.enemies.some(e=>e.floor===1));
@@ -206,7 +307,7 @@ test('a far lift is callable and a distant death returns to a populated checkpoi
   assert.ok(s.enemies.some(e=>e.floor===1));
 });
 test('a distant missed file blocks escape, guides the return and scores only once', () => {
-  const s=E.createGame(86,50); E.start(s); s.player.invul=1e6;s.spawnClock=1e6;
+  const s=E.createGame(86,50); E.start(s);clearedRoute(s); s.player.invul=1e6;s.spawnClock=1e6;
   function ride(floor) {
     s.player.x=246;
     for(let i=0; i<4000 && s.player.floor!==floor; i++) E.update(s,{up:floor<s.player.floor,down:floor>s.player.floor});
@@ -239,7 +340,7 @@ test('gold doors are guarded, optional and separate from red files and supplies'
     for (const g of s.gold) {
       assert.ok(g.floor>0 && g.floor<roof-1 && [98,664].includes(g.x));
       assert.ok(!s.docs.some(d=>d.floor===g.floor && d.x===g.x));
-      assert.ok(s.enemies.some(e=>e.floor===g.floor && e.warden && e.sentry && Math.abs(e.x-g.x)<100));
+      if ((roof-g.floor)%10) assert.ok(s.enemies.some(e=>e.floor===g.floor && e.warden && e.sentry && Math.abs(e.x-g.x)<100));
     }
   }
   const s=game();
@@ -283,7 +384,7 @@ test('calling an empty car, jumping and ordinary rides never spend a card', () =
   s.secured.add(1);E.update(s,{usePressed:true});assert.equal(s.player.riding,null);
 });
 test('a missed roof file is reachable by express, then a final card takes you to the lobby', () => {
-  const s=E.createGame(86,80);E.start(s);s.cards=3;s.player.invul=100;
+  const s=E.createGame(86,80);E.start(s);clearedRoute(s);s.cards=3;s.player.invul=100;
   for(let i=1;i<s.files;i++)s.secured.add(i);
   s.player.x=246;run(s,{down:true},85);assert.equal(s.player.floor,79);
   E.update(s,{usePressed:true});run(s,{},2);assert.equal(s.player.floor,0);assert.equal(s.firstFloor,0);
@@ -293,7 +394,7 @@ test('a missed roof file is reachable by express, then a final card takes you to
   E.update(s,{usePressed:true});assert.equal(s.cards,1);s.player.x=680;E.update(s);assert.equal(s.mode,'escaped');
 });
 test('gold rewards survive death and scrolling away without duplicate pickups', () => {
-  const s=E.createGame(86,60);E.start(s);s.spawnClock=1e6;s.enemies=[];
+  const s=E.createGame(86,60);E.start(s);clearedRoute(s);s.spawnClock=1e6;s.enemies=[];
   const g=s.gold[0];place(s,g.x,g.floor);run(s,{use:true},1);
   s.health=1;s.player.invul=0;s.bullets=[{x:g.x-12,y:s.player.y-24,vx:210,hostile:true,life:2}];run(s,{},2);
   assert.equal(s.lives,2);assert.equal(s.cards,1);assert.equal(s.player.floor,0);
