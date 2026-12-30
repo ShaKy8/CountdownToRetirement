@@ -715,12 +715,30 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
     ink the percentage has on the same orange; a passed one has dark green
     words in both modes. Every milestone in every state is at least 4.5:1 at
     1440, 390 and 320px wide; the closest is the next one's day count, 4.53:1.
-  - `figures-audit.mjs` checks the bar at four widths and the cards' words on
-    the pixels, in both modes, and proves that it can catch a dimmed card.
-  - **Still under 4.5:1, and left alone:** the tiles' "Where?" (4.1:1), the
-    date form's two buttons (2.2:1), and counting down about 29 other lines,
-    among them the back link (2.6:1), the percentage (2.7:1) and the tile
-    labels (3.6:1).
+- **The countdown's night is dark so that its white words can be read.**
+  Until December 30, 2026 its blue was `#667eea` and its pink `#f093fb`, which
+  give plain white 3.7:1 and 2.0:1 before any glass or dimming. At 1440x800, 85
+  of the 141 lines read were under the limit, the faintest 1.7:1. Kyle asked
+  for the clock's faint words to be made readable. The night is now `#3144b5`,
+  `#6236a0` and `#9c2f9f` wherever it appears: the sky, the next milestone, the
+  form's button, the pop-up and the celebration. The bar's fill is darker too.
+  Do not lighten the blue: `#3448bd` would leave the trail's names at 4.46:1 in
+  the corner of a short window (worked out, not measured).
+  - **In both modes** the trail dims only the icons of the stops ahead, not
+    their names (2.3:1 counting up, 1.7:1 counting down). The back link's
+    background is more solid, because the page moves under it: over the dark
+    books it fell to 3.2:1, and now it is at least 5.4:1 at all 552 scroll
+    positions read. Counting up, the date form's buttons and the pop-up have
+    dark words on their orange (white was 2.2:1), and "Where?" is less dimmed.
+  - **With reduced motion the celebration had no background,** only the
+    animation did, so its words lay over the page's own.
+  - `figures-audit.mjs` reads every word in view, down the page a screen at a
+    time, at four sizes in both modes, with the form open. The lowest is the
+    next milestone's day count, 4.54:1. It draws a frame before it reads where
+    the words are, because the form's 10px gap came only with the first
+    photograph, and it looks again when the page's height changed meanwhile.
+  - **Left alone:** on a phone the back link covers the top 24px of the title's
+    first line, which is 44px tall, in both modes.
 - **High contrast was never on until December 30, 2026.** The five blocks
   written for it, two in `countdown/styles.css`, two in `countdown/journal.css`
   and one in `year/styles.css`, asked for `prefers-contrast: high`. The value

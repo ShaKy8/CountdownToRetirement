@@ -184,7 +184,7 @@ node scripts/site-audit.mjs    http://localhost:8137          # phone check of /
                                                               #   Postcards in Sound; again with: 320 700
 node scripts/home-audit.mjs    http://localhost:8137          # homepage: one screen at thirteen sizes, contrast, links
 node scripts/lists-audit.mjs   http://localhost:8137          # clock list panels; again with: 320 700
-node scripts/figures-audit.mjs http://localhost:8137          # clock sky arc, milestone trail, progress bar and milestone cards
+node scripts/figures-audit.mjs http://localhost:8137          # clock sky arc, milestone trail, progress bar, and every word's contrast
 node scripts/journal-audit.mjs http://localhost:8137          # coming up, places, bookshelf, /year/
 node scripts/oneputt-fx-audit.mjs   http://localhost:8137     # ONE PUTT effects
 node scripts/slingshot-fx-audit.mjs http://localhost:8137     # SLINGSHOT effects

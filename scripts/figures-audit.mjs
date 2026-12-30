@@ -13,9 +13,9 @@
  * And no label on the trail may overlap another, at a tall viewport and a
  * short one, because the sun's count can sit a pixel from a stop.
  *
- * Then the same two stories in the page itself, which is all a phone gets:
- * the progress bar must be drawn, as full as it says, and the words on every
- * milestone card must be readable, measured on the pixels in both modes.
+ * Then the page itself, which is all a phone gets: the progress bar must be
+ * drawn, as full as it says, and every word in view must be readable, measured
+ * on the pixels down the whole page, in both modes.
  *
  *   PORT=8137 node scripts/dev-server.mjs &
  *   node scripts/figures-audit.mjs http://localhost:8137
@@ -256,45 +256,68 @@ await S('Emulation.setDeviceMetricsOverride', { width: 1024, height: 800, device
 s = await E(STATE);
 gate(s && s.display === 'none', 'hidden at 1024 and below', s ? s.display : 'no figure');
 
-// ---- the progress bar and the milestone cards ----
-// Until December 30, 2026 the bar was 0x0 on a screen 768px wide or less, and
-// the words on a milestone still to come were as faint as 1.4:1.
+// ---- the progress bar, and every word ----
+// Until December 30, 2026 the bar was 0x0 on a screen 768px wide or less, a
+// milestone still to come was as faint as 1.4:1, and most of the countdown's
+// words were white on a sky too light for them.
 const BAR = `(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(), bar=r('.progress-bar');
   return {w:Math.round(bar.width), h:Math.round(bar.height), share:r('.progress-fill').width/bar.width*100,
     says:parseFloat(document.getElementById('progress-text').textContent),
     sideways:document.documentElement.scrollWidth-innerWidth};})()`;
-const WORDS = '.milestone-text, .milestone-days';
-// Two photographs: the words invisible, then each line's box filled with the
-// words' own colour, so that every gradient and every dimming is in both.
+// Every line of words in view, with the points along it that nothing covers.
+const LINES = `(()=>{const out=[], words=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range=document.createRange();
+  while (words.nextNode()) { const el=words.currentNode.parentElement;
+    if (!/[\\p{L}\\p{N}]/u.test(words.currentNode.data) || !el.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+    const css=getComputedStyle(el), size=parseFloat(css.fontSize);
+    range.selectNodeContents(words.currentNode);
+    for (const r of range.getClientRects()) {
+      const at=[.05,.2,.35,.5,.65,.8,.95].map(k=>css.writingMode[0]==='h' ? [r.left+r.width*k, r.top+r.height/2] : [r.left+r.width/2, r.top+r.height*k])
+        .filter(([x,y])=>el.contains(document.elementFromPoint(x,y)));
+      if (!at.length || r.top<0 || r.bottom>innerHeight) continue;
+      el.dataset.words='';
+      out.push({at, text:words.currentNode.data.trim().slice(0,40), state:el.closest('.milestone')?.classList[1],
+        needs:size>=24 || size>=18.66 && css.fontWeight>=700 ? 3 : 4.5}); } }
+  return out;})()`;
+// Down the page a screen at a time, two photographs of each: the words
+// invisible, then their boxes filled with the words' own colour, so that every
+// gradient and every dimming is in both. The stars are off: they are random.
 async function faintest(extra = '') {
   const photo = async css => {
     await E(`(()=>{const s=document.getElementById('gate-css')||document.head.appendChild(document.createElement('style'));
-      s.id='gate-css'; s.textContent=${JSON.stringify(extra + css)}; return 1;})()`);
-    const clip = await E(`(()=>{const r=document.querySelector('.milestone-section').getBoundingClientRect();
-      return {x:0, y:r.top+scrollY, width:innerWidth, height:r.height, scale:1};})()`);
-    return (await S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })).result.data;
+      s.id='gate-css'; s.textContent=${JSON.stringify(`.stars{display:none} ${extra} ${css}
+        [data-words]{-webkit-text-fill-color:transparent!important;text-shadow:none!important}`)}; return 1;})()`);
+    return (await S('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).result.data;
   };
-  const bare = await photo(`${WORDS}{color:transparent!important}`);
-  const filled = await photo(`${WORDS}{background:currentColor!important}`);
-  const lines = await E(`(async()=>{const open=async d=>{const i=new Image(); i.src='data:image/png;base64,'+d; await i.decode();
-      const c=document.createElement('canvas'); c.width=i.width; c.height=i.height;
-      const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(i,0,0);
-      return (x,y)=>[...g.getImageData(x,y,1,1).data].slice(0,3);};
-    const a=await open('${bare}'), b=await open('${filled}'), top=document.querySelector('.milestone-section').getBoundingClientRect().top;
-    return [...document.querySelectorAll('${WORDS}')].map(el=>{const r=el.getBoundingClientRect(), y=r.top-top+r.height/2;
-      return {text:el.textContent, state:el.closest('.milestone').classList[1],
-        px:[.05,.2,.35,.5,.65,.8,.95].map(k=>[a(r.left+r.width*k,y), b(r.left+r.width*k,y)])};});})()`) || [];
-  const read = lines.map(l => ({ ...l, ratio: Math.min(...l.px.map(([a, b]) => Sky.contrast(Sky.luminance(a), Sky.luminance(b)))) }));
-  return { states: new Set(read.map(l => l.state)).size, ...read.sort((a, b) => a.ratio - b.ratio)[0] };
+  // Nothing moves until a frame is drawn: the open form's gap came 10px late.
+  for (let i = 0; i < 2; i++) { await S('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); await wait(60); }
+  const read = [], [tall, view] = await E('[document.documentElement.scrollHeight, innerHeight]');
+  for (let y = 0; y === 0 || y < tall - 120; y += view - 120) {
+    await E(`scrollTo({top:${y}, behavior:'instant'}), 1`);
+    const lines = await E(LINES);
+    const bare = await photo('');
+    const filled = await photo('[data-words]{background:currentColor!important}');
+    const px = await E(`(async()=>{const open=async d=>{const i=new Image(); i.src='data:image/png;base64,'+d; await i.decode();
+        const c=document.createElement('canvas'); c.width=i.width; c.height=i.height;
+        const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(i,0,0);
+        return ([x,y])=>[...g.getImageData(x,y,1,1).data].slice(0,3);};
+      const a=await open('${bare}'), b=await open('${filled}');
+      return ${JSON.stringify(lines.map(l => l.at))}.map(at=>at.map(p=>[a(p), b(p)]));})()`);
+    lines.forEach((l, i) => read.push({ ...l, ratio: Math.min(...px[i].map(([a, b]) => Sky.contrast(Sky.luminance(a), Sky.luminance(b)))) }));
+  }
+  // A longer quote or a late forecast moved the words while it looked: look again.
+  if (await E('document.documentElement.scrollHeight') !== tall) return faintest(extra);
+  return { lines: read.length, states: new Set(read.map(l => l.state).filter(Boolean)).size,
+    faint: read.filter(l => l.ratio < l.needs), ...read.sort((a, b) => a.ratio / a.needs - b.ratio / b.needs)[0] };
 }
-// A photograph of the whole page has no scrollbar, and the page gets its own
-// back just after: about one time in ten the words were read 7px off.
-await S('Emulation.setScrollbarsHidden', { hidden: true });
 for (const mode of ['countup', 'countdown']) {
   await load(mode, true);
-  // A known day with some milestones passed, one next and some still to come.
+  // A known day with some milestones passed, one next and some still to come,
+  // the date form open, and a pop-up in the page's flow, shading no other words.
   await E(`window.__cards = renderMilestones; renderMilestones = () => {}; lastMilestoneDays = null;
-    __cards(${mode === 'countup' ? 306 : 380}, '${mode}'), 1`);
+    __cards(${mode === 'countup' ? 306 : 380}, '${mode}'); document.getElementById('date-setter-details').open = true;
+    document.querySelectorAll('.notification').forEach(n => n.remove());
+    document.querySelector('.container').insertAdjacentHTML('beforeend',
+      '<div class="notification show" style="position:static; width:fit-content">Milestone reached: One Year</div>'), 1`);
   for (const [width, height] of [[1440, 800], [768, 1024], [390, 844], [320, 700]]) {
     await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
     await wait(200);
@@ -303,12 +326,12 @@ for (const mode of ['countup', 'countdown']) {
       `${mode} at ${width}x${height}: the progress bar is drawn, as full as it says`,
       b ? `${b.w}x${b.h}px, ${b.share?.toFixed(1)}% full, says ${b.says}%` : 'no bar');
     const f = await faintest();
-    gate(f.states === 3 && f.ratio >= 4.5, `${mode} at ${width}x${height}: every milestone's words are at least 4.5:1`,
-      `faintest ${f.ratio?.toFixed(2)}:1, "${f.text}" (${f.state})`);
+    gate(f.lines >= 60 && f.states === 3 && !f.faint.length, `${mode} at ${width}x${height}: every word is at least 4.5:1, 3:1 when large`,
+      `${f.lines} lines, ${f.faint.length} too faint, the faintest ${f.ratio?.toFixed(2)}:1, "${f.text}"`);
   }
 }
 const dim = await faintest(`.milestone.locked, .milestone.locked .milestone-text{opacity:.6!important}`);
-gate(dim.ratio < 4.5, 'and the measurement can fail: a dimmed card is caught', `${dim.ratio?.toFixed(2)}:1, "${dim.text}"`);
+gate(dim.state === 'locked' && dim.ratio < 4.5, 'and the measurement can fail: a dimmed card is caught', `${dim.ratio?.toFixed(2)}:1, "${dim.text}"`);
 
 gate(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 

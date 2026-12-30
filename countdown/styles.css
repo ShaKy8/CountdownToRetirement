@@ -14,13 +14,14 @@
     position: fixed;
     top: 15px;
     left: 15px;
-    color: rgba(255, 255, 255, 0.8);
+    color: #fff;
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: bold;
     z-index: 100;
     padding: 8px 16px;
-    background: rgba(255, 255, 255, 0.1);
+    /* It stays put while the page moves under it: books, a green card. */
+    background: rgba(20, 12, 36, 0.6);
     backdrop-filter: blur(10px);
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -28,8 +29,7 @@
 }
 
 .back-link:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(20, 12, 36, 0.8);
 }
 
 /* ========================================
@@ -100,8 +100,10 @@ a:focus-visible {
    ======================================== */
 
 body {
-    /* Theme tokens (countdown / night defaults; count-up overrides below) */
-    --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    /* Theme tokens (countdown / night defaults; count-up overrides below).
+       The night is this dark for its white words: on the blue and pink it
+       had until December 30, 2026 they were as faint as 1.7:1. */
+    --bg-gradient: linear-gradient(135deg, #3144b5 0%, #6236a0 50%, #9c2f9f 100%);
     --text-color: #fff;
     --stars-opacity: 1;
     /* The sky arc: the body, the glow at the far horizon, and the ink of
@@ -249,7 +251,6 @@ body:not(.mode-countup) .sky-arc-sun {
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 1px;
-    opacity: 0.8;
     line-height: 1.25;
 }
 
@@ -353,16 +354,14 @@ body:not(.mode-countup) .sky-arc-sun {
     letter-spacing: 0.6px;
 }
 
-/* The next stop is the target: ringed. The ones ahead of it wait, dimmed. */
+/* The next stop is the target: ringed. The ones ahead of it wait: their icons
+   are dimmed, not their names, which were 1.7:1 that way. */
 .trail-stop.is-next .trail-stop-mark {
     box-shadow: 0 0 0 2px currentColor;
 }
 
-.trail-stop.is-ahead {
-    opacity: 0.5;
-}
-
 .trail-stop.is-ahead .trail-stop-mark {
+    opacity: 0.5;
     filter: grayscale(0.7);
 }
 
@@ -410,7 +409,6 @@ body:not(.mode-countup) .trail-sun {
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    opacity: 0.8;
 }
 
 /* These are margin figures. The 1000px content column needs two 220px
@@ -487,7 +485,7 @@ body:not(.mode-countup) .trail-sun {
     font-size: 0.95rem;
     border: none;
     border-radius: 6px;
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #3144b5, #6236a0);
     color: white;
     cursor: pointer;
     font-weight: bold;
@@ -650,7 +648,7 @@ button.metric-card {
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    opacity: 0.65;
+    opacity: 0.75;
 }
 
 .metric-card--expands.is-open {
@@ -951,7 +949,7 @@ a.entry-title:focus-visible {
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #f093fb, #f5576c);
+    background: linear-gradient(90deg, #b13fbf, #d13a55);
     border-radius: 50px;
     transition: width 0.5s ease;
     box-shadow: 0 0 20px rgba(245, 87, 108, 0.5);
@@ -1058,7 +1056,7 @@ a.entry-title:focus-visible {
 
 /* Active milestone (approaching) */
 .milestone.active {
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #3144b5, #6236a0);
     border: 3px solid #f5576c;
     transform: scale(1.08);
     box-shadow: 0 0 25px rgba(245, 87, 108, 0.6), 0 8px 20px rgba(0, 0, 0, 0.3);
@@ -1195,7 +1193,7 @@ a.entry-title:focus-visible {
     position: fixed;
     top: 15px;
     right: 15px;
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, #3144b5, #6236a0);
     color: white;
     padding: 12px 20px;
     border-radius: 8px;
@@ -1230,6 +1228,8 @@ a.entry-title:focus-visible {
     align-items: center;
     min-height: 100vh;
     text-align: center;
+    /* What reduced motion leaves: without it the words lay over the page's own. */
+    background: var(--bg-gradient);
     animation: rainbow 5s linear infinite;
 }
 
@@ -1260,7 +1260,7 @@ a.entry-title:focus-visible {
     font-size: 1.5rem;
     font-weight: bold;
     color: #fff;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #3144b5 0%, #6236a0 100%);
     border: 3px solid #fff;
     border-radius: 50px;
     cursor: pointer;
@@ -1273,15 +1273,15 @@ a.entry-title:focus-visible {
 .reset-button:hover {
     transform: translateY(-5px) scale(1.05);
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
-    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    background: linear-gradient(135deg, #6236a0 0%, #3144b5 100%);
 }
 
 @keyframes rainbow {
-    0% { background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); }
-    25% { background: linear-gradient(135deg, #f093fb 0%, #667eea 50%, #764ba2 100%); }
-    50% { background: linear-gradient(135deg, #764ba2 0%, #f093fb 50%, #667eea 100%); }
-    75% { background: linear-gradient(135deg, #667eea 0%, #f093fb 50%, #764ba2 100%); }
-    100% { background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); }
+    0% { background: linear-gradient(135deg, #3144b5 0%, #6236a0 50%, #9c2f9f 100%); }
+    25% { background: linear-gradient(135deg, #9c2f9f 0%, #3144b5 50%, #6236a0 100%); }
+    50% { background: linear-gradient(135deg, #6236a0 0%, #9c2f9f 50%, #3144b5 100%); }
+    75% { background: linear-gradient(135deg, #3144b5 0%, #9c2f9f 50%, #6236a0 100%); }
+    100% { background: linear-gradient(135deg, #3144b5 0%, #6236a0 50%, #9c2f9f 100%); }
 }
 
 @keyframes spin {
@@ -1585,7 +1585,7 @@ body.mode-countup .metric-card:hover {
 body.mode-countup .date-setter button,
 body.mode-countup .notification {
     background: linear-gradient(135deg, #f6a35a, #e07a5f);
-    color: #fff;
+    color: #1f1626;
 }
 
 body.mode-countup .progress-fill {
@@ -1603,13 +1603,13 @@ body.mode-countup .progress-text {
 
 body.mode-countup .back-link {
     color: #3a2f45;
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.6);
     border-color: rgba(255, 255, 255, 0.7);
 }
 
 body.mode-countup .back-link:hover {
     color: #1f1626;
-    background: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.8);
 }
 
 body.mode-countup .date-setter-details summary {
