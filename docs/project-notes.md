@@ -289,7 +289,7 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     972px at 412 wide: `(max-width: 429px) and (min-height: 900px)` gives
     them the rows form's header and footer (28px to spare at 412×915, 13px
     at 360×900). `(max-width: 340px) and (max-height: 679px)` trims both
-    once more and sets the sentence at 0.9rem, three lines instead of four
+    once more, and at 0.9rem the sentence is three lines instead of four
     (12px to spare at 320×640; in Noto Sans, the widest font tried, it stays
     four lines and runs 8px over). Old stylesheet against new: links, titles
     and cards identical at eight sizes; of 340 phone sizes 123 scrolled and
@@ -310,6 +310,19 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     Still over, and left alone: 390 to 440px wide under 648px tall (8px at
     640), 320px wide from 900 to 933px tall (34px at 900), every width up to
     440px at 620px tall or less, and 320×720 in Noto Sans (12px).
+  - **A review the same day changed three things.** The gate now puts 888 in
+    for every count before it measures. The deploy rewrites the sentence
+    daily, and the longer one of December 24 scrolled 1280×800 until
+    December 30, because nobody had touched the page and so nobody ran the
+    gate; with three-digit counts the old stylesheet and wording were 821px
+    there already. The sentence takes the full width on every phone up to
+    480px, set once: 34ch was still on at some sizes, so in Noto Sans
+    390×680 ran 14px over while 390×664 fit. And 0.9rem is the sentence's
+    one size up to 340px wide, so 320×700 has three lines, not four. Old
+    stylesheet against new at 320 phone sizes, in four fonts, with today's
+    counts and with 888s: 483 of 2,560 cases scrolled, 430 do now, none
+    worse, and the links, titles and cards measure the same. On the 404 page
+    the sentence takes two lines, not three, from 429 to 480px wide.
 - **The links are five titled cards** (chosen by Kyle, September 27, 2026):
   Retirement (the clock, the year in review) · Weather · Play (ONE PUTT, SLINGSHOT) · Property (Fish
   Hatchery) · Reach me (the address, GitHub), in that order — the clock
@@ -375,7 +388,8 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     chrome, never from the links or the air between them** (that is WCAG
     2.5.8): stacked cards on a tall phone lose half a rem of padding and gap;
     the rows form trims the header, tagline, h1 and footer, sets the name at
-    2.15rem and the tagline at 1rem/1.4 on a phone (0.94rem under 341px); and
+    2.15rem and the tagline at 1rem/1.4 on a phone (0.94rem under 341px,
+    0.9rem since December 30, 2026); and
     **the rows form, one group to a line, runs to 899px tall on a phone and
     799px on a desktop** (so 390x844 and 1280x760 get rows, 430x932 still gets
     cards and the census runs there; a 1024-wide window needs ~743px tall as

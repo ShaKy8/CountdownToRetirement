@@ -358,9 +358,12 @@ hereAnswer = { status: 200, body: { city: 'Los Angeles', code: 0, cloud: 0, prec
 const FORM = { '430x932': 'cards', '412x915': 'cards', '390x844': 'rows', '390x664': 'rows', '375x667': 'rows', '320x720': 'rows', '320x700': 'rows', '320x640': 'rows', '360x640': 'rows', '1280x720': 'rows', '1280x760': 'rows', '1280x800': 'cards', '1280x640': 'rows' };
 for (const [w, h] of [[430, 932], [412, 915], [390, 844], [390, 664], [375, 667], [320, 720], [320, 700], [320, 640], [360, 640], [1280, 720], [1280, 760], [1280, 800], [1280, 640]]) {
   await load(w, h);
+  // With three-digit counts, not today's: the deploy rewrites the sentence
+  // daily, and on December 24, 2026 a longer one put 1280x800 over for six days.
+  const said = await E("(() => { const t = document.querySelector('.tagline'); return t.textContent = t.textContent.replace(/\\b\\d{1,3}\\b/g, '888'); })()");
   const r = await E(READ);
   const tag = `${w}x${h}`;
-  gate(r.sh <= r.ih, `${tag}: one screen, no scrolling`, `${r.sh}px in ${r.ih}px`);
+  gate(said.includes('888') && r.sh <= r.ih, `${tag}: one screen, no scrolling`, `${r.sh}px in ${r.ih}px with three-digit counts`);
   gate(r.form === FORM[tag] && (r.form === 'cards' ? r.grid === 'grid' : r.hairline === '1px'),
     `${tag}: ${FORM[tag]}`, `${r.form}, grid ${r.grid}, hairline ${r.hairline}`);
   gate(r.groups === 6 && r.titled === 6 && r.links === 14 && r.homed === 14,
