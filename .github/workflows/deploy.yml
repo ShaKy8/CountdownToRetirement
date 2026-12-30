@@ -34,6 +34,7 @@ on:
       - 'fish-hatchery/**'
       - 'year/**'
       - 'guitar/**'
+      - 'banjo/**'
       - 'mustang-micro-plus/**'
       - 'shared/**'
       - 'weather/**'
@@ -109,6 +110,10 @@ jobs:
             --include 'guitar/index.html' --include 'guitar/pentatonic/index.html' \
             --include 'guitar/modes/index.html' --include 'guitar/chord-modes/index.html' \
             --include 'guitar/caged/index.html' \
+            --include 'banjo/index.html' --include 'banjo/scruggs/index.html' \
+            --include 'banjo/single-string/index.html' --include 'banjo/melodic/index.html' \
+            --include 'banjo/pentatonics/index.html' --include 'banjo/breaks/index.html' \
+            --include 'banjo/songs/index.html' \
             --include 'mustang-micro-plus/index.html' \
             --cache-control 'public, max-age=300'
 
@@ -149,6 +154,12 @@ jobs:
             --include 'guitar/lib/synth.js' --include 'guitar/lib/guitar.css' \
             --include 'guitar/pentatonic/app.js' --include 'guitar/modes/app.js' \
             --include 'guitar/chord-modes/app.js' --include 'guitar/caged/app.js' \
+            --include 'banjo/lib/tab.js' --include 'banjo/lib/pluck.js' \
+            --include 'banjo/lib/sound.js' --include 'banjo/lib/page.js' \
+            --include 'banjo/lib/banjo.css' --include 'banjo/licks.js' \
+            --include 'banjo/scruggs/licks.js' --include 'banjo/single-string/licks.js' \
+            --include 'banjo/melodic/licks.js' --include 'banjo/pentatonics/licks.js' \
+            --include 'banjo/breaks/licks.js' --include 'banjo/songs/licks.js' \
             --cache-control 'public, max-age=3600'
 
       - name: Sync weather console

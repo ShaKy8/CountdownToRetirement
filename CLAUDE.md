@@ -28,6 +28,7 @@ links to things he built:
 | `/elevator/` | Elevator '86: a retro spy arcade game. |
 | `/postcards-in-sound/` | Six chord sketches with synthesised playback. |
 | `/guitar/` | Four guitar theory tools on one shared fretboard. |
+| `/banjo/` | Bluegrass banjo: seven pages on taking a break in Scruggs, single-string and melodic style, with 200 pieces of tab that play. Not linked from the homepage. |
 | `/mustang-micro-plus/` | Kyle's 70 amp presets: search, filters, favourites, notes. |
 | `/fish-hatchery/` | A before/after property showcase with 34 photographs. |
 
@@ -73,7 +74,8 @@ leaderboards, no analytics, no accounts.
 - **Tests:** a hand-written runner in `tests.js` using only Node built-ins,
   `tests-server.js` for the local server, `node:test` files under `tests/`,
   and seventeen headless-browser gates in `scripts/*-audit.mjs` that speak
-  CDP over Node's global `WebSocket`.
+  CDP over Node's global `WebSocket`. The banjo section keeps its own tests
+  and gate in `banjo/tests/`.
 - **Kyle works on this repo from more than one machine and more than one
   session.** `origin/main` moves while a checkout sits still.
 
@@ -98,6 +100,10 @@ ironwing/ asteroids/ elevator/
                   audio.js, app.js (input, menus, storage, loop), styles.css
 guitar/           index.html, lib/{theory.js (pure), board.js, synth.js, guitar.css},
                   pentatonic/ modes/ chord-modes/ caged/ (each index.html + app.js)
+banjo/            index.html, lib/{tab.js, pluck.js (both pure), sound.js, page.js, banjo.css},
+                  scruggs/ single-string/ melodic/ pentatonics/ breaks/ songs/ (each index.html),
+                  licks.js beside each page (the tabs), tests/ (never deployed).
+                  Its pages load guitar/lib/guitar.css too
 postcards-in-sound/  index.html, app.js, content.json
 mustang-micro-plus/  index.html, app.js (the 70 presets live in it), styles.css
 fish-hatchery/    index.html, app.js, styles.css, assets/*.webp
@@ -110,12 +116,12 @@ scripts/          dev-server.mjs, sync-weather.sh, bake-home.mjs, stamp-assets.m
                   fetch-sats.mjs, sats-cooldown.mjs, fetch-storms.mjs,
                   AWS setup scripts, lib/ (chromium.mjs, arcade-browser.mjs, sats-http.mjs, ...)
 tests.js          Main suite (626 tests)
-tests-server.js   Local server suite (94 tests)
+tests-server.js   Local server suite (120 tests)
 tests/            node:test files (*.test.cjs, fetch-sats.test.mjs), fixtures/, and
                   elevator-browser.html + .js, a local-only harness that is never deployed
 server.js         Original static server with security headers (runs as a systemd service)
 docs/             project-notes.md (the long record), one file per newer feature
-                  (elevator-86, starfall, ironwing, mustang-micro-plus, satellite-fetch),
+                  (elevator-86, starfall, ironwing, mustang-micro-plus, banjo, satellite-fetch),
                   aws-setup.md, site-404.md, fish-hatchery/HANDOFF.md, qa-fixes-2026-10-09.md
 .github/workflows/  deploy, test, sats, storms, storms-watch, spend
 sats/  storms/    Git-ignored local data. In production they are built by CI into S3.
@@ -160,7 +166,8 @@ node scripts/stamp-assets.mjs --check
 node tests.js                    # main suite; prints a summary, exits 1 on any failure
 PORT=8237 node tests-server.js   # server suite; starts its own server on that port
 node --test tests/postcards-integration.test.cjs tests/elevator.test.cjs \
-  tests/asteroids.test.cjs tests/ironwing.test.cjs tests/fetch-sats.test.mjs
+  tests/asteroids.test.cjs tests/ironwing.test.cjs tests/fetch-sats.test.mjs \
+  banjo/tests/banjo.test.cjs banjo/tests/played.test.cjs
 ```
 
 `PORT=8237 npm test` runs the same three in that order and stops at the first
@@ -194,6 +201,9 @@ node scripts/elevator-audit.mjs  http://localhost:8137 OUT_DIR   # add --live fo
 node scripts/asteroids-audit.mjs http://localhost:8137 OUT_DIR
 node scripts/ironwing-audit.mjs  http://localhost:8137 OUT_DIR
 node scripts/ironwing-circuit-audit.mjs http://localhost:8137 OUT_DIR   # flies a whole sortie in real time: minutes
+
+# The banjo pages' gate is beside them, and takes such a folder too.
+node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR   # six minutes
 ```
 
 Run the gates for the area you changed, not all seventeen. Run slow ones in
@@ -847,6 +857,7 @@ that section in full. The header of that file lists what in it is out of date.
 | `asteroids/` | `docs/starfall.md` |
 | `ironwing/` | `docs/ironwing.md` |
 | `mustang-micro-plus/` | `docs/mustang-micro-plus.md` |
+| `banjo/` | `docs/banjo.md` |
 | `fish-hatchery/` | "Fish Hatchery", then `docs/fish-hatchery/HANDOFF.md` |
 | Any console layout or CSS | "It has a phone layout, and it is easy to break", "Every word readable", "Midnight Slate" |
 | Console charts | "It has a phone layout..." (chart density, sticky readouts) |

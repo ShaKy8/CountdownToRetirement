@@ -1067,6 +1067,28 @@ async function runMustangTests() {
     });
 }
 
+async function runBanjoTests() {
+    // A separate server instance keeps this independent of the existing suite's
+    // 100-request rate-limit budget; production limits are unchanged.
+    await stopServer();
+    await startServer();
+    await describe('SERVER TESTS - Bluegrass banjo', async () => {
+        const folders = ['', 'scruggs/', 'single-string/', 'melodic/', 'pentatonics/', 'breaks/', 'songs/'];
+        for (const [route, type] of [
+            ...folders.flatMap(f => [['/banjo/' + f, 'text/html'], ['/banjo/' + f + 'index.html', 'text/html'], ['/banjo/' + f + 'licks.js', 'text/javascript']]),
+            ['/banjo/lib/tab.js', 'text/javascript'], ['/banjo/lib/pluck.js', 'text/javascript'],
+            ['/banjo/lib/sound.js', 'text/javascript'], ['/banjo/lib/page.js', 'text/javascript'],
+            ['/banjo/lib/banjo.css', 'text/css']
+        ]) await test(`Should serve ${route} with strict security headers`, async () => {
+            const { res } = await makeRequest({ hostname: TEST_HOST, port: TEST_PORT, path: route, method: 'GET' });
+            assert.equal(res.statusCode, 200);
+            assert.ok(res.headers['content-type'].startsWith(type));
+            assert.ok(res.headers['content-security-policy'].includes("script-src 'self'"));
+            assert.ok(!res.headers['content-security-policy'].includes('unsafe-eval'));
+        });
+    });
+}
+
 async function runAllTests() {
     console.log(`\n${'='.repeat(60)}`);
     console.log(`${colors.blue}Server Integration Test Suite${colors.reset}`);
@@ -1095,6 +1117,7 @@ async function runAllTests() {
         await runAsteroidsTests();
         await runIronwingTests();
         await runMustangTests();
+        await runBanjoTests();
 
     } catch (error) {
         console.error(`${colors.red}✗ Failed to start server: ${error.message}${colors.reset}`);

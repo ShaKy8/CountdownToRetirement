@@ -1,0 +1,926 @@
+// The banjo pages in a headless browser: layout at three sizes, the font, the
+// tempo bar, the sound's pitch and timing, Play in real time, the reader's place
+// when a phone is turned, and the light that goes with the music.
+//
+//     PORT=8137 node scripts/dev-server.mjs        (in another shell)
+//     node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR [http://localhost:8238]
+//
+// OUT_DIR gets the screenshots: give it a folder outside the repo. The third
+// address is optional: a server that sends the site's content policy, which the
+// dev server does not (PORT=8238 node server.js). With it, the pages are loaded
+// once more under the policy.
+//
+// Rows marked "bite" break the page on purpose and require the same
+// measurement to fail, so a row that cannot fail is not counted as a pass.
+// It cannot hear: the tone is for a person to judge.
+import { browser, wait } from '../../scripts/lib/arcade-browser.mjs';
+import { mkdirSync } from 'node:fs';
+
+const [BASE, OUT, STRICT] = process.argv.slice(2);
+if (!BASE || !OUT) { console.error('usage: node banjo/tests/banjo-audit.mjs http://localhost:PORT OUT_DIR [http://localhost:PORT-WITH-POLICY]'); process.exit(2); }
+mkdirSync(OUT, { recursive: true });
+
+let passed = 0, failed = 0;
+const row = (ok, what, detail) => { console.log((ok ? 'PASS  ' : 'FAIL  ') + what + (detail === undefined ? '' : '   [' + detail + ']')); if (ok) passed++; else failed++; };
+const b = await browser();
+
+// WCAG contrast between two computed colours.
+const lum = rgb => { const [r, g, bl] = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+const contrast = (a, c) => { const [hi, lo] = [lum(a), lum(c)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const colours = () => b.E(`(() => {
+  const css = (e, p) => getComputedStyle(e)[p], on = (sel, ground) => { const e = document.querySelector(sel); return [sel, css(e, 'color'), css(ground ? e.closest(ground) : e, 'backgroundColor')]; };
+  return [on('pre.tab', '.card'), on('.lick > p', '.card'), on('.lick p.small', '.card'), ...(document.querySelector('.pill.unplayed') ? [on('.pill.unplayed', '.card')] : []), on('.card h2', '.card'), on('.card ol a', '.card'),
+    on('.lick .btn'), on('.jump .btn'), on('.tempo-read', '.transport'), on('.tempo-read .small', '.transport'), on('.check', '.transport'), on('.lede', 'body'), on('.back-link', 'body')];
+})()`);
+const readable = async scheme => { const c = await colours(); row(c.every(([, a, g]) => contrast(a, g) >= 4.5), `text is at least 4.5:1 on its ground (${scheme})`, c.map(([what, a, g]) => `${what} ${contrast(a, g).toFixed(1)}`).join(', ')); };
+
+// Every page that has licks, and the name its screenshots carry. The sound's pitch and timing are measured on the first.
+const PAGES = [['/banjo/scruggs/', 'scruggs'], ['/banjo/single-string/', 'single-string'], ['/banjo/melodic/', 'melodic'], ['/banjo/pentatonics/', 'pentatonics'], ['/banjo/breaks/', 'breaks'], ['/banjo/songs/', 'songs'], ['/banjo/', 'hub']];
+const PAGE = PAGES[0][0], SINGLE = PAGES[1][0], MELODIC = PAGES[2][0], PENT = PAGES[3][0], BRK = PAGES[4][0], SONGS = PAGES[5][0], HUB = PAGES[6][0];
+// The fewest tabs a page may hold, where it is not 20. The page on building a break takes one tune a long way, in fewer and longer tabs.
+// The front page holds only the tabs its three sections open with.
+const FEWEST = { [BRK]: 21, [SONGS]: 60, [HUB]: 11 };
+const open = async (base, path, w, h) => {
+  await b.S('Emulation.setTouchEmulationEnabled', { enabled: w < 600 });
+  await b.size(w, h, w < 600);
+  await b.nav(base + path);
+  if (!PAGES.some(p => p[0] === path.split('#')[0])) return true;
+  for (let i = 0; i < 100; i++) { if (await b.E('document.documentElement.dataset.ready === "1"').catch(() => false)) return true; await wait(100); }
+  return false;
+};
+const measure = () => b.E(`(() => {
+  const bar = document.querySelector('.transport'), box = e => e.getBoundingClientRect();
+  return {
+    inner: innerWidth, tall: innerHeight, wide: document.documentElement.scrollWidth,
+    coarse: matchMedia('(pointer: coarse)').matches,
+    licks: BanjoLicks.length, slots: document.querySelectorAll('[data-lick]').length,
+    pills: document.querySelectorAll('.pill.unplayed').length,
+    // The tabs whose record has a date, the tabs drawn without the mark, and the tabs with the day written under them.
+    ...(() => {
+      const ids = has => [...document.querySelectorAll('.lick')].filter(has).map(s => s.id.slice(5)).sort();
+      return { played: BanjoLicks.filter(l => l.played).map(l => l.id).sort(), unmarked: ids(s => !s.querySelector('.pill.unplayed')),
+        dated: ids(s => [...s.querySelectorAll('p.small')].some(p => p.textContent === 'Played and checked on ' + BanjoLicks.find(l => 'lick-' + l.id === s.id).played + '.')) };
+    })(),
+    tabs: [...document.querySelectorAll('pre.tab')].map(p => {
+      const id = p.closest('.lick').id.slice(5), l = BanjoLicks.find(x => x.id === id), r = BanjoTab.read(l);
+      return { id, sw: p.scrollWidth, cw: p.clientWidth, px: getComputedStyle(p).fontSize, systems: p.textContent.split('\\n\\n').length, measures: r.measures, twoDigit: r.notes.some(n => n.f > 9), spoken: (p.getAttribute('aria-label') || '').length,
+        // How many measures to a row this box holds, from the width of a character measured on a canvas and not the way the page measures it.
+        fits: (() => { const c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(p); c.font = cs.fontSize + ' ' + cs.fontFamily; return BanjoTab.rows(l, Math.floor(p.clientWidth / c.measureText('0').width + 0.01)); })(),
+        named: (p.textContent.match(/pickup|measure \\d+/g) || []).length };
+    }),
+    faces: [...document.fonts].map(f => f.family.replace(/["']/g, '') + ' ' + f.status),
+    // On a page that holds more than one style, each tab carries the name of its own, and a tab that changes style
+    // carries each in the order it is played. On a page in one style, no tab carries any.
+    style: (() => {
+      const NAME = { scruggs: 'Scruggs', 'single-string': 'Single-string', melodic: 'Melodic' }, mixed = new Set(BanjoLicks.flatMap(l => l.style)).size > 1;
+      const want = l => (mixed ? BanjoTab.styles(l).map((s, i) => (i ? '→ ' : '') + NAME[s]) : []);
+      const wrong = [...document.querySelectorAll('.lick')].filter(s => [...s.querySelectorAll('.pill.style')].map(p => p.textContent).join('|') !== want(BanjoLicks.find(x => 'lick-' + x.id === s.id)).join('|'));
+      return { mixed, labels: document.querySelectorAll('.pill.style').length, wanted: BanjoLicks.reduce((n, l) => n + want(l).length, 0), wrong: wrong.length };
+    })(),
+    problems: document.querySelectorAll('.problems li').length,
+    // Those on the screen: Stop is only there while a tab plays, and is measured then.
+    targets: [...document.querySelectorAll('button, input[type=range], label.check, a.btn, a.back-link')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => ({ what: (e.id || e.textContent.trim() || e.tagName).slice(0, 12), w: Math.round(box(e).width), h: Math.round(box(e).height) })),
+    bar: { top: Math.round(box(bar).top), h: Math.round(box(bar).height), pad: getComputedStyle(document.body).paddingBottom }
+  };
+})()`);
+// Each tab carries the mark or the day, as its record says.
+const marked = m => m.unmarked.join() === m.played.join() && m.dated.join() === m.played.join() && m.pills === m.licks - m.played.length;
+// The fonts that drew each tab on the page, from the browser's own count of the glyphs.
+const tabFonts = async () => {
+  const { root } = await b.S('DOM.getDocument'), { nodeIds } = await b.S('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'pre.tab' }), out = [];
+  for (const nodeId of nodeIds) out.push((await b.S('CSS.getPlatformFontsForNode', { nodeId })).fonts);
+  return out;
+};
+const oneFace = fonts => fonts.length === 1 && /JetBrains Mono/.test(fonts[0].familyName) && fonts[0].isCustomFont;
+const faces = drawn => `${drawn.length} tabs: ` + [...new Set(drawn.flat().map(f => f.familyName + (f.isCustomFont ? ' (web font)' : '')))].join(', ');
+// The pentatonics page's three tables: how many rows each has, where each ends against the room its card gives it,
+// and the colour of each kind of text in it with the card's colour behind.
+const facts = () => b.E(`[...document.querySelectorAll('table.facts')].map(t => {
+  const css = (e, p) => getComputedStyle(e)[p], card = t.closest('.card'), ground = css(card, 'backgroundColor');
+  return { id: t.id, rows: t.tBodies[0].rows.length, right: Math.round(t.getBoundingClientRect().right), room: Math.round(card.getBoundingClientRect().right - parseFloat(css(card, 'paddingRight'))),
+    ink: [['cell', 'td'], ['heading', 'thead th'], ['caption', 'caption']].map(([what, sel]) => [t.id + ' ' + what, css(t.querySelector(sel), 'color'), ground]) };
+})`);
+const inked = async (scheme, tables = 2) => {
+  const ink = (await facts()).flatMap(t => t.ink);
+  ink.push(await b.E(`(() => { const e = document.querySelector('.pill.style'); return ['style label', getComputedStyle(e).color, getComputedStyle(e.closest('.card')).backgroundColor]; })()`));
+  row(ink.length === 3 * tables + 1 && ink.every(([, a, g]) => contrast(a, g) >= 4.5), `the tables' text and the style label are at least 4.5:1 on the card (${scheme})`, ink.map(([what, a, g]) => `${what} ${contrast(a, g).toFixed(1)}`).join(', '));
+};
+// Bring a Play button half-way down and the last one into view from the top of the page, by giving each the focus
+// or by the smallest scroll that shows it, and say where each ended up against the tempo bar. Chrome centres what
+// it focuses, so only the smallest scroll, which stops as soon as the button is on screen, depends on the room
+// the page leaves for the bar.
+const reached = how => b.E(`(() => {
+  const all = [...document.querySelectorAll('.lick .btn')], bar = Math.round(document.querySelector('.transport').getBoundingClientRect().top);
+  return [all[Math.floor(all.length / 2)], all[all.length - 1]].map(e => { scrollTo(0, 0); ${how}; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), bar }; });
+})()`);
+const FOCUS = 'e.focus()', NEAREST = "e.scrollIntoView({ block: 'nearest' })";
+// The whole page, in pieces 8000 px tall: past 8192 px Chrome's capture starts again from the top of the page.
+const shot = async (name, w, mobile) => {
+  const TALL = 8000;
+  await b.size(w, TALL, mobile); await wait(250);
+  const full = await b.E('document.documentElement.scrollHeight'), bar = await b.E(`(document.querySelector('.transport') || { offsetHeight: 0 }).offsetHeight`);
+  for (let y = 0, k = 1; k === 1 || y < full - bar; y += TALL - bar, k++) { await b.E(`scrollTo(0, ${y})`); await wait(150); await b.screenshot(`${OUT}/${name}-${k}.png`); }
+};
+
+// What is lit, worked out from the glyphs the browser drew and from the times the notes were put on the audio clock, and not
+// from the page's own BanjoTab.spot and BanjoSound.at, which are what is being checked.
+const LIGHT = `(() => {
+  const W = window.__lit = { starts: [], ctx: null, x: 0 }, begin = AudioBufferSourceNode.prototype.start;
+  // A string rings for seconds, and the noise of the pick lasts a fiftieth of one.
+  AudioBufferSourceNode.prototype.start = function (at) { if (this.buffer.duration > 0.1) { W.starts.push(at); W.ctx = this.context; } return begin.call(this, at); };
+  // What the ear hears by now. The browser may change its guess at the speaker's delay, by 8 ms at a time, between the page's look at the clock and
+  // the check's in the same frame, and then a light that is right seems early. So the clock is noted as the page reads it.
+  const clock = () => (W.ctx ? W.ctx.currentTime - (W.ctx.outputLatency || 0) : 0), now = BanjoSound.at;
+  BanjoSound.at = () => { W.x = clock(); return now(); };
+  const tab = id => document.querySelector('#lick-' + id + ' pre'), frame = () => new Promise(requestAnimationFrame);
+  const info = id => { const l = BanjoLicks.find(x => x.id === id), r = BanjoTab.read(l); return { of: r.measure / 2, picks: [...new Set(r.notes.filter(n => 'tim'.includes(n.by)).map(n => n.t / 2))] }; };
+  // Every count's label by the middle of its glyph, and the foot of its row: from the tab's own corner, because the page moves.
+  W.labels = id => {
+    const pre = tab(id), z = pre.getBoundingClientRect(), range = document.createRange();
+    const box = (text, a, b) => { range.setStart(text, a); range.setEnd(text, b); return range.getBoundingClientRect(); };
+    return [...pre.querySelectorAll('span')].flatMap((row, r) => {
+      const text = row.firstChild, all = text.data, strings = all.search(/^1 \\w \\|/m), from = all.lastIndexOf('\\n', strings - 2) + 1, foot = box(text, all.length - 1, all.length).bottom - z.top;
+      return [...all.slice(from, strings - 1).matchAll(/\\S/g)].map(m => { const g = box(text, from + m.index, from + m.index + 1); return { r, x: (g.left + g.right) / 2 - z.left, top: g.top - z.top, foot }; });
+    });
+  };
+  // The counts under the light and under the tint. A light that is one of two, in another tab, too short or too tall is on no count.
+  W.look = (id, labels) => {
+    const pre = tab(id), z = pre.getBoundingClientRect(), low = document.querySelector('.transport').getBoundingClientRect().top;
+    const box = sel => { const all = [...document.querySelectorAll(sel)].filter(e => e.checkVisibility()); return all.length === 1 && pre.contains(all[0]) ? all[0].getBoundingClientRect() : null; };
+    const on = r => (r ? labels.flatMap((l, n) => (l.x > r.left - z.left && l.x < r.right - z.left && Math.abs(l.top - r.top + z.top) < 1 && Math.abs(l.foot - r.bottom + z.top) < 1 ? [n] : [])) : []);
+    const band = box('.lit.count'), css = band && getComputedStyle(document.querySelector('.lit.count')), count = on(band), next = count.length ? labels.find(l => l.r === labels[count[0]].r + 1) : null;
+    return { count, measure: on(box('.lit:not(.count)')), middle: band ? (band.left + band.right) / 2 - z.left : 0, wide: band ? band.width : 0, wait: !!band && css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.boxShadow !== 'none',
+      seen: !!band && band.top > -1 && band.bottom < low + 1, ahead: !next || z.top + next.foot < low + 1, y: Math.round(scrollY) };
+  };
+  // Tell the page that count n is what is heard, and look at the next frame it draws.
+  W.at = async (id, n, labels) => { W.heard = W.heard || BanjoSound.at; BanjoSound.at = () => 2 * n + 1; await frame(); await frame(); return W.look(id, labels); };
+  W.live = () => { if (W.heard) BanjoSound.at = W.heard; W.heard = null; };
+  const wrong = (id, l, n, labels) => {
+    const { of } = info(id), pre = tab(id), row = labels.flatMap((x, k) => (x.r === labels[n].r && Math.floor(k / of) === Math.floor(n / of) ? [k] : [])), pitch = labels[1].x - labels[0].x;
+    return l.count.join() !== String(n) || Math.abs(l.middle - labels[n].x) > 1 || Math.abs(l.wide - pitch) > 1 ? 'count ' + (n + 1) + ' has the light on ' + (l.count.map(k => k + 1).join() || 'nothing')
+      : l.measure.join() !== row.join() ? 'count ' + (n + 1) + ' has ' + l.measure.length + ' counts tinted, not ' + row.length
+      : pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 'count ' + (n + 1) + ' makes the tab scroll' : '';
+  };
+  // Every count of one tab in turn.
+  W.walk = async id => {
+    const labels = W.labels(id), bad = [];
+    for (let n = 0; n < labels.length; n++) { const say = wrong(id, await W.at(id, n, labels), n, labels); if (say) bad.push(say); }
+    W.live();
+    return { id, counts: labels.length, rows: labels[labels.length - 1].r + 1, wrong: bad.length, bad: bad.slice(0, 3) };
+  };
+  // The last count of every tab on the page, where a light that drifts down the rows is furthest off. Nothing is pressed for it.
+  W.ends = async () => {
+    const bad = [];
+    for (const l of BanjoLicks) {
+      BanjoSound.play(l, () => ({ tempo: 60, loop: true, countIn: false }));
+      const labels = W.labels(l.id), n = labels.length - 1, say = wrong(l.id, await W.at(l.id, n, labels), n, labels);
+      if (say) bad.push(l.id + ' ' + say);
+      W.live();
+    }
+    BanjoSound.stop();
+    return { tabs: BanjoLicks.length, bad: bad.slice(0, 3), wrong: bad.length, left: document.querySelectorAll('.lit').length };
+  };
+  // Every frame for a while: what is lit, and what the audio clock said the ear was hearing.
+  W.record = async (id, ms) => {
+    const labels = W.labels(id), frames = [], from = performance.now();
+    while (performance.now() - from < ms) { W.x = 0; await frame(); frames.push({ ...W.look(id, labels), ms: performance.now() - from, x: W.x || clock() }); }
+    return { frames, starts: [...new Set(W.starts)].sort((a, b) => a - b), counts: info(id).picks, total: labels.length };
+  };
+  return true;
+})()`;
+
+try {
+  await b.S('DOM.enable');
+  await b.S('CSS.enable');
+  // A policy violation is a console message, not an exception, so collect them in the page.
+  await b.S('Page.addScriptToEvaluateOnNewDocument', { source: "window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+(e.blockedURI||'inline')));" });
+
+  for (const [path, name] of PAGES) for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    const phone = w < 600;
+    console.log(`--- ${path} at ${w} x ${h} ---`);
+    row(await open(BASE, path, w, h), `the page loaded and drew at ${w} wide`);
+    const m = await measure();
+    row(m.inner === w, 'the window is the width asked for', m.inner);
+    row(m.licks >= (FEWEST[path] || 20) && m.slots === m.licks && m.tabs.length === m.licks && m.problems === 0, 'every lick has a place, every tab is drawn and none failed its rules', `${m.licks} licks, ${m.slots} places, ${m.tabs.length} tabs, ${m.problems} problems`);
+    row(m.wide <= m.inner, 'the page does not scroll sideways', `${m.wide} of ${m.inner}`);
+    row(m.tabs.every(t => t.sw <= t.cw), 'no tab is wider than its box', `widest ${Math.max(...m.tabs.map(t => t.sw - t.cw))} px over`);
+    // On a phone a measure gets a row to itself, and a lick with a two-digit fret, whose counts are wider, gets half a measure.
+    // On a desktop a lick is on one row. Three pages have tabs that one row may not hold, and there a tab takes as many measures to a row
+    // as its box holds. Some must still be on one row: on the page on building a break each join, two measures read across their barline,
+    // and on the front page each version of the phrase, so that the measures of one sit under the measures of the next.
+    // The songs page has no tab that short.
+    const long = !phone && [BRK, SONGS, HUB].includes(path), narrow = path === HUB, oneRow = { [BRK]: 3, [HUB]: 4 }[path] || 0;
+    const want = t => (phone ? t.measures * (t.twoDigit ? 2 : 1) : long ? Math.ceil(t.measures / t.fits) : 1);
+    const whole = m.tabs.filter(t => t.id.startsWith(path === BRK ? 'brk-join-' : 'hub-phrase'));
+    // The tabs on the front page all stay below fret 10, so it has none to split into half measures.
+    row(m.tabs.every(t => t.systems === want(t)) && m.tabs.some(t => t.twoDigit) === !narrow && (!long || (whole.length === oneRow && whole.every(t => t.systems === 1))),
+      phone ? 'each measure has its own row' + (narrow ? '' : ', and the two-digit lick is split into half measures') : !long ? 'every lick is on one row' : 'every tab has as many measures to a row as its box holds' + (oneRow ? ', and each ' + (path === BRK ? 'join' : 'version of the phrase') + ' is on one row' : ''),
+      m.tabs.filter(t => t.systems !== want(t)).map(t => `${t.id} ${t.systems}, wanted ${want(t)}`).join(' · ') || (long ? m.tabs.filter(t => t.systems > 1) : m.tabs.filter(t => t.twoDigit || narrow)).map(t => `${t.id}: ${t.systems} rows`).join(', ') || 'every tab is on one row');
+    row(m.tabs.every(t => t.named === (t.measures > 4 ? t.measures : 0)), 'a tab longer than four measures names each of its measures once, and no other tab names any', m.tabs.filter(t => t.named).map(t => `${t.id} ${t.named} of ${t.measures}`).join(', ') || 'no tab is that long');
+    row(m.tabs.every(t => t.px === (w < 360 ? '13px' : '15px')), `the tab is set in ${w < 360 ? 13 : 15} px type`, [...new Set(m.tabs.map(t => t.px))].join(', '));
+    row(m.tabs.every(t => t.spoken > 40), 'every tab has a spoken version for a screen reader', `shortest ${Math.min(...m.tabs.map(t => t.spoken))} characters`);
+    row(m.faces.includes('JetBrains Mono loaded'), 'the font file loaded', m.faces.join(', '));
+    const drawn = await tabFonts();
+    row(drawn.length === m.licks && drawn.every(oneFace), 'and it is the only font that drew any tab', faces(drawn));
+    row(m.style.mixed === [PENT, BRK, SONGS, HUB].includes(path) && m.style.wrong === 0 && m.style.labels === m.style.wanted && (m.style.labels > 0) === m.style.mixed, m.style.mixed ? 'the page holds more than one style, and every tab says which it is in' : 'the page is in one style, and no tab carries a style label', `${m.style.labels} labels on ${m.licks} tabs, ${m.style.wrong} wrong`);
+    const floor = m.coarse ? 44 : 24, small = m.targets.filter(t => t.w < floor || t.h < floor);
+    row(m.targets.length > m.licks && !small.length, `all ${m.targets.length} controls are at least ${floor} px each way${m.coarse ? ' (touch)' : ''}`, small.map(t => `${t.what} ${t.w}x${t.h}`).join(', ') || `smallest ${Math.min(...m.targets.map(t => t.w))} wide, ${Math.min(...m.targets.map(t => t.h))} tall`);
+    row(marked(m), 'every tab is marked "Not yet played" or has the day it was played under it', `${m.pills} marks, ${m.dated.length} with a day`);
+    row(m.bar.top + m.bar.h === m.tall && m.bar.h <= m.tall * 0.2 && m.bar.pad === m.bar.h + 'px', 'the tempo bar sits at the bottom, takes at most a fifth of the screen, and the page ends above it', `${m.bar.h} px of ${m.tall}, page padding ${m.bar.pad}`);
+    let f = await reached(FOCUS);
+    row(f.every(x => x.top >= 0 && x.bottom <= x.bar), 'a Play button that takes the focus is not under the tempo bar', f.map(x => `${x.top}-${x.bottom} above ${x.bar}`).join(', '));
+    f = await reached(NEAREST);
+    row(f.every(x => x.top >= 0 && x.bottom <= x.bar), 'and one scrolled just into view stops above the bar', f.map(x => `${x.top}-${x.bottom} above ${x.bar}`).join(', '));
+    const end = await b.E(`(() => { scrollTo(0, document.documentElement.scrollHeight); const r = document.querySelector('.site-footer').getBoundingClientRect(); return { bottom: Math.round(r.bottom), bar: Math.round(document.querySelector('.transport').getBoundingClientRect().top) }; })()`);
+    row(end.bottom <= end.bar, 'and at the end of the page the footer is above it', `${end.bottom} above ${end.bar}`);
+    await b.E(LIGHT);
+    const ends = await b.E('__lit.ends()');
+    row(ends.tabs === m.licks && !ends.wrong && ends.left === 0, 'on every tab the light can stand on the last count, with its measure tinted, and it leaves nothing behind', `${ends.tabs} tabs, ${ends.wrong} wrong` + ends.bad.map(x => ', ' + x).join(''));
+    await readable('light');
+    await b.E('scrollTo(0, 0)');
+    await b.screenshot(`${OUT}/${name}-${w}-first-screen.png`);
+    await shot(`${name}-${w}`, w, phone);
+    if (w === 320) {
+      await b.size(w, h, true); await wait(150);
+      // Bite: with the room for the bar taken away, the same look must find a button under it.
+      await b.E(`document.documentElement.style.scrollPaddingBottom = '0px'; true`);
+      f = await reached(NEAREST);
+      row(f.every(x => x.bottom > x.bar), 'bite: without the room left for the bar, the same scroll leaves the button under it', f.map(x => `${x.top}-${x.bottom} against ${x.bar}`).join(', '));
+      // Bite: the type one size too big for a 320 px phone must be caught by the same measurement.
+      await b.E(`document.querySelectorAll('pre.tab').forEach(p => { p.style.fontSize = '15px'; }); true`);
+      const big = await measure();
+      row(big.tabs.some(t => t.sw > t.cw), 'bite: 15 px type at 320 wide is caught as too wide', `widest ${Math.max(...big.tabs.map(t => t.sw - t.cw))} px over`);
+      // Bite: a played tab that loses its day, and a tab that loses its mark, must each be caught.
+      if (m.played.length) {
+        const day = s => b.E(`(() => { const p = document.querySelector('#lick-${m.played[0]}').querySelector('p.small:last-child'), was = p.textContent; p.textContent = ${JSON.stringify(s)}; return was; })()`);
+        const was = await day('Written for this page.'), lost = await measure(); await day(was);
+        row(was.startsWith('Played and checked on ') && !marked(lost) && marked(await measure()), 'bite: a played tab without its day is caught', `${lost.dated.length} of ${m.played.length} with a day`);
+      }
+      // On a page with every tab played there is no mark to lose, so there a tab that gains one must be.
+      const every = m.played.length === m.licks;
+      await b.E(every ? `document.querySelector('.headrow').insertAdjacentHTML('beforeend', '<span class="pill unplayed">Not yet played</span>'); true` : `document.querySelector('.pill.unplayed').remove(); true`);
+      const bare = await measure();
+      row(bare.pills === m.pills + (every ? 1 : -1) && !marked(bare), every ? 'bite: a played tab that says "Not yet played" is caught' : 'bite: a tab without its "Not yet played" is caught', `${bare.pills} marks`);
+    }
+  }
+
+  console.log('--- a lick that breaks a rule ---');
+  // Bite: hand the page one lick with the thumb picking twice in a row. It must be refused, not drawn.
+  const { identifier } = await b.S('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window,'BanjoLicks',{configurable:true,get(){return this.__l;},set(v){v[0]=Object.assign({},v[0],{tab:v[0].tab.replace(' i2.0',' t2.0')});this.__l=v;}});" });
+  await open(BASE, PAGE, 1280, 800);
+  const broken = await b.E(`(() => { const s = document.getElementById('lick-' + BanjoLicks[0].id); return { said: [...s.querySelectorAll('.problems li')].map(e => e.textContent), tab: !!s.querySelector('pre.tab'), play: !!s.querySelector('button'), others: document.querySelectorAll('pre.tab').length, licks: BanjoLicks.length }; })()`);
+  row(broken.said.some(t => t.includes('the thumb picks twice in a row')) && !broken.tab && !broken.play && broken.others === broken.licks - 1, 'bite: a lick that breaks a rule shows the reason and has no tab and no Play, and the rest are drawn', JSON.stringify(broken.said).slice(0, 160));
+  await b.S('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+
+  console.log('--- the sound, rendered with no speaker ---');
+  await open(BASE, PAGE, 1280, 800);
+  const PROBES = `window.__m = {
+    lick: tab => ({ id: 'probe', style: 'scruggs', scale: 'G major', chords: tab.split('|').map(() => 'G'), tab }),
+    // How much of one frequency is in a stretch of sound, in dB. The Hann window keeps a note nearby from leaking in.
+    tone: (d, rate, hz, from, span) => { let re = 0, im = 0; const a = Math.floor(from * rate), n = Math.floor(span * rate); for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), p = 2 * Math.PI * hz * i / rate; re += w * d[a + i] * Math.cos(p); im += w * d[a + i] * Math.sin(p); } return 20 * Math.log10(Math.hypot(re, im) / n + 1e-12); },
+    // When a note begins: the biggest jump in 8 ms of energy within 30 ms of where it should be. Seconds late.
+    onset: (d, rate, near) => { const win = Math.floor(0.008 * rate), e = i => { let q = 0; for (let j = i; j < i + win; j++) q += d[j] * d[j]; return q; }; let best = 0, at = 0; for (let i = Math.floor((near - 0.03) * rate); i < (near + 0.03) * rate; i += 12) { const jump = e(i) - e(i - win); if (jump > best) { best = jump; at = i; } } return at / rate - near; },
+    level: (d, from, upTo) => { let peak = 0, sq = 0; for (let i = from; i < upTo; i++) { peak = Math.max(peak, Math.abs(d[i])); sq += d[i] * d[i]; } return { peak, db: 10 * Math.log10(sq / (upTo - from) + 1e-12) }; }
+  }; true`;
+  await b.E(PROBES);
+  const P = 'BanjoPluck';
+  // The pitch of one probe at 60 clicks a minute, in cents off the note it should be, `from` seconds after its first note.
+  const cents = (tab, midi, from) => b.E(`BanjoSound.render(__m.lick(${JSON.stringify(tab)}), 60).then(r => { const p = ${P}.pitchOf(r.data, r.rate, ${P}.freq(${midi}), r.t0 + ${from}, 0.08); return { off: ${P}.cents(p.hz, ${P}.freq(${midi})), match: p.match }; })`);
+  const good = r => Math.abs(r.off) < 10 && r.match > 0.8, show = r => `${r.off.toFixed(1)} cents, match ${r.match.toFixed(2)}`;
+  const drop = tab => b.E(`BanjoSound.render(__m.lick(${JSON.stringify(tab)}), 60).then(r => __m.tone(r.data, r.rate, 440, r.t0 + 0.10, 0.10) - __m.tone(r.data, r.rate, 440, r.t0 + 0.29, 0.10))`);
+
+  let r = await cents('m1.12:16', 74, 0.06);
+  row(good(r), 'the highest fret used, 1st string 12th fret (D5), is in tune', show(r));
+  r = await cents('m1.12:16', 75, 0.06);
+  row(!good(r), 'bite: measured against the fret above, the same note is out', show(r));
+  r = await cents('t4.0:16', 50, 0.06);
+  row(good(r), 'the lowest string open (D3) is in tune', show(r));
+  r = await cents('t5.10:16', 72, 0.06);
+  row(good(r), 'the 5th string at fret 10 sounds C5, five frets above its nut', show(r));
+  r = await cents('t5.10:16', 77, 0.06);
+  row(!good(r), 'bite: against F5, ten frets above its nut, the same note is out', show(r));
+  r = await cents('t2.10 h2.12:14', 69, 0.06);
+  row(good(r), 'a hammer-on starts on its first note (A4)', show(r));
+  r = await cents('t2.10 h2.12:14', 71, 0.30);
+  row(good(r), 'and has moved to its second (B4) without a new pluck', show(r));
+  r = await cents('t3.2 s3.3:14', 58, 0.30);
+  row(good(r), 'a slide arrives on its second note (B flat 3)', show(r));
+  r = await cents('t3.2 p3.0:14', 55, 0.30);
+  row(good(r), 'a pull-off lands on the open string (G3)', show(r));
+
+  // A4, then D4 an eighth later: on one string the A must stop, on two strings it must ring on.
+  const cut = await drop('m1.7 m1.0:14'), rings = await drop('i2.10 m1.0:14');
+  row(cut > 50, 'picking a string again ends the note that was ringing on it', `${cut.toFixed(1)} dB down`);
+  row(rings < 25, 'and a note on another string rings on (the same measurement, so it can tell the two apart)', `${rings.toFixed(1)} dB down`);
+
+  // The times are worked out here from the tempo, not read back from the page, so a slip of a factor of two cannot hide.
+  for (const [tempo, gap] of [[60, 0.25], [100, 0.15], [180, 1 / 12]]) {
+    const late = await b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === 'roll-forward-reverse'), ${tempo}).then(r => [0, 1, 2, 3, 4, 5, 6, 7].map(k => 1000 * __m.onset(r.data, r.rate, r.t0 + k * ${gap})))`);
+    const spread = Math.max(...late) - Math.min(...late);
+    row(spread < 5 && Math.max(...late.map(Math.abs)) < 20, `at ${tempo} clicks a minute the roll's eight notes are ${+gap.toFixed(3)} s apart: four to a click`, `each ${late.map(x => x.toFixed(1)).join(' ')} ms late, spread ${spread.toFixed(2)} ms`);
+  }
+  const off = await b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === 'roll-forward-reverse'), 60).then(r => [1, 3, 5, 7].map(k => 1000 * __m.onset(r.data, r.rate, r.t0 + k * 0.125)))`);
+  row(Math.max(...off.map(Math.abs)) > 20, 'bite: looked for twice as fast, the same notes are not found on time', `each ${off.map(x => x.toFixed(1)).join(' ')} ms late`);
+  const pick = await b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === 'kick-pickup'), 60).then(r => ({ late: 1000 * __m.onset(r.data, r.rate, r.t0 + 1.25), before: __m.level(r.data, 0, Math.floor((r.t0 + 1.2) * r.rate)).db }))`);
+  row(Math.abs(pick.late) < 20 && pick.before < -80, 'the pickup comes in on the "and" of 3, after silence', `${pick.late.toFixed(1)} ms late, ${pick.before.toFixed(0)} dB before it`);
+  // At the tempo a page opens with, and at the top of the bar, where more strings ring at once.
+  for (const tempo of [60, 180]) {
+    const levels = await b.E(`Promise.all(BanjoLicks.map(l => BanjoSound.render(l, ${tempo}).then(r => __m.level(r.data, 0, Math.floor((r.t0 + BanjoTab.read(l).measures * BanjoTab.read(l).measure * r.six) * r.rate)))))`);
+    row(levels.length >= 25 && levels.every(l => l.peak < 0.98 && l.db > -50), `at ${tempo} all ${levels.length} licks are audible and nowhere near clipping`, `peak ${Math.min(...levels.map(l => l.peak)).toFixed(2)} to ${Math.max(...levels.map(l => l.peak)).toFixed(2)}, ${Math.min(...levels.map(l => l.db)).toFixed(1)} to ${Math.max(...levels.map(l => l.db)).toFixed(1)} dB`);
+  }
+
+  console.log('--- Play, in real time ---');
+  const play = id => `#lick-${id} button.btn`, ONE = 'roll-forward-reverse', TWO = 'roll-backward';
+  const look = id => b.E(`({ playing: BanjoSound.playing(), text: document.querySelector(${JSON.stringify(play(id))}).textContent, label: document.querySelector(${JSON.stringify(play(id))}).getAttribute('aria-label'), clock: BanjoSound.clock() })`);
+  const tempo = v => b.E(`(() => { const t = document.getElementById('tempo'); t.value = ${v}; t.dispatchEvent(new Event('input', { bubbles: true })); return { read: document.querySelector('.tempo-read').textContent, said: t.getAttribute('aria-valuetext') }; })()`);
+  // How long one pass of the one-measure roll takes from the press to the button reading Play again.
+  const onePass = async () => { await b.click(play(ONE)); const began = Date.now(); await wait(300); while ((await look(ONE)).playing && Date.now() - began < 9000) await wait(60); return (Date.now() - began) / 1000; };
+  let s = await look(ONE);
+  row(s.playing === null && s.clock === null && s.text === '▶ Play', 'before any press there is no audio clock at all', JSON.stringify(s));
+  let t = await tempo(100);
+  row(t.read === '100 clicks a minute · four notes to a click · 200 as written' && t.said === '100 clicks a minute', 'the tempo leads with clicks a minute, four notes to a click, and gives the written tempo after', t.read);
+  t = await tempo(180);
+  row(t.read === '180 clicks a minute · four notes to a click · 360 as written', 'and it goes up to 180', t.read);
+  t = await tempo(160);
+  await b.click(play(ONE)); await wait(400);
+  s = await look(ONE);
+  row(s.playing === ONE && s.text === '■ Stop' && s.label === 'Stop Forward-reverse' && s.clock.state === 'running', 'pressing Play starts the clock and the button reads Stop', JSON.stringify(s));
+  const t1 = s.clock.time; await wait(500); s = await look(ONE);
+  row(s.clock.time - t1 > 0.3, 'and the clock is moving', (s.clock.time - t1).toFixed(2) + ' s in half a second');
+  const began = Date.now();
+  while ((await look(ONE)).playing && Date.now() - began < 9000) await wait(60);
+  s = await look(ONE);
+  row(s.playing === null && s.text === '▶ Play', 'one pass ends by itself', ((Date.now() - began) / 1000 + 0.9).toFixed(1) + ' s after the press');
+  // At 160 a click is 0.375 s: four of them, the measure and the ring-out are 3.8 s, and 2.3 s without the clicks.
+  const withCount = await onePass();
+  await b.click('#count-in');
+  const without = await onePass();
+  row(withCount > 3.3 && withCount < 5.3 && without > 1.8 && without < 3.1, 'a count-in is four clicks long, and switching it off takes them away', `${withCount.toFixed(2)} s with, ${without.toFixed(2)} s without`);
+  await b.click('#loop'); await b.click(play(ONE)); await wait(5000);
+  s = await look(ONE);
+  row(s.playing === ONE, 'with Loop on it is still playing after 5 seconds', JSON.stringify(s.clock));
+  await b.click(play(TWO)); await wait(300);
+  s = await look(ONE); const two = await look(TWO);
+  row(two.playing === TWO && two.text === '■ Stop' && s.text === '▶ Play', 'pressing Play on another lick moves the sound to it', `${two.playing}, first button "${s.text}"`);
+  await b.E(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; true`);
+  s = await look(TWO);
+  row(s.playing === null && s.text === '▶ Play', 'a tab that goes into the background stops playing', JSON.stringify(s.playing));
+  await b.click(play(TWO)); await wait(300); await b.click(play(TWO)); await wait(200);
+  s = await look(TWO);
+  row(s.playing === null && s.text === '▶ Play' && b.errors.length === 0, 'and pressing a playing lick again stops it', JSON.stringify(s.playing));
+
+  console.log(`--- ${SINGLE}: one string picked again and again ---`);
+  row(await open(BASE, SINGLE, 1280, 800), 'the page loaded and drew');
+  await b.E(PROBES);
+  const RUN = 'ss-one-string';
+  // Each of these notes cuts off the one before it on the same string, and must still start on time.
+  const again = await b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${RUN}'), 60).then(r => [0, 1, 2, 3, 4, 5, 6, 7].map(k => 1000 * __m.onset(r.data, r.rate, r.t0 + k * 0.25)))`);
+  const onTime = late => Math.max(...late) - Math.min(...late) < 5 && Math.max(...late.map(Math.abs)) < 20;
+  row(onTime(again), 'eight notes on one string start 0.25 s apart at 60 clicks a minute', `each ${again.map(x => x.toFixed(1)).join(' ')} ms late`);
+  const between = await b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${RUN}'), 60).then(r => [1, 3, 5, 7].map(k => 1000 * __m.onset(r.data, r.rate, r.t0 + k * 0.125)))`);
+  // Bite: half-way between two notes the string is only dying away, and the same measurement must not call that on time.
+  row(!onTime(between), 'bite: looked for half-way between the notes, the same measurement finds nothing on time', `each ${between.map(x => x.toFixed(1)).join(' ')} ms late, ${(Math.max(...between) - Math.min(...between)).toFixed(1)} ms apart`);
+  const heard = await b.E(`Promise.all(BanjoLicks.map(l => BanjoSound.render(l, 60).then(r => __m.level(r.data, 0, Math.floor((r.t0 + BanjoTab.read(l).measures * BanjoTab.read(l).measure * r.six) * r.rate)))))`);
+  row(heard.length >= 20 && heard.every(l => l.peak < 0.98 && l.db > -50), `all ${heard.length} licks are audible and nowhere near clipping`, `peak ${Math.min(...heard.map(l => l.peak)).toFixed(2)} to ${Math.max(...heard.map(l => l.peak)).toFixed(2)}, ${Math.min(...heard.map(l => l.db)).toFixed(1)} to ${Math.max(...heard.map(l => l.db)).toFixed(1)} dB`);
+  await b.click(play(RUN)); await wait(400);
+  s = await look(RUN);
+  row(s.playing === RUN && s.text === '■ Stop' && s.clock.state === 'running', 'pressing Play starts the sound and the button reads Stop', JSON.stringify(s));
+  await b.click(play(RUN)); await wait(200);
+  s = await look(RUN);
+  row(s.playing === null && s.text === '▶ Play', 'and pressing it again stops it', JSON.stringify(s.playing));
+
+  console.log(`--- ${MELODIC}: each note on another string from the last ---`);
+  row(await open(BASE, MELODIC, 1280, 800), 'the page loaded and drew');
+  await b.E(PROBES);
+  const SCALE = 'mel-scale-g', scale = `BanjoSound.render(BanjoLicks.find(l => l.id === '${SCALE}'), 60)`;
+  const climb = await b.E(`${scale}.then(r => [0, 1, 2, 3, 4, 5, 6, 7].map(k => 1000 * __m.onset(r.data, r.rate, r.t0 + k * 0.25)))`);
+  row(onTime(climb), 'the eight notes up the scale start 0.25 s apart at 60 clicks a minute', `each ${climb.map(x => x.toFixed(1)).join(' ')} ms late`);
+  // How far a note has fallen 0.29 s after it began, by when the next note has been picked.
+  const fall = (sound, midi, began) => b.E(`${sound}.then(r => __m.tone(r.data, r.rate, ${P}.freq(${midi}), r.t0 + ${began} + 0.10, 0.10) - __m.tone(r.data, r.rate, ${P}.freq(${midi}), r.t0 + ${began} + 0.29, 0.10))`);
+  // The scale's sixth note is E4 on the 2nd string, 1.25 s in, and its seventh is on the 1st string.
+  const over = await fall(scale, 64, 1.25);
+  row(over < 25, 'in the scale, the E on the 2nd string is still ringing under the next note, which is on the 1st', `${over.toFixed(1)} dB down`);
+  // Bite: the same two notes with the second on the same string, the way single-string style would play them.
+  const under = await fall(`BanjoSound.render(__m.lick('i2.5 m2.7:14'), 60)`, 64, 0);
+  row(under > 40, 'bite: with the next note on the same string, the same measurement finds the E stopped', `${under.toFixed(1)} dB down`);
+  const sung = await b.E(`Promise.all(BanjoLicks.map(l => BanjoSound.render(l, 60).then(r => __m.level(r.data, 0, Math.floor((r.t0 + BanjoTab.read(l).measures * BanjoTab.read(l).measure * r.six) * r.rate)))))`);
+  row(sung.length >= 20 && sung.every(l => l.peak < 0.98 && l.db > -50), `all ${sung.length} licks are audible and nowhere near clipping`, `peak ${Math.min(...sung.map(l => l.peak)).toFixed(2)} to ${Math.max(...sung.map(l => l.peak)).toFixed(2)}, ${Math.min(...sung.map(l => l.db)).toFixed(1)} to ${Math.max(...sung.map(l => l.db)).toFixed(1)} dB`);
+  await b.click(play(SCALE)); await wait(400);
+  s = await look(SCALE);
+  row(s.playing === SCALE && s.text === '■ Stop' && s.clock.state === 'running', 'pressing Play starts the sound and the button reads Stop', JSON.stringify(s));
+  await b.click(play(SCALE)); await wait(200);
+  s = await look(SCALE);
+  row(s.playing === null && s.text === '▶ Play', 'and pressing it again stops it', JSON.stringify(s.playing));
+
+  console.log(`--- ${PENT}: three tables, and the minor five beside the major five ---`);
+  row(await open(BASE, PENT, 320, 700), 'the page loaded and drew at 320 wide');
+  let tables = await facts();
+  const fit = t => `${t.id} ${t.rows} rows, ends at ${t.right} of ${t.room}`;
+  row(tables.map(t => t.rows).join() === '5,3,4' && tables.every(t => t.right <= t.room), 'all three tables are whole and end inside their cards at 320 wide', tables.map(fit).join(', '));
+  await inked('light', 3);
+  // Bite: a table too wide for a phone must be caught by the same measurement.
+  await b.E(`document.getElementById('box-table').style.minWidth = '420px'; true`);
+  tables = await facts();
+  row(tables[0].right > tables[0].room, 'bite: a table 420 px wide is caught as wider than its card', fit(tables[0]));
+  // A font wider than this machine's could do the same on a real phone. The table then scrolls in its own box, not the page.
+  // Measured against the 320 asked for: a phone's own innerWidth grows with a page that is too wide, so it cannot be the yardstick here.
+  const pageWidth = () => b.E('document.documentElement.scrollWidth');
+  let wide = await pageWidth();
+  row(wide <= 320, 'and with a table that wide the page still does not scroll sideways', `${wide} of 320`);
+  // Bite: without that box's own scrolling, the same wide table pushes the page sideways.
+  await b.E(`document.getElementById('box-table').parentElement.style.overflow = 'visible'; true`);
+  wide = await pageWidth();
+  row(wide > 320, 'bite: without the box that scrolls, the same table pushes the page sideways', `${wide} of 320`);
+  // Bite: a tab labelled with another style must be caught by the same count.
+  await b.E(`document.querySelector('.pill.style').textContent = 'Melodic'; true`);
+  const mislabelled = (await measure()).style;
+  row(mislabelled.wrong === 1, 'bite: a single-string tab labelled Melodic is caught', `${mislabelled.labels} labels, ${mislabelled.wrong} wrong`);
+  row(await open(BASE, PENT, 1280, 800), 'the page loaded and drew at 1280 wide');
+  // Bite: one tab set in another face must be caught by the same read of the fonts. Its chord names, Em and Am, are letters no other page's tab has.
+  await b.E(`document.getElementById('lick-pent-em-roll').querySelector('pre.tab').style.fontFamily = 'serif'; true`);
+  const swapped = await tabFonts();
+  row(swapped.filter(oneFace).length === swapped.length - 1, 'bite: one tab set in a serif face is caught by the same read of the fonts', faces(swapped));
+  row(await open(BASE, PENT, 1280, 800), 'and loaded again as it was');
+  await b.E(PROBES);
+  // The second note of each scale, 0.25 s in at 60 clicks a minute: A in the major five, B flat in the minor five.
+  const second = (id, midi) => b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${id}'), 60).then(r => { const p = ${P}.pitchOf(r.data, r.rate, ${P}.freq(${midi}), r.t0 + 0.31, 0.08); return { off: ${P}.cents(p.hz, ${P}.freq(${midi})), match: p.match }; })`);
+  r = await second('pent-five', 57);
+  row(good(r), 'the second of the five notes sounds A', show(r));
+  r = await second('pent-minor-five', 58);
+  row(good(r), 'and the second of the minor five sounds B flat, a fret higher', show(r));
+  r = await second('pent-minor-five', 57);
+  row(!good(r), 'bite: measured against A, the minor five\'s second note is out', show(r));
+  const five = await b.E(`Promise.all(BanjoLicks.map(l => BanjoSound.render(l, 60).then(r => __m.level(r.data, 0, Math.floor((r.t0 + BanjoTab.read(l).measures * BanjoTab.read(l).measure * r.six) * r.rate)))))`);
+  row(five.length >= 20 && five.every(l => l.peak < 0.98 && l.db > -50), `all ${five.length} licks are audible and nowhere near clipping`, `peak ${Math.min(...five.map(l => l.peak)).toFixed(2)} to ${Math.max(...five.map(l => l.peak)).toFixed(2)}, ${Math.min(...five.map(l => l.db)).toFixed(1)} to ${Math.max(...five.map(l => l.db)).toFixed(1)} dB`);
+  const FIVE = 'pent-five';
+  await b.click(play(FIVE)); await wait(400);
+  s = await look(FIVE);
+  row(s.playing === FIVE && s.text === '■ Stop' && s.clock.state === 'running', 'pressing Play starts the sound and the button reads Stop', JSON.stringify(s));
+  await b.click(play(FIVE)); await wait(200);
+  s = await look(FIVE);
+  row(s.playing === null && s.text === '▶ Play', 'and pressing it again stops it', JSON.stringify(s.playing));
+
+  console.log(`--- ${BRK}: a tab that changes style, two tables, and the 5th string hooked at fret 7 ---`);
+  row(await open(BASE, BRK, 320, 700), 'the page loaded and drew at 320 wide');
+  tables = await facts();
+  row(tables.length === 2 && tables[0].rows === 5 && tables[1].rows === 4 && tables.every(t => t.right <= t.room), 'both tables are whole and end inside their cards at 320 wide', tables.map(fit).join(', '));
+  await inked('light');
+  // The break in three styles carries a label for each stretch. They wrap, so on a phone they must still end inside the card.
+  const labels = () => b.E(`(() => { const s = document.getElementById('lick-brk-whole'), card = s.closest('.card').getBoundingClientRect(); return [...s.querySelectorAll('.pill')].map(p => ({ text: p.textContent, left: Math.round(p.getBoundingClientRect().left - card.left), right: Math.round(card.right - p.getBoundingClientRect().right) })); })()`);
+  const inCard = list => list.every(p => p.left >= 0 && p.right >= 0), where = list => list.map(p => `${p.text} ${p.left}/${p.right}`).join(', ');
+  let pills = await labels();
+  row(pills.map(p => p.text).join(' ') === 'Scruggs → Melodic → Single-string → Scruggs' && inCard(pills), 'the break in three styles names its four stretches in order, and the labels end inside the card at 320 wide', where(pills));
+  // Bite: held on one line, the same labels must be caught running out of the card.
+  await b.E(`(() => { const s = document.getElementById('lick-brk-whole'); s.querySelector('.marks').style.flexWrap = 'nowrap'; s.querySelectorAll('.pill').forEach(p => { p.style.flex = 'none'; p.style.whiteSpace = 'nowrap'; }); return true; })()`);
+  pills = await labels();
+  row(!inCard(pills), 'bite: kept on one line, the same labels are caught outside the card', where(pills));
+  row(await open(BASE, BRK, 320, 700), 'and loaded again as it was');
+  // Bite: a stretch named out of order must be caught by the same count of the labels.
+  await b.E(`document.querySelectorAll('#lick-brk-whole .pill.style')[1].textContent = '→ Single-string'; true`);
+  const reordered = (await measure()).style;
+  row(reordered.wrong === 1, 'bite: the break with its second stretch named Single-string is caught', `${reordered.labels} labels, ${reordered.wrong} wrong`);
+  // Bite: a measure name taken out must be caught by the same count of the names.
+  await b.E(`(() => { const p = document.querySelector('#lick-brk-whole pre.tab'); p.textContent = p.textContent.replace('measure 9', '         '); return true; })()`);
+  const unnamed = (await measure()).tabs.find(t => t.id === 'brk-whole');
+  row(unnamed.named === unnamed.measures - 1, 'bite: the break with one measure left unnamed is caught', `${unnamed.named} of ${unnamed.measures}`);
+  row(await open(BASE, BRK, 1280, 800), 'the page loaded and drew at 1280 wide');
+  await b.E(PROBES);
+  // One note of one of the page's own tabs, `from` seconds after the tab's first count, at 60 clicks a minute.
+  const noteOf = (id, midi, from) => b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${id}'), 60).then(r => { const p = ${P}.pitchOf(r.data, r.rate, ${P}.freq(${midi}), r.t0 + ${from}, 0.08); return { off: ${P}.cents(p.hz, ${P}.freq(${midi})), match: p.match }; })`);
+  r = await noteOf('brk-d-chords', 69, 0.56);
+  row(good(r), 'in the chords of D the 5th string, written 7, sounds A', show(r));
+  r = await noteOf('brk-d-chords', 67, 0.56);
+  row(!good(r), 'bite: measured against G, the open 5th string, the same note is out', show(r));
+  r = await noteOf('brk-c-chords', 67, 0.56);
+  row(good(r), 'and in the chords of C it is left open and sounds G', show(r));
+  const audible = async least => {
+    const all = await b.E(`Promise.all(BanjoLicks.map(l => BanjoSound.render(l, 60).then(r => __m.level(r.data, 0, Math.floor((r.t0 + BanjoTab.read(l).measures * BanjoTab.read(l).measure * r.six) * r.rate)))))`);
+    row(all.length >= least && all.every(l => l.peak < 0.98 && l.db > -50), `all ${all.length} tabs are audible and nowhere near clipping`, `peak ${Math.min(...all.map(l => l.peak)).toFixed(2)} to ${Math.max(...all.map(l => l.peak)).toFixed(2)}, ${Math.min(...all.map(l => l.db)).toFixed(1)} to ${Math.max(...all.map(l => l.db)).toFixed(1)} dB`);
+  };
+  await audible(FEWEST[BRK]);
+  const WHOLE = 'brk-whole';
+  await b.click(play(WHOLE)); await wait(400);
+  s = await look(WHOLE);
+  row(s.playing === WHOLE && s.text === '■ Stop' && s.clock.state === 'running', 'pressing Play on the break in three styles starts the sound and the button reads Stop', JSON.stringify(s));
+  await b.click(play(WHOLE)); await wait(200);
+  s = await look(WHOLE);
+  row(s.playing === null && s.text === '▶ Play', 'and pressing it again stops it', JSON.stringify(s.playing));
+
+  console.log(`--- ${SONGS}: eight tables, and one song with three beats to a measure ---`);
+  row(await open(BASE, SONGS, 320, 700), 'the page loaded and drew at 320 wide');
+  tables = await facts();
+  // The first is the chords of the first song's break: a row for the pickup and one for each of the print's eight measures.
+  // The second is the chords of the second: a row for the pickup, sixteen for the verse and eight for the chorus.
+  // The third is the chords of the third: a row for the pickup, eight for the first eight measures and eight for the second eight.
+  // The fourth is the chords of the fourth: a row for each measure the two tabs share and for each other measure of the second, repeats sharing one.
+  // The fifth is the chords of the fifth: in each of its two tabs a row for the pickup and one for each of the hymn's eight measures.
+  // The sixth is the chords of the first fiddle tune: a row for the pickups and eight for each of its two parts.
+  // The seventh is the chords of the second, which has no pickup: eight rows for each of its two parts.
+  // The eighth is the chords of the third: a row for the pickups and eight for each of its two parts.
+  row(tables.map(t => t.rows).join() === '9,25,17,13,18,17,16,17' && tables.every(t => t.right <= t.room), 'all eight tables are whole and end inside their cards at 320 wide', tables.map(fit).join(', '));
+  await inked('light', 8);
+  row(await open(BASE, SONGS, 1280, 800), 'the page loaded and drew at 1280 wide');
+  await b.E(PROBES);
+  await audible(FEWEST[SONGS]);
+  // “Will the Circle Be Unbroken” holds notes over its barlines, and each measure still takes two seconds at 60 clicks a minute. The
+  // second high G of its chorus, the 1st string at fret 5, starts the thirteenth measure after the pickup: 26 seconds in.
+  r = await noteOf('brk-circle-chorus', 67, 26.06);
+  row(good(r), 'with notes held over the barlines, count 1 of the hymn’s thirteenth measure is 26 seconds in and sounds G', show(r));
+  r = await noteOf('brk-circle-chorus', 65, 26.06);
+  row(!good(r), 'bite: measured against F, the note before it, the same note is out', show(r));
+  // The break on that chorus gets there on a slide from the F, and the thumb picks the open 5th string as it lands: two strings on one G.
+  r = await noteOf('brk-circle-chorus-break', 67, 26.06);
+  row(good(r), 'in the break on it, a slide and the open 5th string land there together, and what sounds is G', show(r));
+  r = await noteOf('brk-circle-chorus-break', 65, 26.06);
+  row(!good(r), 'bite: measured against F, where the slide starts, the same moment is out', show(r));
+  // At 60 clicks a minute a count is a quarter of a second, so a measure of three beats is a second and a half. The first part of
+  // “Wayfaring Stranger” ends on E, the 4th string at fret 2, on count 1 of its fifth measure: six seconds in. In measures of
+  // four beats that note would come eight seconds in.
+  const WAY = 'brk-wayfaring-a', FOUR = 'brk-red-river';
+  r = await noteOf(WAY, 52, 6.06);
+  row(good(r), 'in the tab with three beats to a measure, count 1 of the fifth measure is six seconds in and sounds E', show(r));
+  r = await noteOf(WAY, 57, 6.06);
+  row(!good(r), 'bite: measured against A, the same note is out', show(r));
+  const lasts = await b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${WAY}'), 60).then(r => r.data.length / r.rate)`);
+  row(Math.abs(lasts - 9.05) < 0.01, 'and one pass of it is rendered as five measures of a second and a half, with the ring-out', `${lasts.toFixed(2)} s`);
+  // Every click is an oscillator, and nothing else in the sound is one. So a count-in can be counted: the time each click
+  // was set for, and how high it is.
+  await b.E(`(() => { window.__ticks = []; const start = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (at) { window.__ticks.push([at, this.frequency.value]); return start.call(this, at); }; return true; })()`);
+  const clicks = async id => { await b.E('window.__ticks.length = 0'); await b.click(play(id)); await wait(300); const t = await b.E('window.__ticks.slice()'); await b.click(play(id)); await wait(200); return t; };
+  const apart = (t, gap) => t.length > 1 && t.slice(1).every((x, i) => Math.abs(x[0] - t[i][0] - gap) < 0.001), high = t => t.map(x => (x[1] > 1500 ? 'high' : 'low')).join(' ');
+  const counted = t => `${t.length} clicks, ${[...new Set(t.slice(1).map((x, i) => (x[0] - t[i][0]).toFixed(3)))].join(' and ')} s apart: ${high(t)}`;
+  let ticks = await clicks(WAY);
+  row(ticks.length === 8 && apart(ticks, 0.5) && high(ticks) === 'high low low low low low high low', 'with three beats to a measure the count-in is six clicks, one on each beat, and two more lead to the pickup', counted(ticks));
+  ticks = await clicks(FOUR);
+  row(ticks.length === 6 && apart(ticks, 1) && high(ticks) === 'high low low low high low', 'and a tab with four still gets four clicks of two beats each, and two more to its pickup (the same count, so it can tell the two apart)', counted(ticks));
+  // The same notes with the three beats taken away: the count-in must then be the one a measure of four gets, which the row above would refuse.
+  await b.E('window.__ticks.length = 0');
+  await b.E(`BanjoSound.play(Object.assign({}, BanjoLicks.find(l => l.id === '${WAY}'), { beats: undefined }), () => ({ tempo: 60, loop: false, countIn: true }))`);
+  await wait(300); ticks = await b.E('window.__ticks.slice()'); await b.E('BanjoSound.stop()'); await wait(200);
+  row(ticks.length === 5 && apart(ticks, 1) && high(ticks) === 'high low low low high', 'bite: read as four beats to a measure, the same tab is counted in with four clicks a second apart', counted(ticks));
+  // At 160 a count is 0.094 s. Five measures of six counts are 2.8 s and the ring-out 1.5 s more: 4.4 s. Five measures of eight counts would make it 5.3 s.
+  await tempo(160); await b.click('#count-in');
+  await b.click(play(WAY)); const pressed = Date.now(); await wait(300);
+  while ((await look(WAY)).playing && Date.now() - pressed < 9000) await wait(60);
+  const took = (Date.now() - pressed) / 1000;
+  row(took > 3.9 && took < 4.9, 'played in real time with no count-in, one pass of it ends after five measures of three beats', `${took.toFixed(2)} s`);
+
+  console.log('--- dark scheme, 390 wide ---');
+  await b.S('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  for (const [path, name] of PAGES) {
+    row(await open(BASE, path, 390, 844) && await b.E(`matchMedia('(prefers-color-scheme: dark)').matches`), `${path} loaded in the dark scheme`);
+    await readable('dark');
+    if ([PENT, BRK, SONGS].includes(path)) await inked('dark', { [PENT]: 3, [BRK]: 2, [SONGS]: 8 }[path]);
+    await b.screenshot(`${OUT}/${name}-390-dark-first-screen.png`);
+    await shot(`${name}-390-dark`, 390, true);
+  }
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+
+  console.log(`--- ${HUB}: one phrase in three styles, and the links into the other pages ---`);
+  for (const [w, h] of [[320, 700], [1280, 800]]) {
+    row(await open(BASE, HUB, w, h), `the page loaded and drew at ${w} wide`);
+    const hub = await b.E(`Promise.all([...document.querySelectorAll('.hub a')].map(a => fetch(a.href).then(r => a.getAttribute('href') + ' ' + r.status))).then(links => ({ h1: document.querySelector('h1').textContent, inner: innerWidth, wide: document.documentElement.scrollWidth, links, small: [...document.querySelectorAll('.hub a, a.back-link')].filter(a => a.getBoundingClientRect().height < ${w < 600 ? 44 : 24}).map(a => a.textContent.trim().slice(0, 20) + ' ' + Math.round(a.getBoundingClientRect().height)), skip: Math.round(document.querySelector('.skip-link').getBoundingClientRect().height * 10) / 10 }))`);
+    row(hub.h1 === 'Bluegrass Banjo' && hub.links.length === PAGES.length - 1 && hub.links.every(l => l.endsWith(' 200')) && hub.small.length === 0, 'each of the other six pages is there behind its card, and every card is big enough to tap', hub.links.concat(hub.small).join(', ') + `, skip link ${hub.skip} px tall`);
+  }
+  // Every link into a section of another page: that page must answer, and hold something with that id.
+  const lands = () => b.E(`Promise.all([...document.querySelectorAll('main a[href*="/#"]')].map(a => fetch(a.href).then(r => r.text().then(t => ({ href: a.getAttribute('href'), ok: r.status === 200 && t.includes(' id="' + a.hash.slice(1) + '"') })))))`);
+  let landed = await lands();
+  row(landed.length >= 25 && landed.every(l => l.ok), `all ${landed.length} links into the other pages' sections land on a section that is there`, landed.filter(l => !l.ok).map(l => l.href).join(', ') || [...new Set(landed.map(l => l.href.split('/')[0]))].join(', '));
+  // Bite: one link sent to a section that is not there must be caught by the same look.
+  await b.E(`document.querySelector('main a[href="melodic/#scale"]').setAttribute('href', 'melodic/#scales'); true`);
+  landed = await lands();
+  row(landed.filter(l => !l.ok).map(l => l.href).join() === 'melodic/#scales', 'bite: a link to a section that is not there is caught', landed.filter(l => !l.ok).map(l => l.href).join(', '));
+  // Bite: with the phrase's four tabs set two to a row, none of them is on one row any more, and the same count must say so.
+  await b.E(`document.querySelector('.licks.stack').style.gridTemplateColumns = '1fr 1fr'; dispatchEvent(new Event('resize')); true`);
+  await wait(150);
+  const split = (await measure()).tabs.filter(t => t.id.startsWith('hub-phrase'));
+  row(split.length === 4 && split.every(t => t.systems > 1), 'bite: set two to a row, the four versions of the phrase are caught taking more than one row each', split.map(t => `${t.id}: ${t.systems} rows`).join(', '));
+  row(await open(BASE, HUB, 1280, 800), 'and loaded again as it was');
+  await b.E(PROBES);
+  // The phrase's fifth note, E, starts measure 2: two seconds in at 60 clicks a minute. Each version plays it on its own string or with its own finger.
+  const versions = ['hub-phrase', 'hub-phrase-scruggs', 'hub-phrase-single', 'hub-phrase-melodic'], heardE = [];
+  for (const id of versions) heardE.push(await noteOf(id, 64, 2.06));
+  row(heardE.every(good), 'all four versions of the phrase sound E on count 1 of measure 2', heardE.map(show).join(' · '));
+  r = await noteOf('hub-phrase-melodic', 65, 2.06);
+  row(!good(r), 'bite: measured against F, a fret higher, the same note is out', show(r));
+  const fronts = await b.E(`Promise.all(BanjoLicks.map(l => BanjoSound.render(l, 60).then(r => __m.level(r.data, 0, Math.floor((r.t0 + BanjoTab.read(l).measures * BanjoTab.read(l).measure * r.six) * r.rate)))))`);
+  row(fronts.length >= 11 && fronts.every(l => l.peak < 0.98 && l.db > -50), `all ${fronts.length} tabs are audible and nowhere near clipping`, `peak ${Math.min(...fronts.map(l => l.peak)).toFixed(2)} to ${Math.max(...fronts.map(l => l.peak)).toFixed(2)}, ${Math.min(...fronts.map(l => l.db)).toFixed(1)} to ${Math.max(...fronts.map(l => l.db)).toFixed(1)} dB`);
+  await b.click(play(versions[0])); await wait(400);
+  s = await look(versions[0]);
+  row(s.playing === versions[0] && s.text === '■ Stop' && s.clock.state === 'running', 'pressing Play on the phrase starts the sound and the button reads Stop', JSON.stringify(s));
+  await b.click(play(versions[0])); await wait(200);
+  s = await look(versions[0]);
+  row(s.playing === null && s.text === '▶ Play', 'and pressing it again stops it', JSON.stringify(s.playing));
+
+  console.log('--- a turned phone ---');
+  // Every tab is redrawn for a new width, so all that stands above the reader changes height. A reader has something near the top of the screen,
+  // turns the phone, and looks for it again. A row of tab is known by the name of a measure in it, because a turn changes the rows.
+  const LONG = ['lick-brk-red-river-break', 'measure 9'], LAST = 'lick-brk-hornpipe-b-melodic';
+  const TURNED = [
+    [SONGS, [LONG, [LAST, 'h3'], ['sources', 'li:nth-child(8)']]],
+    [PAGE, [['lick-kick-to-g', 'pre'], ['d-to-g', 'h2'], ['sources', 'li:nth-child(5)']]],
+    [HUB, [['practice', 'ol > li:nth-child(6)'], ['pages', 'a:nth-child(5) h2'], ['lick-hub-hand-melodic', 'h3']]],
+  ];
+  const spot = ([id, what]) => b.E(`(() => {
+    const named = /^measure/.test('${what}'), e = document.getElementById('${id}').querySelector(named ? 'pre' : '${what}'), r = e.getBoundingClientRect(), lines = e.textContent.split('\\n');
+    const line = named ? lines.findIndex(l => l.includes('${what}')) : 0, top = Math.round(r.top + line * r.height / lines.length) + 0;
+    return { top, seen: line >= 0 && top > -5 && top < document.querySelector('.transport').getBoundingClientRect().top, y: Math.round(scrollY) + 0, wide: innerWidth, high: innerHeight };
+  })()`);
+  // A scroll and a change of size are each told to the page with the next frame it draws.
+  const drawn = () => b.E('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+  const turn = async (w, h) => { await b.size(w, h, true); await drawn(); };
+  // Near the top is a twenty-fifth of the way down, if the place does not say how far.
+  const put = async place => { const s = await spot(place); await b.E(`scrollTo(0, ${s.y + s.top - Math.round((place[2] || 0.04) * s.high)})`); await drawn(); return spot(place); };
+  const turned = async (w, h, places) => {
+    const out = [];
+    for (const place of places) {
+      const was = await put(place); await turn(h, w); const now = await spot(place); await turn(w, h); const back = await spot(place);
+      out.push({ ok: was.seen && now.wide === h && now.seen && Math.abs(back.top - was.top) <= 2, say: `${place[0]} ${place[1]}: ${was.top}, turned ${now.top}, back ${back.top}` });
+    }
+    return out;
+  };
+  for (const [path, places] of TURNED) for (const [w, h] of [[390, 844], [844, 390]]) {
+    await open(BASE, path, 390, 844);
+    await turn(w, h);
+    // WebKit, which Safari runs on, has no scroll anchoring (seen in WebKitGTK 2.52), so every turn is made with this browser's and again without it.
+    for (const own of ['auto', 'none']) {
+      await b.E(`document.documentElement.style.overflowAnchor = '${own}'; true`);
+      const all = await turned(w, h, places);
+      row(all.every(p => p.ok), `${path} turned from ${w}x${h}, ${own === 'auto' ? 'with' : 'without'} the browser's own anchoring: each thing looked for is still on the screen, and back in place when turned back`, all.map(p => p.say).join(' · '));
+    }
+  }
+  // A title half-way down an upright screen, under plain text put there for this row, which keeps its height when the phone is turned.
+  // Keeping that text in the title's stead would lose the title.
+  await open(BASE, PAGE, 390, 844);
+  await b.E(`(() => { const p = document.createElement('p'); p.style.height = '340px'; document.querySelector('#d-to-g h2').before(p); return true; })()`);
+  const [title] = await turned(390, 844, [['d-to-g', 'h2', 0.47]]);
+  row(title.ok, 'the first title in the upper half of the screen is kept, not the plain text above it', title.say);
+  // The browser jumps to a link's target before the tab font is in, and the tabs are drawn again after that.
+  await open(BASE, SONGS + '#' + LAST, 390, 844);
+  await drawn();
+  const jumped = await spot([LAST, 'h3']);
+  await turn(844, 390);
+  const after = await spot([LAST, 'h3']);
+  row(jumped.seen && jumped.top < 60 && after.seen, 'a link to the last tab on the longest page lands on it, and a turn keeps it on the screen', `${jumped.top}, turned ${after.top}`);
+  // Bite: with nothing to put the page back, the same turns must lose all three places.
+  await open(BASE, SONGS, 390, 844);
+  await b.E(`document.documentElement.style.overflowAnchor = 'none'; window.scrollBy = () => {}; true`);
+  const lost = await turned(390, 844, TURNED[0][1]);
+  row(lost.every(p => !p.ok), 'bite: with nothing to put the page back, the same turns lose every place', lost.map(p => p.say).join(' · '));
+  await open(BASE, SONGS, 390, 844);
+  await put(LONG);
+  await b.E('scrollTo(0, 0)'); await drawn();
+  const tops = [];
+  for (const [w, h] of [[844, 390], [390, 844]]) { await turn(w, h); tops.push(await b.E('Math.round(scrollY) + 0')); }
+  row(tops.every(y => y === 0), 'back at the top of the page, a turn stays at the top', tops.join(', '));
+  // An address bar that slides away while the reader scrolls changes only the height.
+  const was = await put(LONG);
+  await b.E(`document.querySelector('#${LONG[0]} pre').firstChild.same = true`);
+  await turn(390, 760);
+  const slid = await spot(LONG), same = await b.E(`document.querySelector('#${LONG[0]} pre').firstChild.same === true`);
+  row(same && slid.y === was.y && slid.top === was.top, 'a change of height alone redraws no tab and moves nothing', `redrawn: ${!same}, ${was.top} then ${slid.top}`);
+
+  console.log('--- the light that goes with the music ---');
+  const RIVER = 'brk-red-river-break', EIGHT = 'brk-susanna-chorus-break', TWO_DIGIT = 'brk-arkansas-b-break', PICKUP = 'brk-hornpipe-a-break';
+  // After a click sent by a script this browser sometimes draws one frame a second, until the mouse next moves.
+  const lively = async () => {
+    for (let i = 0; i < 20; i++) {
+      if (await b.E(`new Promise(r => { let n = 0, on = true; const f = () => { n++; if (on) requestAnimationFrame(f); }; f(); setTimeout(() => { on = false; r(n > 5); }, 120); })`)) return;
+      await b.S('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4 + i, y: 4 });
+    }
+  };
+  const press = async id => { await b.E('__lit.starts.length = 0'); await b.click(play(id)); await lively(); };
+  const tick = (id, on) => b.E(`(() => { const e = document.getElementById('${id}'); if (e.checked !== ${on}) e.click(); return e.checked; })()`);
+  // The songs page, ready to play a tab over and over.
+  const songs = async (w, h, at = 180) => { const ok = await open(BASE, SONGS, w, h); await b.E(LIGHT); await tempo(at); await tick('loop', true); return ok; };
+  const record = (id, ms) => b.E(`__lit.record('${id}', ${ms})`);
+  const span = f => (f[f.length - 1].ms - f[0].ms) / 1000, paced = f => f.length / span(f) > 45, rate = f => `${f.length} frames in ${span(f).toFixed(1)} s`;
+  // How late each note found the light on its count, in thousandths of a second, and whether the light took the counts in turn.
+  const kept = ({ frames, starts, counts, total }) => {
+    const lit = frames.filter(f => f.count.length === 1 && !f.wait), turn = lit.map(f => f.count[0]).filter((n, i, all) => n !== all[i - 1]), late = [];
+    let from = 0;
+    starts.forEach((due, k) => {
+      if (due < frames[0].x || due > frames[frames.length - 1].x - 0.1) return;
+      const i = lit.findIndex((f, j) => j >= from && f.x > due - 0.2 && f.count[0] === counts[k % counts.length]);
+      if (i >= 0) from = i;
+      late.push(i < 0 ? 9999 : Math.round(1000 * (lit[i].x - due)));
+    });
+    return { late, turn, inTurn: turn.every((n, i) => !i || n === (turn[i - 1] + 1) % total) };
+  };
+  let run, time;
+  const inTime = late => late.length > 5 && Math.min(...late) >= -5 && Math.max(...late) <= 45, ms = late => `${Math.min(...late)} to ${Math.max(...late)} ms`;
+
+  for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    row(await songs(w, h), `the songs page loaded and drew at ${w} wide`);
+    const walked = [];
+    for (const id of [RIVER, TWO_DIGIT, PICKUP, WAY]) { await press(id); walked.push(await b.E(`__lit.walk('${id}')`)); await b.E('BanjoSound.stop()'); }
+    row(walked.every(x => x.counts >= 30 && !x.wrong), `at ${w} wide the light is on every count in turn, from its number down to the letters, with its measure tinted, and the tab gets no scroll bar`, walked.map(x => `${x.id}: ${x.counts} counts in ${x.rows} rows` + x.bad.map(y => ', ' + y).join('')).join(' · '));
+  }
+  // Bite: a light moved over by one character must be caught by the same look.
+  await b.E(`(() => { const s = document.createElement('style'); s.id = 'askew'; s.textContent = '.lit { margin-left: 9px; }'; document.head.append(s); return true; })()`);
+  await press(WAY);
+  const askew = await b.E(`__lit.walk('${WAY}')`);
+  await b.E(`document.getElementById('askew').remove(); BanjoSound.stop(); true`);
+  row(askew.wrong === askew.counts, 'bite: moved over by one character, it is caught on every count', `${askew.wrong} of ${askew.counts}: ${askew.bad[0]}`);
+
+  // The count-in and one time round at 180 clicks a minute, and the start of the next at 120.
+  await press(TWO_DIGIT);
+  const slower = wait(3000).then(() => tempo(120));
+  run = await record(TWO_DIGIT, 9500); time = kept(run);
+  await slower;
+  row(paced(run.frames) && time.turn.length > 70 && time.inTurn, 'in real time the light takes every count in turn, and starts again when the tab does', `${time.turn.length} counts, ${rate(run.frames)}`);
+  row(inTime(time.late) && time.late.length > 50, 'and it is on each note’s count as the note sounds, also when the tab comes round at another tempo', `${time.late.length} notes, the light ${ms(time.late)} after them`);
+  const early = run.frames.filter(f => f.x < run.starts[0]), sounding = run.frames.filter(f => f.x > run.starts[0] + 0.05);
+  row(early.length > 30 && early.every(f => f.wait && f.count.join() === '0' && !f.measure.length) && sounding.length > 400 && sounding.every(f => !f.wait && f.measure.length === 8), 'through the count-in there is only an outline, on the first count, and with the first note the light comes on', `${early.length} frames before it, ${sounding.length} after`);
+  // Bite: a light held back by 60 ms must be caught by the same clock.
+  await b.E(`(() => { const heard = BanjoSound.at; BanjoSound.at = () => { const at = heard(); return at === null ? at : at - 0.06 / BanjoTab.sixteenth(120); }; return true; })()`);
+  run = await record(TWO_DIGIT, 3000); time = kept(run);
+  row(paced(run.frames) && Math.min(...time.late) > 45 && Math.max(...time.late) < 200, 'bite: held back by 60 ms, it is caught coming late', ms(time.late));
+
+  // A tab played once: the light goes out with the last count, while the last note still rings, and leaves nothing behind.
+  await songs(1280, 800); await tick('loop', false); await tick('count-in', false);
+  await press(WAY);
+  run = await record(WAY, 4200);
+  const ringing = run.frames.filter(f => f.x > run.starts[0] + 30 * 2 * 60 / 180 / 8 + 0.05);
+  const gone = await b.E(`({ playing: BanjoSound.playing(), left: document.querySelectorAll('.lit').length })`);
+  row(kept(run).turn.pop() === 29 && ringing.length > 20 && ringing.every(f => !f.count.length && !f.measure.length) && gone.playing === null && gone.left === 0, 'played once, the light goes out after the last count, while the last note rings, and nothing of it is left when the sound stops', `${ringing.length} frames of ringing, ${gone.left} left`);
+  await b.E(`window.__asked = 0; (() => { const heard = BanjoSound.at; BanjoSound.at = () => { window.__asked++; return heard(); }; return true; })()`);
+  await tick('loop', true);
+  for (const id of [WAY, EIGHT, TWO_DIGIT, PICKUP, RIVER]) await press(id);
+  await b.E('window.__asked = 0');
+  run = await record(RIVER, 600);
+  const asked = await b.E('window.__asked');
+  row(run.frames.every(f => f.count.length === 1) && asked <= run.frames.length + 2, 'after five tabs in a row there is one light, in the last of them, and the page looks once a frame', `asked ${asked} times in ${run.frames.length} frames`);
+
+  // Following. A row is read to its end before the page moves, so the light never leaves the screen: not even as the loop goes back to the top.
+  const follows = async (id, w, h, length, features) => {
+    await b.S('Emulation.setEmulatedMedia', { features: features || [] });
+    await songs(w, h); await press(id);
+    const r = await record(id, length), on = r.frames.filter(f => !f.wait), ys = on.map(f => f.y);
+    const [room, tall] = await b.E(`[document.querySelector('.transport').getBoundingClientRect().top, document.querySelector('#lick-${id} pre span').getBoundingClientRect().height].map(Math.round)`);
+    return { room, tall, all: r.frames, on: on.length, seen: on.filter(f => f.seen).length, ahead: on.filter(f => f.ahead).length, round: on.some((f, i) => i && f.count[0] === 0 && on[i - 1].count[0] > 8), moved: Math.max(...ys) - Math.min(...ys), ys };
+  };
+  const say = f => `${f.seen} of ${f.on} frames with it in view, ${f.ahead} with the next row too, the page moved over ${f.moved} px, ${rate(f.all)}`;
+  for (const [id, w, h, length] of [[EIGHT, 390, 844, 8200], [TWO_DIGIT, 320, 700, 8200], [RIVER, 1280, 800, 14000]]) {
+    const f = await follows(id, w, h, length);
+    // The next row is there to read ahead in, once the page has glided to it.
+    row(paced(f.all) && f.on > 200 && f.seen === f.on && f.ahead > 0.85 * f.on && f.moved > 100 && f.round, `at ${w} x ${h} and 180 clicks a minute the page keeps the light in view, with the row after it, down the tab and back to its start`, say(f));
+  }
+  // The room above the bar is less than a row here. The strings and the letters are what must be seen, so the row's name goes off the top.
+  let f = await follows(EIGHT, 568, 270, 3500);
+  row(paced(f.all) && f.room < f.tall && f.on > 60 && f.seen > 0.85 * f.on && f.moved > 100, 'on a screen too low for a whole row the light still stands clear of the bar', `a row of ${f.tall} px in ${f.room}: ${say(f)}`);
+  f = await follows(EIGHT, 390, 844, 4000);
+  const steps = ys => { const d = ys.map((y, i) => (i ? Math.abs(y - ys[i - 1]) : 0)).filter(Boolean); return { times: d.length, most: Math.max(0, ...d) }; };
+  const glide = steps(f.ys);
+  f = await follows(EIGHT, 390, 844, 4000, [{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  const jump = steps(f.ys);
+  row(f.seen === f.on && jump.times > 0 && jump.times < 5 && jump.most > 100 && glide.times > 4 * jump.times, 'for a reader who asked for less motion the page moves in single steps, where otherwise it glides', `${jump.times} steps of at most ${jump.most} px, against ${glide.times}`);
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+  // Bite: a page that cannot be moved loses the light.
+  await songs(390, 844); await b.E('window.scrollBy = () => {}; true'); await press(EIGHT);
+  f = (await record(EIGHT, 5000)).frames.filter(x => !x.wait);
+  row(f.length > 100 && f.filter(x => x.seen).length < f.length * 0.7, 'bite: on a page that cannot be moved, the light is caught leaving the screen', `${f.filter(x => x.seen).length} of ${f.length} frames with it in view`);
+
+  // A reader who has gone to look at another place is left there, even when the light comes through it, until they go back to the light.
+  await songs(390, 844); await press(EIGHT);
+  const eight = `__lit.labels('${EIGHT}')`, rowTop = r => b.E(`(() => { const z = document.querySelector('#lick-${EIGHT} pre').getBoundingClientRect().top; return Math.round(scrollY + z + ${eight}.find(l => l.r === ${r}).top); })()`);
+  const until = async r => { for (let i = 0; i < 200; i++) { const now = await b.E(`(() => { const L = ${eight}, l = __lit.look('${EIGHT}', L); return l.count.length && !l.wait ? L[l.count[0]].r : -1; })()`); if (now === r) return true; await wait(30); } return false; };
+  await until(6);
+  await b.E(`scrollTo(0, ${await rowTop(0)} - 60)`);
+  run = await record(EIGHT, 6500);
+  const came = run.frames.filter(x => x.seen).length, still = new Set(run.frames.slice(5).map(x => x.y)).size;
+  row(paced(run.frames) && came > 60 && came < run.frames.length - 60 && still === 1, 'a reader who goes back to the first rows while the light is further down is left there, as it comes through and goes on', `the light in view in ${came} of ${run.frames.length} frames, the page at ${still} place`);
+  await until(3); await b.E(`scrollTo(0, ${await rowTop(3)} - 60)`);
+  run = await record(EIGHT, 2500);
+  row(run.frames.slice(3).every(x => x.seen) && new Set(run.frames.map(x => x.y)).size > 1, 'and once they scroll to the light, the page goes with it again', `${run.frames.filter(x => x.seen).length} of ${run.frames.length} frames with it in view`);
+
+  // Stop, in the tempo bar: Play is under its tab, and scrolls away with it. The slider must not change under a finger as Stop comes and goes.
+  const bars = () => b.E(`(() => {
+    const t = document.querySelector('.transport'), z = t.getBoundingClientRect(), r = e => { const x = e.getBoundingClientRect(); return { left: x.left, right: x.right, top: x.top, bottom: x.bottom, w: Math.round(x.width), h: Math.round(x.height), shown: e.checkVisibility({ visibilityProperty: true }) }; };
+    const halt = { ...r(t.querySelector('button')), name: t.querySelector('button').getAttribute('aria-label') }, range = r(document.getElementById('tempo')), follow = r(document.getElementById('follow').closest('label'));
+    const parts = [...t.querySelectorAll('p, button, label, input[type=range]')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(r), apart = parts.every((a, i) => parts.every((c, j) => j <= i || a.right <= c.left + 1 || c.right <= a.left + 1 || a.bottom <= c.top + 1 || c.bottom <= a.top + 1));
+    return { h: Math.round(z.height), tall: innerHeight, halt, range, follow, apart, inside: parts.every(p => p.left >= 0 && p.right <= innerWidth && p.top >= z.top && p.bottom <= z.bottom + 1), wide: document.documentElement.scrollWidth <= innerWidth };
+  })()`);
+  for (const [w, h] of [[320, 700], [390, 844], [844, 390], [1280, 800]]) {
+    await songs(w, h); await b.S('Emulation.setTouchEmulationEnabled', { enabled: w < 1000 });
+    const idle = await bars(); await press(RIVER); const on = await bars(), floor = w < 1000 ? 44 : 24;
+    row(!idle.halt.shown && on.halt.shown && on.halt.name === await b.E(`'Stop ' + BanjoLicks.find(l => l.id === '${RIVER}').title`) && on.halt.w >= floor && on.halt.h >= floor && on.apart && on.inside && idle.apart && idle.inside && on.wide && on.h <= idle.h, `at ${w} x ${h} Stop is in the tempo bar while a tab plays, and only then, big enough to tap, over nothing else and with no more of the page covered`, `${on.halt.w} x ${on.halt.h}, the bar ${idle.h} px tall and then ${on.h}`);
+    row(Math.abs(idle.range.left - on.range.left) < 0.5 && idle.range.w === on.range.w && on.range.w >= 100, 'and the slider keeps its place and its length', `${idle.range.w} px, then ${on.range.w}`);
+    row(on.follow.shown === (w >= 1000), w >= 1000 ? 'and there is a box to switch the following off' : 'and the box for the following, which has no room here, is not shown', String(on.follow.shown));
+  }
+  const y = await b.E('Math.round(scrollY)');
+  await b.click('.transport button'); await wait(100);
+  let left = await b.E(`({ playing: BanjoSound.playing(), left: document.querySelectorAll('.lit').length, on: document.activeElement === document.querySelector('${play(RIVER)}'), y: Math.round(scrollY) })`);
+  row(left.playing === null && left.left === 0 && left.on && Math.abs(left.y - y) < 2, 'pressing it stops the sound and takes the light away, and the keyboard goes back to that tab’s Play button without moving the page', JSON.stringify(left));
+  await tick('follow', false); await press(RIVER); run = await record(RIVER, 800);
+  const held = await b.E(`(async () => { const L = __lit.labels('${RIVER}'), ys = []; for (const n of [0, 40, 80, 120]) { await __lit.at('${RIVER}', n, L); ys.push(Math.round(scrollY)); } __lit.live(); return ys; })()`);
+  await tick('follow', true);
+  const freed = await b.E(`(async () => { const L = __lit.labels('${RIVER}'), ys = []; for (const n of [0, 40, 80, 120]) { await __lit.at('${RIVER}', n, L); await new Promise(r => setTimeout(r, 700)); ys.push(Math.round(scrollY)); } __lit.live(); BanjoSound.stop(); return ys; })()`);
+  row(new Set(held).size === 1 && new Set(freed).size > 1, 'with Follow off the page stays where it is, and with it on the same counts move it', `${held.join(', ')} against ${freed.join(', ')}`);
+
+  // A phone turned while a tab plays: the tab is drawn again in other rows, and the light is in it, on the count that is heard.
+  await songs(390, 844); await press(RIVER);
+  // The clock is held here, so that only the drawing can bring the light back.
+  await b.E(`__lit.at('${RIVER}', 20, __lit.labels('${RIVER}')).then(() => true)`);
+  await turn(844, 390); await lively();
+  const redrawn = await b.E(`__lit.look('${RIVER}', __lit.labels('${RIVER}')).count.join()`);
+  row(redrawn === '20', 'a tab drawn again in the middle of a count has the light on that count at once', redrawn ? `count ${+redrawn + 1}` : 'no light');
+  await turn(390, 844);
+  // A reader in the tab that plays, some rows above the light: their row is found by its place among the tab's rows, and the light must not be counted.
+  await b.E(`__lit.at('${RIVER}', 130, __lit.labels('${RIVER}')).then(() => true)`);
+  const [above] = await turned(390, 844, [LONG]);
+  row(above.ok, 'someone who reads another row of the tab that plays keeps their place through a turn', above.say);
+  await b.E('__lit.live(); BanjoSound.stop(); true'); await press(RIVER);
+  await wait(3000);
+  // The light is between the note that sounds and the next one. It is a frame behind the clock when a note has only just begun. The clock can
+  // read the very time a note begins, so a millionth of a second is left for rounding.
+  const isHeard = ({ starts, counts, total }, f) => [f.x, f.x - 0.02].some(x => { const k = starts.filter(s => s <= x + 1e-6).length - 1, on = n => (n - counts[k % counts.length] + total) % total; return on(f.count[0]) < on(counts[(k + 1) % counts.length]); });
+  const turns = [];
+  for (const [w, h] of [[844, 390], [390, 844]]) {
+    await turn(w, h); await lively();
+    const r = await record(RIVER, 2600), off = r.frames.filter(x => x.count.length !== 1 || !isHeard(r, x));
+    const near = off.length && r.starts.reduce((a, s) => (Math.abs(s - off[0].x) < Math.abs(a - off[0].x) ? s : a));
+    // A phone held sideways has room for a row and a half, so a new row comes up from under the bar: for a few frames its foot is not in view.
+    turns.push({ ok: paced(r.frames) && new Set(r.frames.map(x => x.y)).size > 1 && !off.length && r.frames.filter(x => x.seen).length >= 0.85 * r.frames.length, say: `${w} x ${h}: ${r.frames.filter(x => x.seen).length} of ${r.frames.length} frames with it in view, ${r.frames.length - off.length} on the count heard, from count ${r.frames[0].count[0] + 1} to ${r.frames[r.frames.length - 1].count[0] + 1}${off.length ? `, the first of the others with the light on ${off[0].count.map(n => n + 1).join(' and ') || 'nothing'}, ${(1000 * (off[0].x - near)).toFixed(3)} ms from the note on ${r.counts[r.starts.indexOf(near) % r.counts.length] + 1}` : ''}` });
+  }
+  row(turns.every(t => t.ok), 'a phone turned while a tab plays has the light on the count that is heard, and the page goes on following it', turns.map(t => t.say).join(' · '));
+  // Someone reading something else as it plays keeps their place, as they do when nothing plays.
+  const elsewhere = await turned(390, 844, [['sources', 'li:nth-child(8)']]);
+  row(elsewhere.every(p => p.ok) && await b.E('BanjoSound.playing()') === RIVER, 'and someone who reads something else meanwhile keeps their place through a turn', elsewhere.map(p => p.say).join(' · '));
+
+  // The grounds, the edge and the outline are read off the screen: a light that slipped behind the card would have the right styles and not be seen.
+  const screen = async () => {
+    const { data } = await b.S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    return b.E(`(async () => {
+      const i = new Image(); i.src = 'data:image/png;base64,${data}'; await i.decode();
+      const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
+      const pre = document.querySelector('#lick-${EIGHT} pre'), light = document.querySelector('.lit.count').getBoundingClientRect(), tint = document.querySelector('.lit:not(.count)').getBoundingClientRect();
+      const at = (x, y) => 'rgb(' + [...g.getImageData(x, y, 1, 1).data].slice(0, 3).join(', ') + ')', middle = (light.left + light.right) / 2;
+      // The ground is the commonest colour between the letters.
+      const ground = r => { const n = {}; for (let x = r.left + 3; x < r.right - 3; x++) for (let y = r.top + 4; y < r.bottom - 6; y += 3) { const c = at(x, y); n[c] = (n[c] || 0) + 1; } return Object.keys(n).sort((a, z) => n[z] - n[a])[0]; };
+      // How much of the light's left side is drawn as an outline, from top to foot.
+      const rim = getComputedStyle(document.querySelector('.lit.count')).outlineColor, side = []; for (let y = light.top + 6; y < light.bottom - 6; y++) side.push(at(Math.round(light.left) + 1, y) === rim);
+      // A box is drawn on whole pixels, so its last row is the one above its rounded foot. Read from the foot itself, a two-pixel line is missed at some places on the page.
+      return { side: side.filter(Boolean).length / side.length, text: getComputedStyle(pre).color, card: at(pre.getBoundingClientRect().left + 2, light.top + 6), light: ground(light), tint: tint.width ? ground(tint) : '', head: at(middle, light.top + 1), foot: at(middle, Math.round(light.bottom) - 1) };
+    })()`);
+  };
+  for (const scheme of ['light', 'dark']) {
+    await b.S('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+    await songs(390, 844); await press(EIGHT);
+    const w = await screen();
+    await b.E(`__lit.at('${EIGHT}', 4, __lit.labels('${EIGHT}')).then(() => true)`);
+    const c = await screen(), by = (x, y) => contrast(x, y).toFixed(1);
+    row(contrast(c.text, c.light) >= 4.5 && contrast(c.text, c.tint) >= 4.5 && new Set([c.card, c.tint, c.light]).size === 3, `on the screen the light and the measure’s tint each have a ground of their own, and the text on them is at least 4.5:1 (${scheme})`, `${by(c.text, c.light)} in the light, ${by(c.text, c.tint)} on the tint; card ${c.card}, tint ${c.tint}, light ${c.light}`);
+    row(contrast(c.foot, c.card) >= 3 && contrast(w.head, w.card) >= 3 && contrast(w.foot, w.card) >= 3 && w.light === w.card && !w.tint, `and the light’s foot, and the outline that waits through the count-in, are at least 3:1 against the card (${scheme})`, `${by(c.foot, c.card)}, ${by(w.head, w.card)} and ${by(w.foot, w.card)}`);
+  }
+  // Colours a reader has forced on every page take away the light's ground, and an outline is what is left of it. That may lie over
+  // the text, as the text there has a plate of its own behind it, but only with no ground: any ground over the text would dim it.
+  const outlined = [], dimmed = [], drawnOn = [];
+  for (const [name, value] of [['forced-colors', 'active'], ['prefers-contrast', 'more'], ['prefers-contrast', 'no-preference']]) {
+    await b.S('Emulation.setEmulatedMedia', { features: [{ name, value }] });
+    await songs(1280, 800); await press(EIGHT);
+    outlined.push(await b.E(`(() => { const s = getComputedStyle(document.querySelector('.lit.count')); return s.outlineStyle === 'none' ? 'none' : s.outlineStyle + ' ' + s.outlineWidth; })()`));
+    dimmed.push(await b.E(`(async () => { const L = __lit.labels('${EIGHT}'), z = document.querySelector('#lick-${EIGHT} pre').getBoundingClientRect(); await __lit.at('${EIGHT}', 2, L); await new Promise(r => setTimeout(r, 600));
+      const on = document.elementFromPoint(z.left + L[2].x, document.querySelector('#lick-${EIGHT} pre').getBoundingClientRect().top + L[2].top + 8), ground = getComputedStyle(on).backgroundColor;
+      return on.matches('.lit') && !/[,/] 0\\)$/.test(ground) ? ground : 'clear'; })()`));
+    drawnOn.push((await screen()).side);
+  }
+  row(outlined.join() === 'solid 2px,solid 2px,none' && drawnOn[0] === 1 && drawnOn[1] === 1 && drawnOn[2] === 0, 'with forced colours, or more contrast asked for, the count in play has an outline, unbroken on the screen', outlined.map((o, i) => `${o} on ${Math.round(100 * drawnOn[i])}% of its side`).join(', '));
+  row(dimmed.join() === 'clear,clear,clear', 'and in none of them does the light lie over the text and dim it', dimmed.join(', '));
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+  row(b.errors.length === 0, 'no script error in the whole run', b.errors.map(e => e.exception?.description || e.text).join(' | ').slice(0, 400));
+
+  if (STRICT) {
+    console.log(`--- under the site's content policy, from ${STRICT} ---`);
+    // What the policy refused is listed inside each page, so it is read before the page is left.
+    const refused = [];
+    for (const [path] of PAGES) {
+      row(await open(STRICT, path, 390, 844), `${path} loaded and drew`);
+      const policy = await b.E(`fetch(location.href).then(r => r.headers.get('content-security-policy') || '')`);
+      row(/script-src 'self'/.test(policy) && /font-src 'self'/.test(policy) && /connect-src 'self'/.test(policy), 'the server sent the three limits', policy.slice(0, 120));
+      const m = await measure(), first = await b.E('BanjoLicks[0].id');
+      // The font is judged on the dev server above, not here: server.js serves no font files (its list of allowed types has none), so here the tab is in the fallback face.
+      row(m.tabs.length === m.licks && m.problems === 0, 'every tab is drawn', `${m.tabs.length} of ${m.licks}`);
+      await b.click(play(first)); await wait(500);
+      s = await look(first);
+      const lit = await b.E(`[...document.querySelectorAll('.lit')].map(e => e.getBoundingClientRect().width > 0).join()`);
+      row(s.playing === first && s.clock && s.clock.state === 'running' && lit === 'false,true', 'Play starts the sound, and the outline waits for the count-in to end', JSON.stringify(s.clock));
+      await b.click(play(first));
+      refused.push(...await b.E('window.__csp'));
+    }
+    row(refused.length === 0 && b.errors.length === 0, 'nothing on any page was refused by the policy', refused.join(', '));
+    // Bite: the policy is live, so an inline script is refused and reported.
+    await b.E(`(() => { const s = document.createElement('script'); s.textContent = 'window.__inline = 1'; document.head.appendChild(s); return true; })()`);
+    await wait(100);
+    const after = await b.E('({ ran: window.__inline === 1, csp: window.__csp })');
+    row(!after.ran && after.csp.length === 1, 'bite: an inline script is refused and reported', after.csp.join(', '));
+  } else {
+    console.log('--- content policy: SKIPPED, no third address given ---');
+  }
+} catch (e) {
+  row(false, 'the check ran to the end', e.message.slice(0, 600));
+} finally {
+  await b.close();
+}
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

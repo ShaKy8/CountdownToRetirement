@@ -1,0 +1,106 @@
+/* ==========================================================================
+   /banjo/ -- only what the guitar section's stylesheet does not already give.
+   Every banjo page loads /guitar/lib/guitar.css first and takes its colours,
+   type and cards as they are, so the two sections stay one family.
+   ========================================================================== */
+
+.tab {
+    margin: 0;
+    min-width: 0;
+    overflow-x: auto;
+    font: 15px/1.3 var(--mono);
+    white-space: pre;
+    color: var(--ink);
+    /* Each dash must stay its own glyph: a coding ligature would redraw "--" and "|-". */
+    font-variant-ligatures: none;
+    /* The ground the light lies on, under the text. */
+    position: relative; isolation: isolate;
+}
+/* One measure is 30 characters. Inside a card on a 320 px phone there are
+   250 px, which 13 px type fits and 15 px type does not. */
+@media (max-width: 359px) { .tab { font-size: 13px; } }
+
+/* The light: while a tab plays, the count in play is lit and its measure tinted, under the text. Neither may reach past
+   its row, or the tab would get a scroll bar: so the edge is a shadow inside the box. */
+.lit { position: absolute; z-index: -1; border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.lit.count { background: color-mix(in srgb, var(--accent) 34%, transparent); box-shadow: inset 0 -3px var(--accent-dark); }
+/* Through the count-in an outline waits on the tab's first count. */
+.lit.wait { background: none; box-shadow: inset 0 0 0 2px var(--accent-dark); }
+/* Forced colours take the shadow away, and put a plate behind the text that would hide a line under it. */
+@media (prefers-contrast: more), (forced-colors: active) { .lit.count { outline: 2px solid; outline-offset: -2px; } }
+@media (forced-colors: active) { .lit.count { z-index: 1; background: none; } }
+
+/* A lick: its title, when to use it, the tab, Play. */
+.lick { display: grid; gap: 8px; align-content: start; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.lick h3 { font: 650 1rem/1.3 var(--sans); }
+/* Side by side where there is room: one measure needs 270 px, two need 495. */
+.licks { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+.licks.pairs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); }
+/* One below the other at any width: for two measures that have to be read across their barline. */
+.licks.stack { grid-template-columns: minmax(0, 1fr); }
+.unplayed { --c: var(--accent-dark); font-size: 0.72rem; white-space: nowrap; }
+/* Which style a tab is in, on a page that holds more than one. It sits with "not yet played". */
+.style { --c: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.marks { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.problems { margin: 0; padding-left: 1.2em; color: var(--bad); display: grid; gap: 4px; }
+
+ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+/* A run of frets like "12 11 10 12" is one thing to read, so it never breaks across two lines. */
+.mark { font-family: var(--mono); white-space: nowrap; }
+.prose { max-width: 68ch; }
+.card a, .hub a { color: var(--accent-dark); }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump .btn { text-decoration: none; }
+
+/* The two small tables on the pentatonics page. Left-aligned and unruled but
+   for a line under each row, so they read as part of the prose around them. */
+.facts { border-collapse: collapse; width: 100%; max-width: 68ch; font-size: 0.95rem; }
+.facts caption { text-align: left; font-weight: 650; padding-bottom: 4px; }
+.facts th, .facts td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
+.facts th:last-child, .facts td:last-child { padding-right: 0; }
+.facts thead th { font-size: 0.85rem; color: var(--muted); }
+/* On a phone whose own font is wider than the one this was measured in, a table that no longer fits
+   scrolls inside this box, so the page itself never scrolls sideways. */
+.wide { overflow-x: auto; min-width: 0; }
+/* A row's name stays on one line, and so do a key's five notes: "E G A B" over "D" reads as two things. */
+.facts td:first-child, #minor-table td:nth-child(2) { white-space: nowrap; }
+/* The breaks page's list of tunes: a title may wrap on a phone, a key may not. */
+#minor-tunes td:first-child { white-space: normal; }
+#minor-tunes td:nth-child(2) { white-space: nowrap; }
+
+/* The tempo bar is fixed to the bottom, in reach from any lick on a long page.
+   Fixed, not sticky: .wrap and .stack are grids, and a sticky grid item is held
+   inside its own cell. page.js measures the bar into --bar, so the footer and
+   a control that takes the focus both stop above it. */
+.transport {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.transport-in { max-width: 1088px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: center; }
+.tempo-read b { font: 700 1.15rem var(--mono); }
+/* The tempo in words, and Stop while a tab plays, because Play is under its tab and scrolls away with it. The two have a width
+   of their own, so the slider beside them stays as it is when Stop comes and goes, also under a finger. */
+.tempo { flex: 0 1 30rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.halt { flex: none; }
+.transport:not(.playing) .halt { display: none; }
+/* Too narrow for all of it: Stop takes the place of the words after the number, and Follow is left out. Scrolling away from
+   the light does the same. */
+@media (max-width: 999px) {
+    .tempo { flex-basis: 25rem; }
+    .playing .tempo .small, .check.follow { display: none; }
+}
+.transport-row { flex: 1 1 280px; display: flex; gap: 6px 16px; align-items: center; min-width: 0; }
+.transport input[type="range"] { flex: 1 1 100px; min-width: 0; min-height: 36px; margin: 0; accent-color: var(--accent); }
+.check { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font: 600 0.92rem var(--sans); white-space: nowrap; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+@media (pointer: coarse) { .check, .transport input[type="range"], .jump .btn { min-height: 44px; } }
+body { padding-bottom: var(--bar, 0px); }
+html { scroll-padding-bottom: calc(var(--bar, 0px) + 8px); }
+
+/* The hub's page links, after the guitar hub's. */
+.hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 720px) { .hub { grid-template-columns: minmax(0, 1fr); } }
+.hub a { display: grid; gap: 6px; padding: 20px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; }
+.hub a:hover { border-color: var(--accent); }
+.hub h2 { font: 400 1.5rem var(--serif); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }

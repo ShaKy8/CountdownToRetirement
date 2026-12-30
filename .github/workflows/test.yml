@@ -51,3 +51,6 @@ jobs:
 
       - name: Run Ironwing flight and deployment checks
         run: node --test tests/ironwing.test.cjs
+
+      - name: Run banjo tab, played-tab and deployment checks
+        run: node --test banjo/tests/banjo.test.cjs banjo/tests/played.test.cjs

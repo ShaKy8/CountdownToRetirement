@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Building a bluegrass banjo break on any song: find the melody, play it in Scruggs, melodic and single-string style, fall back on licks by chord, and change style inside one break. Worked through on Soldier's Joy, in tab you can play back.">
+  <meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15142a" media="(prefers-color-scheme: dark)">
+  <title>Building a Break — BranyonTech</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/guitar/lib/guitar.css?v=6ca4f487de">
+  <link rel="stylesheet" href="../lib/banjo.css?v=3143b46269">
+  <script src="../lib/tab.js?v=b8287ddcb6" defer></script>
+  <script src="../lib/pluck.js?v=c99035c309" defer></script>
+  <script src="licks.js?v=96a897356e" defer></script>
+  <script src="../lib/sound.js?v=a46bcb8682" defer></script>
+  <script src="../lib/page.js?v=6b4d133aaf" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the tab</a>
+  <div class="wrap">
+    <nav class="topbar" aria-label="Breadcrumb">
+      <a class="back-link" href="/banjo/"><span aria-hidden="true">←</span> Bluegrass banjo</a>
+      <p class="section-mark">BranyonTech · Banjo</p>
+    </nav>
+
+    <header class="intro">
+      <p class="eyebrow">g D G B D · open G</p>
+      <h1>Building a Break</h1>
+      <p class="lede">A break is your turn to play the tune. This page takes one old fiddle tune from its bare melody to a break in each of the three styles, then to one break that uses all three, and shows what to do when you do not know the melody.</p>
+    </header>
+
+    <main id="main" class="stack">
+      <nav class="jump" aria-label="On this page">
+        <a class="btn" href="#find">Find the melody</a>
+        <a class="btn" href="#styles">Three ways</a>
+        <a class="btn" href="#second">Second part</a>
+        <a class="btn" href="#licks">From licks</a>
+        <a class="btn" href="#switch">Switching</a>
+        <a class="btn" href="#joins">The joins</a>
+        <a class="btn" href="#keys">Capo keys</a>
+        <a class="btn" href="#c-and-d">C and D</a>
+        <a class="btn" href="#minor">Minor keys</a>
+        <a class="btn" href="#listen">Listen</a>
+        <a class="btn" href="#sources">Sources</a>
+      </nav>
+
+      <section class="card" aria-labelledby="what-title">
+        <h2 id="what-title">Start from the melody</h2>
+        <div data-lick="brk-a-bare"></div>
+        <ul class="plain prose">
+          <li>In bluegrass the players take turns playing the melody and improvising around it, while the others accompany. [15] That turn is a break.</li>
+          <li>Bill Keith said of his own style that “you’re pretty much playing note for note, whereas in the regular Scruggs style, it’s more apt to be lick for lick.” [6] A break uses both: the notes of the tune, and licks where the tune leaves room or where you do not know it.</li>
+          <li>The tune is “Soldier’s Joy,” in print since 1778 at the latest. [1] The notes here are the ones <i>The Athole Collection</i> printed in 1884, read in a transcription of that print and not in the book itself. [1]</li>
+          <li>It has two parts of eight measures, and each is played twice. [13] The tab above is the first part with only the note that falls on each beat.</li>
+          <li>At a jam it is played in D. [13] This page moves it down to G, because most banjo breaks are played in G position [4], and <a href="#c-and-d">C and D without a capo</a> says how banjo players get it back to D.</li>
+        </ul>
+        <p class="small prose">The tune worked through here is a fiddle tune. Five songs and three more fiddle tunes, each with its melody and a break on it, are on <a href="../songs/">the songs page</a>.</p>
+      </section>
+
+      <section class="card" aria-labelledby="read-title">
+        <h2 id="read-title">Reading the tab</h2>
+        <ul class="plain prose">
+          <li>Standard open G tuning. From the short 5th string to the 1st: <b class="mark">g D G B D</b>.</li>
+          <li>Five lines, one for each string. The top line is the 1st string, the D nearest the floor. The bottom line is the short 5th string, which is the highest note of the five.</li>
+          <li>A number is a fret, and <b class="mark">0</b> is the open string. Frets are counted along the whole neck. The 5th string starts at the 5th fret, so it has no frets 1 to 5: its first fretted note is written <b class="mark">6</b>.</li>
+          <li>Under the lines, the picking hand: <b class="mark">t</b> thumb, <b class="mark">i</b> index, <b class="mark">m</b> middle. Letters stacked under one count are a pinch: those strings together.</li>
+          <li>A letter between two numbers joins them: <b class="mark">s</b> slide, <b class="mark">h</b> hammer-on, <b class="mark">p</b> pull-off. Only the first number is picked.</li>
+          <li>Count <b class="mark">1 &amp; 2 &amp; 3 &amp; 4 &amp;</b>: eight notes fill a measure. Two numbers squeezed into one count, like <b class="mark">2s3</b>, share it.</li>
+          <li>A chord name above the counts marks where that chord starts.</li>
+          <li>The tempo is a metronome setting with four notes to a click, so the clicks fall on counts 1 and 3. Counted 1, 2, 3, 4, the way the tab is written, the tempo is twice that number.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="find" aria-labelledby="find-title">
+        <h2 id="find-title">Find the melody</h2>
+        <div data-lick="brk-b-bare"></div>
+        <ul class="plain prose">
+          <li><b>Learn the tune first.</b> One teacher starts every solo by learning the basic melody [3], and finds it helps to sing the song first while playing its chords. [2]</li>
+          <li><b>Find its notes in G.</b> He starts from the G scale at the bottom of the neck, and shows how the notes of the G, C and D chords come out of that scale. [3]</li>
+          <li><b>Strip it down.</b> Keep the note on each beat and leave out the rest, as the tab above does for the second part. That is this page's way of getting to the bones of a fast tune.</li>
+          <li><b>Name the chords.</b> The print gives none. In the first part the chords here are the ones one jam teacher has heard most often. [13] In the second part his chart has C in measures 2 and 6, where this page has D7: the notes the print has in those two measures are A, F♯, B, C and D, and all but B are notes of D7.</li>
+          <li><b>You do not need every note.</b> The description of another of his lessons, “Two Essential Banjo Rolls,” says “there isn’t a hard-and-fast rule about getting every single melody note into your solo. Your ear will fill in some of the missing notes, and the rolls will maintain the momentum of your solo.” [3]</li>
+        </ul>
+      </section>
+
+      <section class="card" id="styles" aria-labelledby="styles-title">
+        <h2 id="styles-title">The first part, three ways</h2>
+        <p class="small prose">The same eight measures in each style. One method plays a single tune in all three, and says the three approaches can be mixed. [5]</p>
+        <div data-lick="brk-a-scruggs"></div>
+        <ul class="plain prose">
+          <li><b>Scruggs style:</b> choose rolls that take in as many of the melody notes as you can, and change roll as often as the phrases ask. [2]</li>
+          <li>Where no roll fits, alter one, or stop rolling and play the melody note alone. [2] Play the melody notes a little louder than the rest. [2]</li>
+          <li>A note that is held leaves room for a forward roll. Notes close together suit an alternating thumb roll or a forward-reverse roll. [4]</li>
+          <li>One course says Earl Scruggs tried to keep a melody's rhythm intact as he added rolls, and let the melody decide the roll. [4]</li>
+        </ul>
+        <div data-lick="brk-a-melodic"></div>
+        <p class="prose"><b>Melodic style</b> plays the tune itself, note for note. [6] Nothing is added here and nothing is left out.</p>
+        <div data-lick="brk-a-single"></div>
+        <p class="prose"><b>Single-string style</b> plays the same notes again, here with every one of them fretted. A line with no open string in it can be moved whole to another key, which <a href="#c-and-d">C and D without a capo</a> does. Tony Trischka says of Don Reno's “Arkansas Traveler” that he “uses the single-string to bring out the exact melody.” [7]</p>
+      </section>
+
+      <section class="card" id="second" aria-labelledby="second-title">
+        <h2 id="second-title">The second part, three ways</h2>
+        <p class="small prose">The other eight measures, over the chords of <a href="#find">their melody tab</a>. The tune lies an octave higher here, and all three versions go up there with it.</p>
+        <div data-lick="brk-b-scruggs"></div>
+        <ul class="plain prose">
+          <li><b>Build it in three passes.</b> Play the melody tab with the middle finger alone. Add the thumb on the open 5th string, then the index on the 2nd string: fret 8 over G, fret 7 or 10 over D7. That is measures 1, 2, 3, 5 and 6 but for three pull-offs, and it is a way into any tune that lies along the 1st string.</li>
+          <li><b>The roll</b> there is the middle-leading one from <a href="../scruggs/#rolls">the Scruggs page</a>. In measures 1, 2 and 5 a pull-off takes the place of its last note and steps down into the next measure.</li>
+          <li><b>The tune:</b> of the 55 notes the print has in this part, 45 are here at their own count and pitch. Eight of the other ten give way to the open 5th string.</li>
+          <li><b>Measure 4 is one chord shape,</b> D in the F shape: 4th string fret 12, 3rd string fret 11, 2nd string fret 10, 1st string fret 12. Lay the index across fret 10: with the little finger off, the 1st string is C, which makes the chord D7.</li>
+          <li><b>The fretting hand</b> has the index at fret 8 for G, at fret 7 for the D7 of measures 2 and 6, and at fret 10 for measures 4 and 7. It moves while the open 5th string sounds, but for one fret back into measures 2 and 6.</li>
+        </ul>
+        <div data-lick="brk-b-melodic"></div>
+        <ul class="plain prose">
+          <li><b>Three measures to learn:</b> 1, 2 and 4. Measures 3 and 5 are measure 1 again. Measure 6 is measure 2 with one note changed, B for D on count 4. From that B to the end it is the melodic first part again.</li>
+          <li><b>One place for the hand.</b> A, B, C and D are where <a href="../melodic/#scale">the melodic page</a> has the four notes above the top G. With F♯ on the 3rd string and the open 5th string for G, that is six notes of the scale in a row, and no two neighbours share a string. So a run between F♯ and the high D needs no move, in any tune in G. Where B and D come one straight after the other, B goes to the 2nd string at fret 12, as in measure 7.</li>
+          <li><b>Measure 4 comes down</b> to the open 1st string. F♯ and E are at frets 7 and 9, as in the single-string version. The melodic page has them at frets 4 and 5, which is five frets back from here and not two. The hand goes while the open 5th string sounds, and comes up again while the open 1st string holds D.</li>
+          <li><b>A whole break:</b> the rolled or the melodic first part, then the rolled or the melodic second, each played twice. All four end on open strings and leave count 4 for the next pickup.</li>
+        </ul>
+        <div data-lick="brk-b-single"></div>
+      </section>
+
+      <section class="card" id="licks" aria-labelledby="licks-title">
+        <h2 id="licks-title">When you do not know the melody</h2>
+        <div data-lick="brk-licks"></div>
+        <ul class="plain prose">
+          <li>Read the chords, and fill each measure by its job: a kickoff to start, a fill where the chord stays on G, a lick that leads to C, one that leads from D back to G, and a tag to finish. The break above does that and nothing else.</li>
+          <li>Licks that can be swapped for one another are used much more in solos up the neck than at the bottom of it, where players match rolls and licks to the melody. [8]</li>
+          <li>A fill-in lick goes where the music pauses, as when a singer takes a breath between lines, and one or more of them can lift the last measures of a solo. [9]</li>
+          <li><b>Kickoffs:</b> <a href="../scruggs/#kickoffs">Scruggs</a>, <a href="../single-string/#kickoffs">single-string</a>, <a href="../melodic/#kickoffs">melodic</a>.</li>
+          <li><b>Fills over G:</b> <a href="../scruggs/#fills">Scruggs</a>, <a href="../single-string/#fills">single-string</a>, <a href="../melodic/#fills">melodic</a>.</li>
+          <li><b>Getting to C:</b> <a href="../scruggs/#to-c">Scruggs</a>, <a href="../single-string/#to-c">single-string</a>, <a href="../melodic/#to-c">melodic</a>.</li>
+          <li><b>From D back to G:</b> <a href="../scruggs/#d-to-g">Scruggs</a>, <a href="../single-string/#d-to-g">single-string</a>, <a href="../melodic/#d-to-g">melodic</a>.</li>
+          <li><b>Tags and endings:</b> <a href="../scruggs/#endings">Scruggs</a>, <a href="../single-string/#endings">single-string</a>, <a href="../melodic/#endings">melodic</a>.</li>
+        </ul>
+        <p class="small prose">Fills and a tag made of five notes are on <a href="../pentatonics/#break">the pentatonics page</a>.</p>
+      </section>
+
+      <section class="card" id="switch" aria-labelledby="switch-title">
+        <h2 id="switch-title">One break, three styles</h2>
+        <div data-lick="brk-whole"></div>
+        <ul class="plain prose">
+          <li>The three approaches can be mixed. [5] Tony Trischka hears Don Reno doing it on “Arkansas Traveler”: “mixing rolls with single-string on the A Part.” [7]</li>
+          <li>This break changes style only at a barline. It rolls through the opening, where the tune is mostly notes of the chord. It goes melodic for the climb to the top of the first part, and single-string up the neck for the second part. It rolls again to finish.</li>
+          <li>Measures 13 and 14 are not the tune. They are a forward roll and the first part's D7 measure: the fallback from the section above, used inside a break. The rolled and the melodic second part have the tune there, but each starts measure 5 on the 1st string, which the single-string line has just played, and the rule below is against that.</li>
+          <li>The rule this page holds a join to is its own. The note you arrive on follows the style you are arriving in: into a roll or a melodic line it is not on the string just picked, and into single-string it can be. In every style it is picked by a different finger from the note before.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="joins" aria-labelledby="joins-title">
+        <h2 id="joins-title">The three joins</h2>
+        <div class="licks stack">
+          <div data-lick="brk-join-1"></div>
+          <div data-lick="brk-join-2"></div>
+          <div data-lick="brk-join-3"></div>
+        </div>
+        <ul class="plain prose">
+          <li>A change of style goes wrong at the join: on which finger and string one phrase ends, and on which the next begins. Each tab above is two measures of the break, cut out to loop.</li>
+          <li>Loop one join slowly until it comes out the same every time. Raise the tempo a few clicks and loop it again.</li>
+          <li>When all three hold at one tempo, play the whole break at that tempo with the loop off.</li>
+        </ul>
+        <p class="small prose">The routine is this page's advice. No source was read for it.</p>
+      </section>
+
+      <section class="card" id="keys" aria-labelledby="keys-title">
+        <h2 id="keys-title">Other keys with a capo</h2>
+        <div data-lick="brk-capo-check"></div>
+        <p class="prose">Most bluegrass banjo breaks are played in G, or in G position with a capo. [4] With a capo on, every tab on these pages is played as written, with each fret counted from the capo. The 5th string has to go up by as many frets as the capo. [10]</p>
+        <div class="wide">
+          <table class="facts" id="capo-table">
+            <caption>G position with a capo</caption>
+            <thead><tr><th scope="col">Key</th><th scope="col">Capo at fret</th><th scope="col">5th string at fret</th><th scope="col">G, C and D shapes sound as</th></tr></thead>
+            <tbody>
+              <tr><td>A</td><td>2</td><td>7</td><td>A D E</td></tr>
+              <tr><td>B♭</td><td>3</td><td>8</td><td>B♭ E♭ F</td></tr>
+              <tr><td>B</td><td>4</td><td>9</td><td>B E F♯</td></tr>
+              <tr><td>C</td><td>5</td><td>10</td><td>C F G</td></tr>
+              <tr><td>D</td><td>7</td><td>12</td><td>D G A</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="plain prose">
+          <li>Read in a source: the A row [10], the B row [4], the capo for B♭ [14], the 5th string for C [10], the D row [12] (given there as the capo seven frets up and the 5th string raised seven as well), and the three chords of every key. [11] Two numbers are arithmetic and were read nowhere: fret 8 for the 5th string in B♭, and fret 5 for the capo in C.</li>
+          <li>The 5th string is held by a spike it hooks under, by a small capo that slides on a rail beside the neck and holds it at any fret the rail reaches, or by a hook on an elastic band. [10]</li>
+          <li>Spikes are most often fitted at frets 7, 9 and 10 [10], so a banjo may have none at fret 8 for B♭. The spike at fret 7 will do: hook the string there, which makes it A, then tune it up to B♭. One clawhammer player's way into B♭ was the capo at fret 3 and the 5th string tuned up to match. [14]</li>
+          <li>A string hooked under a spike needs retuning slightly. [10] After hooking it, play the tab above and retune the 5th string until the two notes are one. With the capo on, the fret that matches is five frets above the capo.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="c-and-d" aria-labelledby="c-and-d-title">
+        <h2 id="c-and-d-title">C and D without a capo</h2>
+        <div class="licks pairs">
+          <div data-lick="brk-c-chords"></div>
+          <div data-lick="brk-d-chords"></div>
+        </div>
+        <ul class="plain prose">
+          <li><b>C:</b> the chords are C, F and G. One course builds a solo in C from the melody, the usual rolls and “even a few licks you already know in the key of G.” [4]</li>
+          <li><b>D:</b> the chords are D, G and A, and the 5th string is raised to A, hooked at fret 7. [12] [13] The 4th string is then a low D, “a great note to have.” [12] Licks in D lean on the open 1st and 4th strings, which are both D. [12]</li>
+          <li><b>The other way to D</b> is C shapes with the capo at fret 2 and the 5th string hooked at fret 7. [12] [13] Many banjo players play “Soldier's Joy” that way. [13] One says songs like it “allow for some convenient open strings to make the melody more playable in C.” [12] Most Scruggs-style players who do it also tune the 4th string down to C [13], a tuning these pages leave out.</li>
+          <li>So the G version on this page is for learning the method. It is not how the tune is usually played at a jam. To play it in D as written, put the capo at fret 7 [12], or use the closed position below, seven frets up.</li>
+        </ul>
+        <div class="licks pairs">
+          <div data-lick="brk-c-single"></div>
+          <div data-lick="brk-d-single"></div>
+          <div data-lick="brk-c-scale"></div>
+          <div data-lick="brk-d-scale"></div>
+        </div>
+        <p class="small prose">A single-string line with no open string moves whole: five frets up for C, seven for D. A melodic scale changes one note for each key, and in D the hooked 5th string moves the G and the A as well. One course compares the G, C and D scales in melodic style. [17] Bill Evans's book has both scales too. [19] Its C scale has every note of the one here in the same place, but for the low G, which it leaves out. Its D scale has the whole second measure in the same places, and the G and A of the first, with the 5th string at A there too. Its E and F♯ above the open 1st string are in other places.</p>
+      </section>
+
+      <section class="card" id="minor" aria-labelledby="minor-title">
+        <h2 id="minor-title">Minor keys</h2>
+        <div data-lick="brk-am-scale"></div>
+        <p class="prose">Some bluegrass songs are in a minor key, with chords that are mostly minor. [11] There is no one way to set up for a minor key on the banjo: it depends on the tune. Here is how one course sets up four. [4]</p>
+        <div class="wide">
+          <table class="facts" id="minor-tunes">
+            <caption>Four minor-key tunes in one course</caption>
+            <thead><tr><th scope="col">Tune</th><th scope="col">Key</th><th scope="col">How the course plays it</th></tr></thead>
+            <tbody>
+              <tr><td>“Jerusalem Ridge”</td><td>A minor</td><td>Melodic style, no capo</td></tr>
+              <tr><td>“Wayfaring Stranger”</td><td>A minor</td><td>G tuning, the 5th string tuned to A</td></tr>
+              <tr><td>“Greensleeves”</td><td>D minor</td><td>No capo</td></tr>
+              <tr><td>“Crossing the Cumberlands”</td><td>G minor</td><td>Chords up the neck, then melodic style</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="plain prose">
+          <li>The A minor scale has the same notes as the C major scale. [4] The tab above is the C scale of the section before, started and ended on A.</li>
+          <li>The same course teaches “Man of Constant Sorrow” from what it calls “the modal scale or minor pentatonic scale.” [4] The five notes of each minor key are on <a href="../pentatonics/#minor">the pentatonics page</a>.</li>
+          <li>One more way is a tuning: G minor tuning lowers the 2nd string a fret, to B♭. [18] Other tunings are left out of these pages.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="listen" aria-labelledby="listen-title">
+        <h2 id="listen-title">Listen</h2>
+        <p class="small prose">Recordings to hold your own break up against. None of them is tabbed here.</p>
+        <ul class="plain prose">
+          <li><b>Earl Scruggs and John McEuen, “Soldier's Joy.”</b> Scruggs style and clawhammer banjo together, in C with no capo. From the 5th string to the 1st, Scruggs's banjo is tuned G C G B D and McEuen's G C G C E. [13]</li>
+          <li><b>Larry Rice and the Bottom Dollar Boys, “Soldier's Joy.”</b> In D, with breaks on mandolin, fiddle, Scruggs-style banjo and guitar. [13]</li>
+          <li><b>Don Reno, “Arkansas Traveler.”</b> Rolls and single-string mixed in the first part, with the single-string carrying the exact melody, as Tony Trischka hears it. [7]</li>
+          <li><b>Bill Keith, “Devil's Dream” and “Sailor's Hornpipe.”</b> Fiddle tunes in melodic style, on <i>Livin' on the Mountain</i>, an album recorded in 1962, and again with Bill Monroe in 1963. [6]</li>
+        </ul>
+      </section>
+
+      <section class="card" id="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources, and what is not confirmed</h2>
+        <ol class="plain prose">
+          <li><a href="https://www.ibiblio.org/fiddlers/SO_SOR.htm">Andrew Kuntz, <i>The Fiddler's Companion</i>, “Soldier's Joy [1]”</a>. Its first written melody is marked as from Stewart-Robertson, <i>The Athole Collection</i> (1884), which its list of prints gives as page 150. The transcription was read. The book was not.</li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/how-to-create-your-own-bluegrass-banjo-solos-158299/">Bill Evans, “How to Create Your Own Bluegrass Banjo Solos”</a>, Dummies.com, from his <i>Banjo For Dummies</i></li>
+          <li>Peghead Nation, the description of a lesson by Bill Evans: <a href="https://www.pegheadnation.com/string-school/courses/creating-bluegrass-banjo-solos/finding-scales-and-melodies-part-1-the-g-scale/">“Finding Scales and Melodies, Part 1: The G Scale”</a>, and on the same page the description of his sample lesson “Two Essential Banjo Rolls”. The lessons themselves were not read.</li>
+          <li>Peghead Nation, the page of the course <a href="https://www.pegheadnation.com/string-school/courses/bluegrass-banjo">“Bluegrass Banjo” with Bill Evans</a>: its descriptions of the lessons, which are unsigned. The lessons themselves were not read.</li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/playing-scruggs-melodic-and-single-string-banjo-a-bluegrass-crash-course-158282/">Bill Evans, “Playing Scruggs, Melodic, and Single-String Banjo: A Bluegrass Crash Course”</a>, Dummies.com, from his <i>Banjo For Dummies</i></li>
+          <li><a href="https://www.bluegrasshall.org/?p=2168">Gary Reid, “William Bradford ‘Bill’ Keith”</a>, Bluegrass Music Hall of Fame &amp; Museum. It quotes a 1980 interview with Keith.</li>
+          <li><a href="https://californiabluegrass.org/the-single-string-playing-of-eddie-adcock-and-don-reno/">Barry R. Willis, “The Single-string Playing of Eddie Adcock and Don Reno”</a>, California Bluegrass Association, November 20, 2021. It quotes Tony Trischka.</li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/head-up-the-neck-to-play-solos-on-the-bluegrass-banjo-143048/">Bill Evans, “Head Up the Neck to Play Solos on the Bluegrass Banjo”</a>, Dummies.com, from his <i>Bluegrass Banjo For Dummies</i></li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/12-essential-fill-in-licks-on-the-bluegrass-banjo-203250/">Bill Evans, “12 Essential Fill-In Licks on the Bluegrass Banjo”</a>, Dummies.com, from the same book</li>
+          <li><a href="https://blog.deeringbanjos.com/5th-string-banjo-capos-whats-the-best">Barry Hunn, “5th String Banjo Capos: What's the Best?”</a>, Deering Banjo Company, January 15, 2016</li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/mapping-out-up-the-neck-chords-on-the-bluegrass-banjo-143066/">Bill Evans, “Mapping Out Up-the-Neck Chords on the Bluegrass Banjo”</a>, Dummies.com, from <i>Bluegrass Banjo For Dummies</i></li>
+          <li><a href="https://banjonews.com/2010-01/key_of_d_and_comfort_zone.html">Pete Wernick, “Let's Roll: Key of D, and Comfort Zone”</a>, <i>Banjo Newsletter</i>, January 2010</li>
+          <li>Idaho Bluegrass Association, <a href="https://www.idahobluegrassassociation.org/jasons-beginner-jam-blog-2017---2018/soldiers-joy">“Soldier's Joy”</a>, April 20, 2017, in “Jason's Beginner Jam Blog 2017 - 2018”</li>
+          <li><a href="https://banjonews.com/2017-08/playing_in_bb_without_a_capo.html">Ken Perlman, “Melodic Clawhammer: Playing In Bb Without a Capo”</a>, <i>Banjo Newsletter</i>, August 2017. A column on clawhammer banjo, not bluegrass.</li>
+          <li><a href="https://en.wikipedia.org/wiki/Bluegrass_music">Wikipedia, “Bluegrass music”</a></li>
+          <li>scotlandsmusic.com, <a href="https://www.scotlandsmusic.com/Product/SM-5L804Z/the-athole-collection">“The Athole Collection (book)”</a>: a seller's list of what the 1996 edition holds</li>
+          <li>Peghead Nation, the page of the course <a href="https://pegheadnation.com/string-school/courses/melodic-and-single-string-banjo">“Melodic and Single-String Banjo” with Bill Evans</a>: its descriptions of the sessions. The sessions themselves were not read.</li>
+          <li><a href="https://blog.deeringbanjos.com/alternate-tunings-for-bluegrass-banjo">David Bandrowski, “Alternate Tunings For Bluegrass Banjo”</a>, Deering Banjo Company, October 2, 2019</li>
+          <li>Bill Evans, <i>Bluegrass Banjo For Dummies</i>: <a href="https://www.dummies.com/assets/9781394152902-ch11_Tab.pdf">the tab its publisher posts for the chapter on melodic playing</a>. Read for its D scale, its C scale, and how its two tunes in D have the 5th string. No exercise, lick or tune was copied from it.</li>
+        </ol>
+        <p class="prose"><b>Not confirmed</b></p>
+        <ul class="plain prose">
+          <li>The melody was read in a transcription of the 1884 print, not in the book. [1] A seller's list of the 1996 edition's contents has the tune [16], and says that edition left the melody lines unaltered. [16] A scan of the 1884 book was not opened.</li>
+          <li>The tune is moved from D to G. A check holds the note-for-note versions to the transcription, so the moving is exact.</li>
+          <li>The print has no chords. In measures 2 and 6 of the second part this page's D7 differs from one jam chart's C. [13] Three more charts came up in a search and were not opened. The search's summaries of them suggest they differ again.</li>
+          <li>Which string and finger plays each note is this page's own. In measures 1, 3 and 5 of the rolled first part and measure 7 of the rolled second the picking hand goes middle, index, thumb, index, which is not one of the eight rolls on the Scruggs page.</li>
+          <li>Measures 13 and 14 of the break in three styles are not the tune.</li>
+          <li>The rolled second part follows the tune up the neck. One source says players match rolls to the melody at the bottom of the neck, and up it lean more on licks that can be swapped for one another. [8]</li>
+          <li>Six things here are this page's own, and no banjo source was read for any of them: keeping the note on each beat as the way to strip a tune down, building a roll in three passes on a tune along the 1st string, the one place for the hand from F♯ to the high D in melodic style, changing style only at a barline, the rule for the note that arrives at a join, and the practice routine.</li>
+          <li>No chart was found that gives A, B♭ and B together.</li>
+          <li>Nothing read says outright what is done with the 5th string in C without a capo. The tab leaves it on G. One source's two examples agree with that: C shapes with the capo at fret 2 have the 5th string two frets up as well, and its recording in C with no capo has the 5th string on G. [13]</li>
+          <li>One lesson description has the 5th string “tuned up to D” for a melodic tune in D. Four others on the same page, each in D, have it at A. [4]</li>
+          <li>Minor keys are covered one tune at a time, from one course. No banjo source read plays in E minor, and none uses a capo for a minor key.</li>
+          <li>The two <i>Banjo Newsletter</i> columns [12] [14] were read from the address the site loads its articles from, not from the page a browser shows.</li>
+          <li>Backup playing is not covered. Neither is any tuning but open G.</li>
+          <li>The sound is a modelled plucked string, not a recording. Its pitch and timing are measured by a check. Its tone was chosen by ear.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <footer class="site-footer"><p>&copy; 2026 BranyonTech</p></footer>
+</body>
+</html>

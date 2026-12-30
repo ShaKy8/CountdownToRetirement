@@ -66,6 +66,41 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://branyontech.com/banjo/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://branyontech.com/banjo/scruggs/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://branyontech.com/banjo/single-string/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://branyontech.com/banjo/melodic/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://branyontech.com/banjo/pentatonics/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://branyontech.com/banjo/breaks/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://branyontech.com/banjo/songs/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://branyontech.com/elevator/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
