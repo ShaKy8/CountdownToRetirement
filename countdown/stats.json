@@ -86,7 +86,19 @@
     { "what": "LIGHT LASSO", "when": "Oct 10, 2026", "date": "2026-10-10",
       "note": "✨ A luminous loop-drawing arcade game: 75 seconds to lasso drifting lights — retired for being kinda boring" },
     { "what": "Postcards in Sound", "when": "Oct 13, 2026", "date": "2026-10-13", "url": "/postcards-in-sound/",
-      "note": "🎸 An acoustic sketchbook: six imaginary journeys as guitar chord sketches, vibe-coded with OpenAI DOTS" }
+      "note": "🎸 An acoustic sketchbook: six imaginary journeys as guitar chord sketches, vibe-coded with OpenAI DOTS" },
+    { "what": "Guitar Theory", "when": "Oct 22, 2026", "date": "2026-10-22", "url": "/guitar/",
+      "note": "🎼 Four tools on one playable fretboard: pentatonic boxes, the modes, which mode fits a chord, and CAGED" },
+    { "what": "Elevator ’86", "when": "Oct 25, 2026", "date": "2026-10-25", "url": "/elevator/",
+      "note": "🕵️ A retro spy arcade game: infiltrate a neon tower, steal the secret files and make your getaway" },
+    { "what": "Starfall", "when": "Oct 26, 2026", "date": "2026-10-26", "url": "/asteroids/",
+      "note": "☄️ A neon starfighter in an endless asteroid field, where every big rock you hit splits in two" },
+    { "what": "IRONWING", "when": "Oct 26, 2026", "date": "2026-10-26", "url": "/ironwing/",
+      "note": "✈️ A low-poly carrier flight game: catapult off the deck, defend the fleet and catch the three wire" },
+    { "what": "Mustang Micro Plus presets", "when": "Nov 2, 2026", "date": "2026-11-02", "url": "/mustang-micro-plus/",
+      "note": "🎛️ All 70 factory presets, with search, genre filters, favorites and notes" },
+    { "what": "Bluegrass Banjo", "when": "Dec 29, 2026", "date": "2026-12-29", "url": "/banjo/",
+      "note": "🪕 Solos in three styles: Scruggs, single-string and melodic, in tab that plays back at your own tempo" }
   ],
   "books": [
     { "title": "The Widow", "when": "May 2026", "date": "2026-05", "note": "John Grisham" },
