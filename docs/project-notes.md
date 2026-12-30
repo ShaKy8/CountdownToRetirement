@@ -701,6 +701,26 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
 - **Celebration:** The CONGRATULATIONS overlay only plays when a countdown reaches zero while the page is open, then transitions to count-up without a reload.
 - **Customizable Date:** Collapsed behind "Not retired yet? Set your date"; accepts 1950-01-01 through 50 years ahead (stored in localStorage).
 - **Metric assumptions:** 8 work hours/day, 2 commutes of 30 minutes, 3 meetings and 1 alarm per workday, as constants at the top of `calc.js`.
+- **The progress bar and the milestone cards are what a small screen gets**
+  in place of the two figures. Until December 30, 2026 the bar was missing
+  there: 0x0 at 768px wide and under. It keeps `flex: 1` from the row it sits
+  in on a desktop, and in a column that sets the height, to nothing, while
+  centring shrank the width to its words, which are positioned and take no
+  room. It is now the full width, 35px tall.
+  - **The cards' words were faint in both modes.** A milestone still to come
+    was dimmed as a card and again as words (1.9:1 counting up, 1.4:1 counting
+    down), the next one was white on light orange (2.0 to 2.4:1), and counting
+    down a passed one was white on bright green (1.6 to 1.9:1). Now only the
+    lock is dimmed, on a darker card when counting down; the next one has the
+    ink the percentage has on the same orange; a passed one has dark green
+    words in both modes. Every milestone in every state is at least 4.5:1 at
+    1440, 390 and 320px wide; the closest is the next one's day count, 4.53:1.
+  - `figures-audit.mjs` checks the bar at four widths and the cards' words on
+    the pixels, in both modes, and proves that it can catch a dimmed card.
+  - **Still under 4.5:1, and left alone:** the tiles' "Where?" (4.1:1), the
+    date form's two buttons (2.2:1), and counting down about 29 other lines,
+    among them the back link (2.6:1), the percentage (2.7:1) and the tile
+    labels (3.6:1).
 - **High contrast was never on until December 30, 2026.** The five blocks
   written for it, two in `countdown/styles.css`, two in `countdown/journal.css`
   and one in `year/styles.css`, asked for `prefers-contrast: high`. The value
