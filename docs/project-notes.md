@@ -272,6 +272,17 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
   still fit (measured at all four sizes), and above 640px the measure
   widens from 34ch to 48ch, which keeps it to two lines on desktop — at
   34ch it was three, and 1280×640 and 1024×640 went 10px past one screen.
+  - **The measure is 60ch since December 30, 2026.** "Since February 2026"
+    made the clause too long for two lines of 48ch, and nobody touched the
+    page that day: the daily bake did it. The third line (32px) was more
+    than the 11px the cards form had to spare, so desktop windows 800 to
+    820px tall scrolled, 1280×800 by 21px, and `home-audit.mjs` failed
+    there. The sentence now needs up to 51ch in the five fonts tried here
+    (Ubuntu, Liberation Sans, Lato, Noto Sans, DejaVu Sans) and up to 54ch
+    with every count in three digits; Segoe UI and Apple's font could not be
+    tried. Of 247 window sizes from 641×481 to 2560×1080, only 641×481 and
+    700×481 scroll, as before. The links, the gaps between them and the
+    phone layout did not change.
 - **The links are five titled cards** (chosen by Kyle, September 27, 2026):
   Retirement (the clock, the year in review) · Weather · Play (ONE PUTT, SLINGSHOT) · Property (Fish
   Hatchery) · Reach me (the address, GitHub), in that order — the clock

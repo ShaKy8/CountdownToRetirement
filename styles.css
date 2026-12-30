@@ -388,10 +388,13 @@ html[data-wx="cloud"] body::before {
 
 /* Wider than a phone, the tagline takes a wider measure. At 34ch the
    counted clause wraps to three lines and pushes 1280x640 and 1024x640
-   10px past one screen; at 48ch it is two lines at every desktop size and
-   still narrower than the card grid beneath it. Phones keep 34ch. */
+   10px past one screen. 48ch kept it to two until the clause grew to
+   "Since February 2026", 300 days past retirement: the third line put
+   windows 800 to 820px tall up to 21px past one screen. At 60ch it stays
+   two with every count in three digits, and is still narrower than the
+   card grid beneath it. Phones keep 34ch. */
 @media (min-width: 641px) {
-  .tagline { max-width: 48ch; }
+  .tagline { max-width: 60ch; }
 }
 
 /* Phones: 6vh of header padding is the room the cards need. Measured at
