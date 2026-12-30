@@ -18,7 +18,7 @@ fix in the same commit, list it here.
 
 ## Project Overview
 
-**BranyonTech** - Kyle Shaver's personal site at branyontech.com. The homepage is a one-screen, text-only landing page (name, one sentence, fourteen links in six groups). The retirement clock at `/countdown/` is the original feature: Kyle retired on February 27, 2026, so it runs in count-up mode (days since retirement) by default and only counts down when a visitor sets a future date. `/weather/` is a live weather console, and `/game/` is ONE PUTT — a daily mini-golf hole played against the real wind wherever the visitor is, which is what ties the two together. `/slingshot/` is SLINGSHOT — a daily orbital puzzle where gravity bends your shot to a beacon. The console's OVERHEAD view answers what is flying above the visitor right now.
+**BranyonTech** - Kyle Shaver's personal site at branyontech.com. The homepage is a one-screen, text-only landing page (name, one sentence, fifteen links in six groups). The retirement clock at `/countdown/` is the original feature: Kyle retired on February 27, 2026, so it runs in count-up mode (days since retirement) by default and only counts down when a visitor sets a future date. `/weather/` is a live weather console, and `/game/` is ONE PUTT — a daily mini-golf hole played against the real wind wherever the visitor is, which is what ties the two together. `/slingshot/` is SLINGSHOT — a daily orbital puzzle where gravity bends your shot to a beacon. The console's OVERHEAD view answers what is flying above the visitor right now.
 
 ## Tech Stack
 
@@ -155,7 +155,7 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
 ## Key Features
 
 ### Landing Page (/)
-- **Now (November 18, 2026): fourteen links in six groups** — Retirement,
+- **Now (December 30, 2026): fifteen links in six groups** — Retirement,
   Weather, Games, Music, Property, Reach me — plus the skip link. The eight
   and then ten links in five groups with a Play card, below, are how it got
   here; the last four sections of this file and `docs/mustang-micro-plus.md`
@@ -375,7 +375,7 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     top margin and the brand and tagline margins shrink, and the footer
     tightens.
   - **The link count and the one-screen budget** (October 18-22, 2026). The
-    page had **ten links** then (fourteen now; see the top of this section),
+    page had **ten links** then (fifteen now; see the top of this section),
     and a test pins the count; another link needs a new budget (`home-audit.mjs` and the pieces below), and nobody should add one
     without running the gate. How it got here: Light Lasso (`c48dc30`, 1px over
     at 320x700, and the gate still expected eight links) and Postcards in Sound
@@ -401,6 +401,24 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     pixels): at the removal it passed at every size on this machine. **This
     machine's fonts are not Kyle's**: in the cloud container 360x640 was 39px
     over on main already; re-run `home-audit.mjs` on his machine.
+  - **The fifteenth link, "Learn banjo"** (December 30, 2026). Kyle asked for
+    the link; its place and words were measured. It shares a line with "Learn
+    guitar theory" before it or the Mustang link after it, so no phone under
+    900px tall got taller. "Learn bluegrass banjo" needs a line of its own,
+    and four of the gate's phones scroll with it, by 22 to 36px. The next link
+    that needs its own line on a phone will not fit either: those four have 7
+    to 17px to spare. On desktop the Music card is a line taller (43px), and
+    1280×800 had 11px. So the intro's padding is 1rem in every window from
+    800px tall, not only to 899: at 900 the page ran 8px over, and it is
+    centred, so nothing moves where there is room. From 800 to 859px the gaps
+    in the header and footer give up 44px as well (12px to spare at 1280×800).
+    Old page against new at 792 window sizes, in two fonts, with today's
+    counts and with 888s: newly over are desktop windows 481 to 495px tall, by
+    15px at most, because the Music row takes a second line (about 700px wide
+    they run over up to 537px tall, as 641px wide ones did), and screens 320px
+    wide and 934 to 976px tall. Left alone: no phone and no usual window has
+    those shapes. The 404 page carries the link too, and fits where it did,
+    but for 320px wide from 900 to 910px tall.
   - **Touch targets:** links are 30px tall with 12.8px gaps — the WCAG 2.5.8
     case site-audit exists for (24px, or 44 with a neighbour under 12px).
     Between groups in the rows form the gap is 13.8px for the same reason.
@@ -410,7 +428,7 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
   The owner explicitly requested the Fish Hatchery link (September 25) and the
   year in review link (October 3: he could not find it on the clock, and chose
   the homepage's Retirement card for it). The earlier six- and seven-link
-  ceilings are superseded (the page has fourteen now; see the top of this
+  ceilings are superseded (the page has fifteen now; see the top of this
   section).
   Preserve all the links and
   verify the homepage at 390x844, 375x667, 320x700 and 360x640 when changing

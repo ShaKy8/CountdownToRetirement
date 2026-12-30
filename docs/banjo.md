@@ -8,7 +8,8 @@ as its bare melody and then in all three styles). They hold 200 pieces of tab.
 Each has Play, and the bar at the bottom of the screen has the tempo, the loop
 and the count-in.
 
-The homepage does not link to it. Adding a link is Kyle's decision.
+Kyle asked for the homepage link on December 30, 2026: "Learn banjo", in the
+Music group after the guitar, and on the 404 page too.
 
 ## How it is built
 

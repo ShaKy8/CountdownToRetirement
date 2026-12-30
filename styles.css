@@ -133,7 +133,7 @@ h1 {
 }
 
 /* --------------------------------------------------------------------------
-   The groups: six titled cards, fourteen links
+   The groups: six titled cards, fifteen links
    A six-column grid so both rows are full -- three cards of two columns,
    then three more of two -- with no hole. Under 640px they stack; on a screen
    where stacked cards would not fit one screen (the rows block at the
@@ -434,10 +434,17 @@ html[data-wx="cloud"] body::before {
   .site-footer { padding-block: 0.5rem; }
 }
 
-/* The third Music link adds a line to the second card row. Keep the
-   fourteen links on one screen by trimming the surrounding space. */
-@media (min-width: 641px) and (min-height: 800px) and (max-height: 899px) {
+/* The third and fourth Music links each add a line to the second card row.
+   Keep the fifteen links on one screen by trimming the surrounding space.
+   The intro is centred, so less padding moves nothing where there is room. */
+@media (min-width: 641px) and (min-height: 800px) {
   .intro { padding-block: 1rem; }
+}
+/* The fourth link's line is 43px, and the shortest of these windows had 11. */
+@media (min-width: 641px) and (min-height: 800px) and (max-height: 859px) {
+  .brand { margin-bottom: 0.75rem; }
+  .groups { margin-top: 1.25rem; }
+  .site-footer { padding-block: 0.75rem; }
 }
 
 /* --------------------------------------------------------------------------

@@ -182,7 +182,7 @@ for (const [w, h] of [[1280, 800], [430, 932]]) {
       worstText = Math.min(worstText, c);
       if (c < 4.5) bad.push(`${hour}:00 ${t.tag} ${c.toFixed(2)}`);
     }
-    if (onCard < 20) bad.push(`${hour}:00 only ${onCard} runs of text measured on a card (six titles and fourteen links expected)`);
+    if (onCard < 21) bad.push(`${hour}:00 only ${onCard} runs of text measured on a card (six titles and fifteen links expected)`);
     const lb = r.linkFill ? boundsOf(r, parse(r.linkFill)) : b;
     const u = worst(parse(r.underline), lb);
     worstUnderline = Math.min(worstUnderline, u);
@@ -245,7 +245,7 @@ await load(1280, 800, { contrast: true });
   gate((await E(READ)).inline === '', 'prefers-contrast: more — even when asked to paint, it declines');
 }
 
-// Scripts off: the cream page, as it always was, fourteen links and all.
+// Scripts off: the cream page, as it always was, fifteen links and all.
 await load(1280, 800, { noScript: true });
 {
   const r = await E(READ);
@@ -253,7 +253,7 @@ await load(1280, 800, { noScript: true });
   const hex = rgb => '#' + rgb.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
   gate(r.inline === '' && hex(r.top) === morning.top && hex(r.bottom) === morning.bottom,
     'scripts off — the mid-morning cream from :root', `${hex(r.top)} / ${hex(r.bottom)}`);
-  gate(r.links === 14, 'scripts off — all fourteen links', String(r.links));
+  gate(r.links === 15, 'scripts off — all fifteen links', String(r.links));
   gate(r.groups === 6 && r.titled === 6, 'scripts off — six titled groups', `${r.groups} groups, ${r.titled} titled`);
 }
 await S('Emulation.setScriptExecutionDisabled', { value: false });
@@ -366,8 +366,8 @@ for (const [w, h] of [[430, 932], [412, 915], [390, 844], [390, 664], [375, 667]
   gate(said.includes('888') && r.sh <= r.ih, `${tag}: one screen, no scrolling`, `${r.sh}px in ${r.ih}px with three-digit counts`);
   gate(r.form === FORM[tag] && (r.form === 'cards' ? r.grid === 'grid' : r.hairline === '1px'),
     `${tag}: ${FORM[tag]}`, `${r.form}, grid ${r.grid}, hairline ${r.hairline}`);
-  gate(r.groups === 6 && r.titled === 6 && r.links === 14 && r.homed === 14,
-    `${tag}: six titled groups, fourteen links, each in a group`, `${r.groups}/${r.titled}/${r.links}/${r.homed}`);
+  gate(r.groups === 6 && r.titled === 6 && r.links === 15 && r.homed === 15,
+    `${tag}: six titled groups, fifteen links, each in a group`, `${r.groups}/${r.titled}/${r.links}/${r.homed}`);
 }
 
 gate(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));

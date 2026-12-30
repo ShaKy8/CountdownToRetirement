@@ -1,7 +1,7 @@
 # Mustang Micro Plus presets
 
 `/mustang-micro-plus/` publishes Kyle's supplied
-`Mustang-Micro-Plus-Presets.html` as the third link in the homepage's Music
+`Mustang-Micro-Plus-Presets.html` as the last link in the homepage's Music
 group. Games and the other destinations remain in their existing groups.
 
 The attachment's 70 preset records and their order are unchanged. The dark
@@ -11,7 +11,7 @@ into same-origin files so the existing `script-src 'self'` policy can run the
 page. A home link and accessible search/notes labels are added. Genre badge
 classes use hyphens so High Gain and Surf/Rockabilly receive their colors.
 
-The homepage has six groups and fourteen links. The new link required a small
+With it the homepage had six groups and fourteen links. It required a small
 reduction in outer intro padding for tall phones and 800–899px-high desktop
 card layouts; link sizes and gaps are unchanged. `404.html` only receives the
 new shared stylesheet stamp.

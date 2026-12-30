@@ -17,7 +17,7 @@ links to things he built:
 
 | Path | What it is |
 |---|---|
-| `/` | Homepage: name, one sentence with counted numbers, fourteen links in six groups (Retirement, Weather, Games, Music, Property, Reach me). Its colours follow the visitor's time of day and weather. |
+| `/` | Homepage: name, one sentence with counted numbers, fifteen links in six groups (Retirement, Weather, Games, Music, Property, Reach me). Its colours follow the visitor's time of day and weather. |
 | `/countdown/` | The retirement clock. Counts up since retirement (default), counts down if a visitor sets a future date. Also the trips, concerts, projects and books lists, the map of places and the bookshelf. |
 | `/year/` | Year in review: ten full-screen slides built from the same data. |
 | `/weather/` | ATMOS//NET, a live weather console with six views (deck, radar, sky, air, data, overhead), satellites and a hurricane atlas. |
@@ -28,7 +28,7 @@ links to things he built:
 | `/elevator/` | Elevator '86: a retro spy arcade game. |
 | `/postcards-in-sound/` | Six chord sketches with synthesised playback. |
 | `/guitar/` | Four guitar theory tools on one shared fretboard. |
-| `/banjo/` | Bluegrass banjo: seven pages on taking a break in Scruggs, single-string and melodic style, with 200 pieces of tab that play. Not linked from the homepage. |
+| `/banjo/` | Bluegrass banjo: seven pages on taking a break in Scruggs, single-string and melodic style, with 200 pieces of tab that play. |
 | `/mustang-micro-plus/` | Kyle's 70 amp presets: search, filters, favourites, notes. |
 | `/fish-hatchery/` | A before/after property showcase with 34 photographs. |
 
@@ -560,7 +560,7 @@ tag mark the commit before each recent release; leave them alone.
 - **Check phones first:** 390x844 and 320x700, plus 412x915, 390x664, 375x667,
   360x640, 320x720 and 320x640 for the homepage. Nothing may scroll sideways,
   and no text may be cut off without an ellipsis.
-- **The homepage fits one screen, has exactly fourteen links in six groups,
+- **The homepage fits one screen, has exactly fifteen links in six groups,
   and loads exactly one script.** Kyle chose the groups, their order and
   every link. When a link was added, the room came from the chrome (padding,
   margins, the size of the name and tagline) and never from the links' height
@@ -722,7 +722,7 @@ tag mark the commit before each recent release; leave them alone.
     walk up the tree; the fix is usually `minmax(0, 100%)` or `min-width: 0`
     on the ancestor.
 19. **Changing the homepage's links, adding a second script, or adding a
-    `@media (pointer: coarse)` block there.** Tests pin the fourteen links,
+    `@media (pointer: coarse)` block there.** Tests pin the fifteen links,
     the six groups and their order, and the one script. The one-screen budget
     was measured. A link change is Kyle's decision; when he makes one, update
     `index.html` (and `404.html` if it should carry the link), both tests in
