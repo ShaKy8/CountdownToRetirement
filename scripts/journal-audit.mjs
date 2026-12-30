@@ -15,7 +15,8 @@
  * there, or two pins whose 28px targets overlap; a dashed arc that is not a
  * trip still to come; a spine per book that is missing; any animation left
  * running under reduced motion; a year slide whose numbers are not the
- * rules'; a year page that breaks when localStorage throws; console errors.
+ * rules'; a projects slide taller than a small laptop's window; a year page
+ * that breaks when localStorage throws; console errors.
  *
  *   PORT=8137 node scripts/dev-server.mjs &
  *   node scripts/journal-audit.mjs http://localhost:8137
@@ -148,6 +149,14 @@ try {
     await load(`${ORIGIN}/countdown/?today=2026-10-03`, 1280, 800, { reduce: true });
     const anim = await E(`document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.journal-extra')).length`);
     check('reduced motion: the journal sections are still', anim === 0, anim, 0);
+
+    // The longest list on /year/. 2026's 24 projects made this slide 842px, more
+    // than a small laptop's window, until its spacing was tightened there.
+    for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800]]) {
+        await load(`${ORIGIN}/year/?today=2026-12-31&year=2026`, w, h);
+        const b = await E(`({ tall: Math.round(document.getElementById('s-built').getBoundingClientRect().height), items: document.getElementById('p-list').children.length })`);
+        check(`${w}x${h} year: every project on one screen`, b.items > 0 && b.tall <= h, `${b.items} projects, ${b.tall}px`, `<= ${h}px`);
+    }
 
     // The year page with game records, and with storage that throws.
     const seed = `(() => { try {

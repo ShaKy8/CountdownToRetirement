@@ -197,6 +197,14 @@ body {
     .back-link, .years a { font-size: 0.85rem; padding: 6px 10px; }
 }
 
+/* 2026's 24 projects are eight rows, 842px of slide: more than a small laptop's
+   window. The 500px floor leaves a phone held sideways as it is. */
+@media (min-width: 601px) and (min-height: 500px) and (max-height: 859px) {
+    #s-built { padding-block: 32px 20px; }
+    .built { row-gap: 6px; max-width: 820px; }
+    .built li { padding-block: 5px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
 }

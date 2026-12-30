@@ -795,6 +795,20 @@ here too; it is the Retirement card's second link ("Look back on my year").
   Its 400s are tested to reach no upstream, like the other routes.
 - **Each sky carries its ink** (dark to golden hour, white from sunset), and a
   test checks the ink against both ends of all ten gradients.
+- **The projects slide is tighter on a small laptop** (December 30, 2026).
+  The six projects added that day made 24: eight rows, 842px of slide, so it
+  was 122px too tall at 1280x720, 74 at 1366x768 and 42 at 1280x800. In
+  windows at least 601px wide and 500-859px tall the slide's padding, the
+  gaps between rows and the boxes' own padding are smaller, and the list may
+  be 820px wide, which keeps "ATMOS//NET on the desktop" on one line (from
+  824px it would take a fourth column). It now needs 692px. No text changed
+  size. The 500px floor leaves a phone held sideways alone. Compared box by
+  box on geekom1, the whole page is the same as before on nine upright and
+  six sideways phone sizes, two upright tablets and four windows 860px or
+  taller. `journal-audit.mjs` checks the three laptop sizes. Its limits: a
+  25th project in one year starts a ninth row and needs 63px more, and in
+  DejaVu Sans, the worst of the fonts tried, two names wrap and 1280x720 is
+  15px short.
 
 ### ONE PUTT (/game/)
 - **One hole a day, rolling over at LOCAL midnight.** `putt.js` `puzzleDay()` keys
