@@ -182,7 +182,7 @@ Each takes the server's address. Start the dev server first, then:
 node scripts/site-audit.mjs    http://localhost:8137          # phone check of /, clock, year, both daily games,
                                                               #   console, showcase, guitar, Elevator, Starfall, Ironwing, Mustang presets,
                                                               #   Postcards in Sound; again with: 320 700
-node scripts/home-audit.mjs    http://localhost:8137          # homepage: one screen at nine sizes, contrast, links
+node scripts/home-audit.mjs    http://localhost:8137          # homepage: one screen at eleven sizes, contrast, links
 node scripts/lists-audit.mjs   http://localhost:8137          # clock list panels; again with: 320 700
 node scripts/figures-audit.mjs http://localhost:8137          # clock sky arc and milestone trail
 node scripts/journal-audit.mjs http://localhost:8137          # coming up, places, bookshelf, /year/
@@ -557,9 +557,9 @@ tag mark the commit before each recent release; leave them alone.
 - **Touch targets follow WCAG 2.5.8:** 24x24 CSS px always; 44x44 only when
   another target is within 12px. Do not apply a flat 44px rule to text links.
   Game buttons that sit beside each other are at least 44x44.
-- **Check phones first:** 390x844 and 320x700, plus 375x667 and 360x640 for
-  the homepage. Nothing may scroll sideways, and no text may be cut off
-  without an ellipsis.
+- **Check phones first:** 390x844 and 320x700, plus 412x915, 375x667, 360x640
+  and 320x640 for the homepage. Nothing may scroll sideways, and no text may
+  be cut off without an ellipsis.
 - **The homepage fits one screen, has exactly fourteen links in six groups,
   and loads exactly one script.** Kyle chose the groups, their order and
   every link. When a link was added, the room came from the chrome (padding,
@@ -727,7 +727,7 @@ tag mark the commit before each recent release; leave them alone.
     was measured. A link change is Kyle's decision; when he makes one, update
     `index.html` (and `404.html` if it should carry the link), both tests in
     `tests.js`, and the counts in `home-audit.mjs`, then run `home-audit.mjs`
-    (nine sizes) and `site-audit.mjs`.
+    (eleven sizes) and `site-audit.mjs`.
 20. **Adding a CSS transition to the homepage sky or the clock's figures.**
     See section 7. The gates assert there are no animations.
 21. **Using hover, or `.click()` in a gate, as if it were a finger.** A real

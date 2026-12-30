@@ -283,6 +283,21 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     tried. Of 247 window sizes from 641×481 to 2560×1080, only 641×481 and
     700×481 scroll, as before. The links, the gaps between them and the
     phone layout did not change.
+  - **412×915 and 320×640 fit since December 30, 2026.** Neither was in the
+    gate, and they ran 57px and 35px over. The room came from the chrome
+    again. Under 430px wide more links wrap, so the tall-phone cards needed
+    972px at 412 wide: `(max-width: 429px) and (min-height: 900px)` gives
+    them the rows form's header and footer (28px to spare at 412×915, 13px
+    at 360×900). `(max-width: 340px) and (max-height: 679px)` trims both
+    once more and sets the sentence at 0.9rem, three lines instead of four
+    (12px to spare at 320×640; in Noto Sans, the widest font tried, it stays
+    four lines and runs 8px over). Old stylesheet against new: links, titles
+    and cards identical at eight sizes; of 340 phone sizes 123 scrolled and
+    73 do now, none worse; the 404 page went from 59 to 35. The gate checks
+    both, eleven sizes in all. Still over, and left alone: 390 to 440px wide
+    under 672px tall (8px at 390×664), 320px wide from 720 to 822px tall
+    (103px at 720) and from 900 to 933px (34px at 900), and every width up
+    to 440px at 600px tall or less.
 - **The links are five titled cards** (chosen by Kyle, September 27, 2026):
   Retirement (the clock, the year in review) · Weather · Play (ONE PUTT, SLINGSHOT) · Property (Fish
   Hatchery) · Reach me (the address, GitHub), in that order — the clock
