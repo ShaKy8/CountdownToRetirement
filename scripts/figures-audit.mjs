@@ -13,9 +13,10 @@
  * And no label on the trail may overlap another, at a tall viewport and a
  * short one, because the sun's count can sit a pixel from a stop.
  *
- * Then the page itself, which is all a phone gets: the progress bar must be
- * drawn, as full as it says, and every word in view must be readable, measured
- * on the pixels down the whole page, in both modes.
+ * Then the page itself, which is all a phone gets: the back link must cover
+ * none of the title, the progress bar must be drawn, as full as it says, and
+ * every word in view must be readable, measured on the pixels down the whole
+ * page, in both modes.
  *
  *   PORT=8137 node scripts/dev-server.mjs &
  *   node scripts/figures-audit.mjs http://localhost:8137
@@ -264,6 +265,12 @@ const BAR = `(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),
   return {w:Math.round(bar.width), h:Math.round(bar.height), share:r('.progress-fill').width/bar.width*100,
     says:parseFloat(document.getElementById('progress-text').textContent),
     sideways:document.documentElement.scrollWidth-innerWidth};})()`;
+// The back link is fixed in the corner, so the title starts below it or beside
+// it. Until December 30, 2026 it covered half of the first line on a phone.
+const CLEAR = `(()=>{const link=document.querySelector('.back-link').getBoundingClientRect(), title=document.createRange();
+  title.selectNodeContents(document.querySelector('.title'));
+  return Math.round(Math.min(999, ...[...title.getClientRects()].filter(r=>r.left<link.right).map(r=>r.top-link.bottom)));})()`;
+const frame = async () => { for (let i = 0; i < 2; i++) { await S('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); await wait(60); } };
 // Every line of words in view, with the points along it that nothing covers.
 const LINES = `(()=>{const out=[], words=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range=document.createRange();
   while (words.nextNode()) { const el=words.currentNode.parentElement;
@@ -289,7 +296,7 @@ async function faintest(extra = '') {
     return (await S('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).result.data;
   };
   // Nothing moves until a frame is drawn: the open form's gap came 10px late.
-  for (let i = 0; i < 2; i++) { await S('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); await wait(60); }
+  await frame();
   const read = [], [tall, view] = await E('[document.documentElement.scrollHeight, innerHeight]');
   for (let y = 0; y === 0 || y < tall - 120; y += view - 120) {
     await E(`scrollTo({top:${y}, behavior:'instant'}), 1`);
@@ -318,6 +325,15 @@ for (const mode of ['countup', 'countdown']) {
     document.querySelectorAll('.notification').forEach(n => n.remove());
     document.querySelector('.container').insertAdjacentHTML('beforeend',
       '<div class="notification show" style="position:static; width:fit-content">Milestone reached: One Year</div>'), 1`);
+  // By touch the link is 44px tall. 932x430 is a phone held sideways.
+  await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [932, 430]]) {
+    await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+    await frame();
+    const gap = await E(CLEAR);
+    gate(gap >= 0, `${mode} at ${width}x${height}, by touch: the back link covers none of the title`, `${gap}px between them`);
+  }
+  await S('Emulation.setTouchEmulationEnabled', { enabled: false });
   for (const [width, height] of [[1440, 800], [768, 1024], [390, 844], [320, 700]]) {
     await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
     await wait(200);

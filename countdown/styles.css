@@ -440,6 +440,14 @@ body:not(.mode-countup) .trail-sun {
     animation: pulse 2s ease-in-out infinite;
 }
 
+/* The back link is fixed in the corner, and the title has room beside it only
+   from 1024px up. A tablet held sideways may not: its font is wider. */
+@media (max-width: 1023px), (pointer: coarse) {
+    .title {
+        margin-top: 3rem;
+    }
+}
+
 .subtitle {
     text-align: center;
     font-size: 1.1rem;

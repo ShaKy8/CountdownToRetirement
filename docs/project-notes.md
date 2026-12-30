@@ -737,8 +737,14 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
     next milestone's day count, 4.54:1. It draws a frame before it reads where
     the words are, because the form's 10px gap came only with the first
     photograph, and it looks again when the page's height changed meanwhile.
-  - **Left alone:** on a phone the back link covers the top 24px of the title's
-    first line, which is 44px tall, in both modes.
+- **The title starts below the back link** on a touch screen, and in any window
+  under 1024px wide. The link is fixed in the corner, and until December 30,
+  2026 it covered the top 24px of the title's first line, which is 44px tall,
+  on every phone, in both modes. With a mouse from 1024px up there is room
+  beside the link, and nothing moved there. A tablet held sideways gets the
+  room below as well: in DejaVu Sans, a wide font like the Verdana that an iPad
+  should use (not checked on one), the title fits beside the link only from
+  1150px. `figures-audit.mjs` checks four sizes by touch in both modes.
 - **High contrast was never on until December 30, 2026.** The five blocks
   written for it, two in `countdown/styles.css`, two in `countdown/journal.css`
   and one in `year/styles.css`, asked for `prefers-contrast: high`. The value
