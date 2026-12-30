@@ -13,10 +13,10 @@
  * And no label on the trail may overlap another, at a tall viewport and a
  * short one, because the sun's count can sit a pixel from a stop.
  *
- * Then the page itself, which is all a phone gets: the back link must cover
- * none of the title, the progress bar must be drawn, as full as it says, and
+ * Then the page itself, which is all a phone gets: the title must start below
+ * the back link, the progress bar must be drawn, as full as it says, and
  * every word in view must be readable, measured on the pixels down the whole
- * page, in both modes.
+ * page, in both modes, and on the celebration.
  *
  *   PORT=8137 node scripts/dev-server.mjs &
  *   node scripts/figures-audit.mjs http://localhost:8137
@@ -265,11 +265,10 @@ const BAR = `(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),
   return {w:Math.round(bar.width), h:Math.round(bar.height), share:r('.progress-fill').width/bar.width*100,
     says:parseFloat(document.getElementById('progress-text').textContent),
     sideways:document.documentElement.scrollWidth-innerWidth};})()`;
-// The back link is fixed in the corner, so the title starts below it or beside
-// it. Until December 30, 2026 it covered half of the first line on a phone.
-const CLEAR = `(()=>{const link=document.querySelector('.back-link').getBoundingClientRect(), title=document.createRange();
-  title.selectNodeContents(document.querySelector('.title'));
-  return Math.round(Math.min(999, ...[...title.getClientRects()].filter(r=>r.left<link.right).map(r=>r.top-link.bottom)));})()`;
+// The back link is fixed in the corner, and until December 30, 2026 it covered
+// half of the title's first line on a phone.
+const BELOW = `(()=>{const title=document.createRange(); title.selectNodeContents(document.querySelector('.title'));
+  return Math.round(title.getBoundingClientRect().top - document.querySelector('.back-link').getBoundingClientRect().bottom);})()`;
 const frame = async () => { for (let i = 0; i < 2; i++) { await S('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); await wait(60); } };
 // Every line of words in view, with the points along it that nothing covers.
 const LINES = `(()=>{const out=[], words=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range=document.createRange();
@@ -319,21 +318,24 @@ async function faintest(extra = '') {
 for (const mode of ['countup', 'countdown']) {
   await load(mode, true);
   // A known day with some milestones passed, one next and some still to come,
-  // the date form open, and a pop-up in the page's flow, shading no other words.
-  await E(`window.__cards = renderMilestones; renderMilestones = () => {}; lastMilestoneDays = null;
+  // the bar half full, where its percentage is faintest, the date form open, and
+  // a pop-up in the page's flow, shading no other words.
+  await E(`window.__bar = renderProgressBar; renderProgressBar = o => __bar({ ...o, percentage: 50 }); lastCountupDays = null; tick();
+    window.__cards = renderMilestones; renderMilestones = () => {}; lastMilestoneDays = null;
     __cards(${mode === 'countup' ? 306 : 380}, '${mode}'); document.getElementById('date-setter-details').open = true;
     document.querySelectorAll('.notification').forEach(n => n.remove());
     document.querySelector('.container').insertAdjacentHTML('beforeend',
       '<div class="notification show" style="position:static; width:fit-content">Milestone reached: One Year</div>'), 1`);
-  // By touch the link is 44px tall. 932x430 is a phone held sideways.
-  await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [932, 430]]) {
-    await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  // The title starts below the link on every touch screen, a phone or a tablet
+  // held sideways too, and in a narrow window with a mouse. That one is last:
+  // it leaves touch off for the rest.
+  for (const [width, height, touch] of [[320, 700, true], [390, 844, true], [768, 1024, true], [932, 430, true], [1180, 820, true], [900, 800, false]]) {
+    await S('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
+    await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
     await frame();
-    const gap = await E(CLEAR);
-    gate(gap >= 0, `${mode} at ${width}x${height}, by touch: the back link covers none of the title`, `${gap}px between them`);
+    const gap = await E(BELOW);
+    gate(gap >= 0, `${mode} at ${width}x${height}, ${touch ? 'by touch' : 'with a mouse'}: the title starts below the back link`, `${gap}px between them`);
   }
-  await S('Emulation.setTouchEmulationEnabled', { enabled: false });
   for (const [width, height] of [[1440, 800], [768, 1024], [390, 844], [320, 700]]) {
     await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
     await wait(200);
@@ -348,6 +350,12 @@ for (const mode of ['countup', 'countdown']) {
 }
 const dim = await faintest(`.milestone.locked, .milestone.locked .milestone-text{opacity:.6!important}`);
 gate(dim.state === 'locked' && dim.ratio < 4.5, 'and the measurement can fail: a dimmed card is caught', `${dim.ratio?.toFixed(2)}:1, "${dim.text}"`);
+// The celebration, which a countdown ends with. Its colours are an animation, so
+// with reduced motion its words would lie on the page's own.
+const shown = await E(`createConfetti = () => {}, celebrateRetirement(), clearTimeout(celebrationTimeout), !document.getElementById('celebration').hidden`);
+const party = await faintest();
+gate(shown && party.lines >= 5 && !party.faint.length, 'the celebration can be read with reduced motion',
+  `${party.lines} lines, the faintest ${party.ratio?.toFixed(2)}:1, "${party.text}"`);
 
 gate(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 

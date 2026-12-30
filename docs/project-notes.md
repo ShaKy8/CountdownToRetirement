@@ -712,8 +712,8 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
     down), the next one was white on light orange (2.0 to 2.4:1), and counting
     down a passed one was white on bright green (1.6 to 1.9:1). Now only the
     lock is dimmed, on a darker card when counting down; the next one has the
-    ink the percentage has on the same orange; a passed one has dark green
-    words in both modes. Every milestone in every state is at least 4.5:1 at
+    page's dark plum words on its orange; a passed one has dark green words in
+    both modes. Every milestone in every state is at least 4.5:1 at
     1440, 390 and 320px wide; the closest is the next one's day count, 4.53:1.
 - **The countdown's night is dark so that its white words can be read.**
   Until December 30, 2026 its blue was `#667eea` and its pink `#f093fb`, which
@@ -721,7 +721,8 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
   of the 141 lines read were under the limit, the faintest 1.7:1. Kyle asked
   for the clock's faint words to be made readable. The night is now `#3144b5`,
   `#6236a0` and `#9c2f9f` wherever it appears: the sky, the next milestone, the
-  form's button, the pop-up and the celebration. The bar's fill is darker too.
+  form's button, the pop-up and the celebration. Each is named once, on `body`:
+  `--night-blue`, `--night-violet`, `--night-pink`. The bar's fill is darker too.
   Do not lighten the blue: `#3448bd` would leave the trail's names at 4.46:1 in
   the corner of a short window (worked out, not measured).
   - **In both modes** the trail dims only the icons of the stops ahead, not
@@ -732,9 +733,15 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
     dark words on their orange (white was 2.2:1), and "Where?" is less dimmed.
   - **With reduced motion the celebration had no background,** only the
     animation did, so its words lay over the page's own.
+  - **Counting up, the percentage was faint on a bar about half full,** where it
+    lies on the orange: 4.3:1, until the bar was about two thirds full. It is
+    `#1f1626` now, like the pop-up: at least 5.9:1 at nine fill levels and four
+    sizes. The gate had missed it, because it read the bar as it stood that day,
+    83.8% full.
   - `figures-audit.mjs` reads every word in view, down the page a screen at a
-    time, at four sizes in both modes, with the form open. The lowest is the
-    next milestone's day count, 4.54:1. It draws a frame before it reads where
+    time, at four sizes in both modes, with the form open and the bar half full,
+    and then the celebration with reduced motion. The lowest is the next
+    milestone's day count, 4.54:1. It draws a frame before it reads where
     the words are, because the form's 10px gap came only with the first
     photograph, and it looks again when the page's height changed meanwhile.
 - **The title starts below the back link** on a touch screen, and in any window
@@ -744,7 +751,9 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
   beside the link, and nothing moved there. A tablet held sideways gets the
   room below as well: in DejaVu Sans, a wide font like the Verdana that an iPad
   should use (not checked on one), the title fits beside the link only from
-  1150px. `figures-audit.mjs` checks four sizes by touch in both modes.
+  1150px. `figures-audit.mjs` checks five sizes by touch, a tablet held sideways
+  among them, and a 900px window with a mouse, in both modes. The first four met
+  both halves of the rule, so losing either half would have gone unseen.
 - **High contrast was never on until December 30, 2026.** The five blocks
   written for it, two in `countdown/styles.css`, two in `countdown/journal.css`
   and one in `year/styles.css`, asked for `prefers-contrast: high`. The value

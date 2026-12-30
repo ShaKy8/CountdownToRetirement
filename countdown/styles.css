@@ -103,7 +103,10 @@ body {
     /* Theme tokens (countdown / night defaults; count-up overrides below).
        The night is this dark for its white words: on the blue and pink it
        had until December 30, 2026 they were as faint as 1.7:1. */
-    --bg-gradient: linear-gradient(135deg, #3144b5 0%, #6236a0 50%, #9c2f9f 100%);
+    --night-blue: #3144b5;
+    --night-violet: #6236a0;
+    --night-pink: #9c2f9f;
+    --bg-gradient: linear-gradient(135deg, var(--night-blue) 0%, var(--night-violet) 50%, var(--night-pink) 100%);
     --text-color: #fff;
     --stars-opacity: 1;
     /* The sky arc: the body, the glow at the far horizon, and the ink of
@@ -493,7 +496,7 @@ body:not(.mode-countup) .trail-sun {
     font-size: 0.95rem;
     border: none;
     border-radius: 6px;
-    background: linear-gradient(135deg, #3144b5, #6236a0);
+    background: linear-gradient(135deg, var(--night-blue), var(--night-violet));
     color: white;
     cursor: pointer;
     font-weight: bold;
@@ -1064,7 +1067,7 @@ a.entry-title:focus-visible {
 
 /* Active milestone (approaching) */
 .milestone.active {
-    background: linear-gradient(135deg, #3144b5, #6236a0);
+    background: linear-gradient(135deg, var(--night-blue), var(--night-violet));
     border: 3px solid #f5576c;
     transform: scale(1.08);
     box-shadow: 0 0 25px rgba(245, 87, 108, 0.6), 0 8px 20px rgba(0, 0, 0, 0.3);
@@ -1201,7 +1204,7 @@ a.entry-title:focus-visible {
     position: fixed;
     top: 15px;
     right: 15px;
-    background: linear-gradient(135deg, #3144b5, #6236a0);
+    background: linear-gradient(135deg, var(--night-blue), var(--night-violet));
     color: white;
     padding: 12px 20px;
     border-radius: 8px;
@@ -1268,7 +1271,7 @@ a.entry-title:focus-visible {
     font-size: 1.5rem;
     font-weight: bold;
     color: #fff;
-    background: linear-gradient(135deg, #3144b5 0%, #6236a0 100%);
+    background: linear-gradient(135deg, var(--night-blue) 0%, var(--night-violet) 100%);
     border: 3px solid #fff;
     border-radius: 50px;
     cursor: pointer;
@@ -1281,15 +1284,14 @@ a.entry-title:focus-visible {
 .reset-button:hover {
     transform: translateY(-5px) scale(1.05);
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
-    background: linear-gradient(135deg, #6236a0 0%, #3144b5 100%);
+    background: linear-gradient(135deg, var(--night-violet) 0%, var(--night-blue) 100%);
 }
 
 @keyframes rainbow {
-    0% { background: linear-gradient(135deg, #3144b5 0%, #6236a0 50%, #9c2f9f 100%); }
-    25% { background: linear-gradient(135deg, #9c2f9f 0%, #3144b5 50%, #6236a0 100%); }
-    50% { background: linear-gradient(135deg, #6236a0 0%, #9c2f9f 50%, #3144b5 100%); }
-    75% { background: linear-gradient(135deg, #3144b5 0%, #9c2f9f 50%, #6236a0 100%); }
-    100% { background: linear-gradient(135deg, #3144b5 0%, #6236a0 50%, #9c2f9f 100%); }
+    0%, 100% { background: var(--bg-gradient); }
+    25% { background: linear-gradient(135deg, var(--night-pink) 0%, var(--night-blue) 50%, var(--night-violet) 100%); }
+    50% { background: linear-gradient(135deg, var(--night-violet) 0%, var(--night-pink) 50%, var(--night-blue) 100%); }
+    75% { background: linear-gradient(135deg, var(--night-blue) 0%, var(--night-pink) 50%, var(--night-violet) 100%); }
 }
 
 @keyframes spin {
@@ -1605,8 +1607,9 @@ body.mode-countup .progress-bar {
     background: rgba(58, 47, 69, 0.12);
 }
 
+/* From about half full the words lie on the orange. */
 body.mode-countup .progress-text {
-    color: #3a2f45;
+    color: #1f1626;
 }
 
 body.mode-countup .back-link {
