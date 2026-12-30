@@ -294,10 +294,22 @@ branyontech/               # the checkout (the GitHub repo is CountdownToRetirem
     four lines and runs 8px over). Old stylesheet against new: links, titles
     and cards identical at eight sizes; of 340 phone sizes 123 scrolled and
     73 do now, none worse; the 404 page went from 59 to 35. The gate checks
-    both, eleven sizes in all. Still over, and left alone: 390 to 440px wide
-    under 672px tall (8px at 390×664), 320px wide from 720 to 822px tall
-    (103px at 720) and from 900 to 933px (34px at 900), and every width up
-    to 440px at 600px tall or less.
+    both.
+  - **390×664 and 320×720 fit too, since the same day.** They ran 8px and
+    103px over. 390×664 takes the same trims, for 381 to 480px wide under
+    680px tall, with the sentence at full size (16px to spare, 11px at
+    393×659). At 320×720 the chrome could not do it: links are full size
+    from 720px tall, the groups took 601px, and beside their titles two
+    links broke in two and two pairs came apart. So under 360px wide and
+    from 720 to 899px tall the titles sit above their links, as on the
+    cards (8px to spare at 320×720). The links' size and the 12.8px and
+    20px between them are the same; between groups the air went from 13.8px
+    to 25.2px, because the title is in it. Old stylesheet against new:
+    nothing moved at 22 other sizes, and of the 340 phone sizes 73 scrolled
+    and 56 do now, none worse. The gate checks both, thirteen sizes in all.
+    Still over, and left alone: 390 to 440px wide under 648px tall (8px at
+    640), 320px wide from 900 to 933px tall (34px at 900), every width up to
+    440px at 620px tall or less, and 320×720 in Noto Sans (12px).
 - **The links are five titled cards** (chosen by Kyle, September 27, 2026):
   Retirement (the clock, the year in review) · Weather · Play (ONE PUTT, SLINGSHOT) · Property (Fish
   Hatchery) · Reach me (the address, GitHub), in that order — the clock
