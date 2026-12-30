@@ -287,6 +287,9 @@ async function faintest(extra = '') {
   const read = lines.map(l => ({ ...l, ratio: Math.min(...l.px.map(([a, b]) => Sky.contrast(Sky.luminance(a), Sky.luminance(b)))) }));
   return { states: new Set(read.map(l => l.state)).size, ...read.sort((a, b) => a.ratio - b.ratio)[0] };
 }
+// A photograph of the whole page has no scrollbar, and the page gets its own
+// back just after: about one time in ten the words were read 7px off.
+await S('Emulation.setScrollbarsHidden', { hidden: true });
 for (const mode of ['countup', 'countdown']) {
   await load(mode, true);
   // A known day with some milestones passed, one next and some still to come.
