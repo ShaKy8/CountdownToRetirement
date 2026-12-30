@@ -1422,7 +1422,7 @@ a.entry-title:focus-visible {
 /* ========================================
    HIGH CONTRAST MODE SUPPORT
    ======================================== */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
     body {
         background: #000;
     }
@@ -1438,6 +1438,32 @@ a.entry-title:focus-visible {
 
     .progress-fill {
         background: #FFD700 !important;
+    }
+
+    /* Each of these brings a gradient or a tint of its own. */
+    .back-link,
+    .date-setter button,
+    .notification,
+    .milestone,
+    .progress-text {
+        background: #000 !important;
+        color: #fff !important;
+    }
+
+    .date-setter button,
+    .notification {
+        border: 2px solid #fff;
+    }
+
+    .progress-text {
+        padding: 0 8px;
+    }
+
+    /* And a milestone still to come is dimmed, twice. */
+    .milestone,
+    .milestone .milestone-text,
+    .milestone .milestone-days {
+        opacity: 1 !important;
     }
 
     .title,
@@ -1733,7 +1759,7 @@ body.mode-countup .trail {
 }
 
 /* High contrast: never put dark plum text on a black background */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
     body.mode-countup {
         --bg-gradient: #000;
         --text-color: #fff;

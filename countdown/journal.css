@@ -435,7 +435,7 @@ body.mode-countup .shelf-section {
     .spine { transition: none; }
 }
 
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
     body.mode-countup .coming-section,
     body.mode-countup .places-section,
     body.mode-countup .shelf-section,
@@ -517,7 +517,7 @@ body.mode-countup .shelf-section {
     .spine-credits { font-size: 8px; }
     .spine-credit-extra { font-size: 6px; }
 }
-@media (prefers-contrast: high), (forced-colors: active) {
+@media (prefers-contrast: more), (forced-colors: active) {
     .spine--edition, .spine--edition .spine-name { color: ButtonText; background: ButtonFace; }
     .spine--edition { border: 1px solid ButtonText; }
 }

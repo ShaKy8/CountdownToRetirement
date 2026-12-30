@@ -2353,7 +2353,7 @@ describe('BUSINESS SITE - Personal stats file', () => {
         assert.ok(panelRules.length > 0, 'The panel should have rules to check');
         panelRules.forEach(rule => assert.ok(!/mask-image|overflow/.test(rule),
             'Neither a mask nor an overflow belongs on the panel'));
-        assert.ok(/prefers-contrast: high[\s\S]*\.entry-list\.has-more-below \{[^}]*mask-image: none/.test(countdownCss),
+        assert.ok(/prefers-contrast: more[\s\S]*\.entry-list\.has-more-below \{[^}]*mask-image: none/.test(countdownCss),
             'High contrast should not be given a fade');
     });
 

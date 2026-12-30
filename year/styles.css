@@ -197,10 +197,11 @@ body {
     .back-link, .years a { font-size: 0.85rem; padding: 6px 10px; }
 }
 
-/* 2026's 24 projects are eight rows, 842px of slide: more than a small laptop's
-   window. The 500px floor leaves a phone held sideways as it is. */
+/* 2026's 24 projects made 842px of slide and the map 804px: more than a small
+   laptop's window. The 500px floor leaves a phone held sideways as it is. */
 @media (min-width: 601px) and (min-height: 500px) and (max-height: 859px) {
-    #s-built { padding-block: 32px 20px; }
+    #s-miles, #s-built { padding-block: 32px 20px; }
+    #s-miles .places-map { width: min(100%, 750px); }
     .built { row-gap: 6px; max-width: 820px; }
     .built li { padding-block: 5px; }
 }
@@ -209,9 +210,10 @@ body {
     html { scroll-behavior: auto; }
 }
 
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
     .slide { background: #000 !important; color: #fff !important; }
-    .stats > div, .chips li, .built li, .game, .milestones li, .booked li { background: #000 !important; border: 2px solid #fff; }
+    /* An outline takes no room, so a slide that fits its window still does. */
+    .stats > div, .chips li, .built li, .game, .milestones li, .booked li { background: #000 !important; outline: 2px solid #fff; outline-offset: -2px; }
 }
 
 /* One slide per page, so the year prints (or saves as a PDF) as a little book. */

@@ -701,6 +701,19 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
 - **Celebration:** The CONGRATULATIONS overlay only plays when a countdown reaches zero while the page is open, then transitions to count-up without a reload.
 - **Customizable Date:** Collapsed behind "Not retired yet? Set your date"; accepts 1950-01-01 through 50 years ahead (stored in localStorage).
 - **Metric assumptions:** 8 work hours/day, 2 commutes of 30 minutes, 3 meetings and 1 alarm per workday, as constants at the top of `calc.js`.
+- **High contrast was never on until December 30, 2026.** The five blocks
+  written for it, two in `countdown/styles.css`, two in `countdown/journal.css`
+  and one in `year/styles.css`, asked for `prefers-contrast: high`. The value
+  is `more`, so nothing matched. Switching them on showed what they had missed
+  on the clock, fixed inside the same blocks: the percentage was white on the
+  gold bar (1.4:1), each kind of milestone kept its own gradient and dimming
+  (2.0 to 3.7:1), and so did the date form's buttons (2.2:1), the pop-up and
+  the see-through back link. All of them are now white on black. On `/year/`
+  the boxes' white rim is an outline and not a border, which would have made
+  the projects slide 4px too tall at 1280x720. Measured on the pixels on
+  geekom1 at 1280x800, counting up and down, with the form open, and on
+  `/year/`: no text under 4.5:1 (3:1 when large). `journal-audit.mjs` asks for
+  more contrast on both pages and fails when one of these rules is not on.
 
 ### Coming up · Places · the bookshelf (/countdown/)
 
@@ -795,20 +808,21 @@ here too; it is the Retirement card's second link ("Look back on my year").
   Its 400s are tested to reach no upstream, like the other routes.
 - **Each sky carries its ink** (dark to golden hour, white from sunset), and a
   test checks the ink against both ends of all ten gradients.
-- **The projects slide is tighter on a small laptop** (December 30, 2026).
-  The six projects added that day made 24: eight rows, 842px of slide, so it
-  was 122px too tall at 1280x720, 74 at 1366x768 and 42 at 1280x800. In
-  windows at least 601px wide and 500-859px tall the slide's padding, the
-  gaps between rows and the boxes' own padding are smaller, and the list may
-  be 820px wide, which keeps "ATMOS//NET on the desktop" on one line (from
-  824px it would take a fourth column). It now needs 692px. No text changed
-  size. The 500px floor leaves a phone held sideways alone. Compared box by
-  box on geekom1, the whole page is the same as before on nine upright and
-  six sideways phone sizes, two upright tablets and four windows 860px or
-  taller. `journal-audit.mjs` checks the three laptop sizes. Its limits: a
-  25th project in one year starts a ninth row and needs 63px more, and in
-  DejaVu Sans, the worst of the fonts tried, two names wrap and 1280x720 is
-  15px short.
+- **Two slides are tighter on a small laptop** (December 30, 2026). The six
+  projects added that day made 24: eight rows, 842px of slide, 122px too tall
+  at 1280x720, 74 at 1366x768 and 42 at 1280x800. The map had made the miles
+  slide 804px all along: 84, 36 and 4 too tall. In windows at least 601px
+  wide and 500-859px tall both slides have less padding, the projects' rows
+  and boxes are closer, their list may be 820px wide, which keeps "ATMOS//NET
+  on the desktop" on one line (from 824px it would take a fourth column), and
+  the map is 750px wide at most, not 820. They now need 692 and 697px. No text
+  changed size. The 500px floor leaves a phone held sideways alone. Compared
+  box by box on geekom1, the whole page is the same as before on nine upright
+  and six sideways phone sizes, two upright tablets and four windows 860px or
+  taller. `journal-audit.mjs` checks every slide at the three laptop sizes.
+  Its limits: a 25th project in one year starts a ninth row and needs 63px
+  more, and in DejaVu Sans, the worst of the fonts tried, two names wrap and
+  the projects are 15px too tall at 1280x720.
 
 ### ONE PUTT (/game/)
 - **One hole a day, rolling over at LOCAL midnight.** `putt.js` `puzzleDay()` keys

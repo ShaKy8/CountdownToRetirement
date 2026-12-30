@@ -15,8 +15,10 @@
  * there, or two pins whose 28px targets overlap; a dashed arc that is not a
  * trip still to come; a spine per book that is missing; any animation left
  * running under reduced motion; a year slide whose numbers are not the
- * rules'; a projects slide taller than a small laptop's window; a year page
- * that breaks when localStorage throws; console errors.
+ * rules'; a year slide taller than a small laptop's window; high-contrast
+ * rules that are not on, or leave the clock's milestones dim, when a reader
+ * asks for more contrast; a year page that breaks when localStorage throws;
+ * console errors.
  *
  *   PORT=8137 node scripts/dev-server.mjs &
  *   node scripts/journal-audit.mjs http://localhost:8137
@@ -74,9 +76,10 @@ try {
     const S = (m, p) => send(m, p, sessionId);
     await S('Runtime.enable'); await S('Page.enable');
     const E = async (expr) => (await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
-    const load = async (url, W, H, { reduce = false, before = '' } = {}) => {
+    const load = async (url, W, H, { reduce = false, contrast = false, before = '' } = {}) => {
         await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: W < 600 });
-        await S('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
+        await S('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' },
+            { name: 'prefers-contrast', value: contrast ? 'more' : 'no-preference' }] });
         const script = before ? (await S('Page.addScriptToEvaluateOnNewDocument', { source: before })).result?.identifier : null;
         current = `${url} at ${W}x${H}`;
         await S('Page.navigate', { url }); await wait(3200);
@@ -150,13 +153,36 @@ try {
     const anim = await E(`document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.journal-extra')).length`);
     check('reduced motion: the journal sections are still', anim === 0, anim, 0);
 
-    // The longest list on /year/. 2026's 24 projects made this slide 842px, more
-    // than a small laptop's window, until its spacing was tightened there.
+    // Small laptop windows. The miles map and 2026's 24 projects each made a
+    // slide taller than these until December 30, 2026.
+    const slides = `(() => {
+        const on = [...document.querySelectorAll('.slide')].filter((s) => !s.hidden);
+        const high = (s) => Math.round(s.getBoundingClientRect().height);
+        return { ids: on.map((s) => s.id).join(), tall: on.filter((s) => high(s) > innerHeight).map((s) => s.id + ' ' + high(s) + 'px').join(', ') };
+    })()`;
+    const fit = (name, r, h) => check(`${name}: every slide fits one screen`, /s-miles.*s-built/.test(r.ids) && !r.tall, r.tall || 'all fit', `<= ${h}px`);
     for (const [w, h] of [[1280, 720], [1366, 768], [1280, 800]]) {
         await load(`${ORIGIN}/year/?today=2026-12-31&year=2026`, w, h);
-        const b = await E(`({ tall: Math.round(document.getElementById('s-built').getBoundingClientRect().height), items: document.getElementById('p-list').children.length })`);
-        check(`${w}x${h} year: every project on one screen`, b.items > 0 && b.tall <= h, `${b.items} projects, ${b.tall}px`, `<= ${h}px`);
+        fit(`${w}x${h} year`, await E(slides), h);
     }
+
+    // A reader who asks for more contrast. Until December 30, 2026 the rules
+    // asked for "high", which no browser matches, so none was ever on.
+    const written = `(() => {
+        const m = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => /prefers-contrast/.test(r.media?.mediaText));
+        return { on: m.filter((r) => matchMedia(r.media.mediaText).matches).length, all: m.length };
+    })()`;
+    const lit = (page, r) => check(`high contrast ${page}: every rule written for it is on`, r.all > 0 && r.on === r.all, `${r.on} of ${r.all}`, 'all');
+    await load(`${ORIGIN}/countdown/?today=2026-12-31`, 1280, 800, { contrast: true });
+    lit('clock', await E(written));
+    const weak = await E(`[...document.querySelectorAll('.milestone-text, .milestone-days, .progress-text, .back-link, .date-setter button')].filter((e) => {
+        const s = getComputedStyle(e), box = getComputedStyle(e.closest('.milestone') || e);
+        return s.color !== 'rgb(255, 255, 255)' || s.opacity !== '1' || box.opacity !== '1' || box.backgroundColor !== 'rgb(0, 0, 0)' || box.backgroundImage !== 'none';
+    }).map((e) => e.textContent)`);
+    check('high contrast clock: what had its own colours is white on black', weak.length === 0, weak.length ? `${weak.length} are not, like "${weak[0]}"` : 'all', 'all');
+    await load(`${ORIGIN}/year/?today=2026-12-31&year=2026`, 1280, 720, { contrast: true });
+    lit('year', await E(written));
+    fit('high contrast 1280x720 year', await E(slides), 720);
 
     // The year page with game records, and with storage that throws.
     const seed = `(() => { try {
