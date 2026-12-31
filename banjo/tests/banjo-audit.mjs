@@ -989,7 +989,7 @@ try {
 
   // In real time, on a phone, at 180 clicks a minute: a measure of eight counts is two thirds of a second.
   const measureOf = m => `#lick-${RIVER} .pad[data-measure="${m}"]`, ownLoop = `#lick-${RIVER} .btns .check`;
-  const chosen = () => b.E(`({ on: [...new Set([...document.querySelectorAll('.pad[aria-pressed="true"]')].map(e => e.dataset.measure))].join(), said: document.querySelector('#lick-${RIVER} .hint').textContent, pads: document.querySelectorAll('.pad').length, playing: BanjoSound.playing() })`);
+  const chosen = (id = RIVER) => b.E(`({ on: [...new Set([...document.querySelectorAll('.pad[aria-pressed="true"]')].map(e => e.dataset.measure))].join(), said: document.querySelector('#lick-${id} .hint').textContent, pads: document.querySelectorAll('.pad').length, playing: BanjoSound.playing() })`);
   // Where the outline waited, the counts the light then took, whether it only went round between two of them, and how long each time round was.
   const rounds = ({ frames, starts, counts }, first, last) => {
     const lit = frames.filter(f => f.count.length === 1), turn = lit.filter(f => !f.wait).map(f => f.count[0]).filter((n, i, all) => n !== all[i - 1]), many = counts.filter(n => n >= first && n <= last).length;
@@ -1030,8 +1030,15 @@ try {
   while (await b.E('BanjoSound.playing()') && Date.now() - ends < 6000) await wait(60);
   row(now.playing === RIVER && now.pads === 0 && now.said === '' && Date.now() - ends < 3000, 'with Loop taken off again the buttons go, and the tab plays to its end and stops', `${((Date.now() - ends) / 1000).toFixed(1)} s later`);
   await b.click('.transport .check.loop'); const back = await laid(RIVER);
-  await press(TWO_DIGIT); const moved = await laid(TWO_DIGIT);
+  // After Stop a press does what the words under the tab say, as it does while the tab plays. The page does not follow the music here, so that it stands still under a press.
+  await tick('follow', false);
+  await b.click(measureOf(2)); await b.click(measureOf(3));
+  const afterStop = async m => { await b.click('.transport .halt'); await b.click(measureOf(m)); return chosen(); };
+  const lone = await afterStop(3), whole = await afterStop(3);
+  row(lone.on === '3' && lone.playing === RIVER && whole.on === '' && whole.playing === RIVER, 'after Stop too, one of several pressed is looped alone, and the only one pressed again gives the whole tab back', `"${lone.said}" then "${whole.said}"`);
+  await b.click(measureOf(2)); await tick('follow', true); await press(TWO_DIGIT); const moved = await laid(TWO_DIGIT), anew = await chosen(TWO_DIGIT);
   row(fits(back, 44) && fits(moved, 44) && !(await chosen()).said, 'Loop in the bar gives the tab played last its buttons, and Play on another takes them there', [back, moved].map(tells).join(' · '));
+  row(anew.playing === TWO_DIGIT && anew.on === '' && anew.said === 'Press a measure in the tab to loop just that one.', 'and the measure chosen in the one before is left behind', `"${anew.said}"`);
 
   // By keyboard. Each measure here is in two rows, and the button over its second half is for a finger only.
   const key = async (name, code, more = {}) => { for (const type of ['keyDown', 'keyUp']) await b.S('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...(type === 'keyDown' && name === 'Enter' ? { text: '\r' } : {}), ...more }); };
@@ -1059,6 +1066,41 @@ try {
   await b.E('window.__by = window.scrollBy; window.scrollBy = () => {}; true'); const leapt = await jumps(); await b.E('window.scrollBy = window.__by; true');
   row(Math.abs(steady) <= 1, 'the Play that is pressed stays where it is when the words under the tab before it go', `moved ${steady} px`);
   row(Math.abs(leapt) > 10, 'bite: were the page not moved along, it would jump away from the finger', `${leapt} px`);
+
+  // A tab that is not in hand has no buttons over its drawing. So these press the middle of a measure as it is drawn.
+  const inMeasure = (id, m) => b.E(`(() => {
+    const pre = document.querySelector('#lick-${id} pre'), L = __lit.labels('${id}'), l = L[${m} * L.length / BanjoTab.read(BanjoLicks.find(x => x.id === '${id}')).measures + 1];
+    scrollBy(0, pre.getBoundingClientRect().top + l.top - innerHeight / 3);
+    const z = pre.getBoundingClientRect();
+    return { x: z.left + l.x, y: z.top + (l.top + l.foot) / 2 };
+  })()`);
+  const mouse = (type, at) => b.S('Input.dispatchMouseEvent', { type, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...at });
+  const finger = async at => { await b.S('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await b.S('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(300); };
+  await open(BASE, SONGS, 1280, 800); await b.E(LIGHT); await tick('follow', false);
+  const idleAt = await inMeasure(RIVER, 2); await mouse('mousePressed', idleAt); await mouse('mouseReleased', idleAt);
+  await b.click('.transport .check.loop'); const before = await chosen();
+  const loopAt = await inMeasure(RIVER, 2); await mouse('mousePressed', loopAt); await mouse('mouseReleased', loopAt); now = await chosen();
+  row(before.playing === null && before.pads === 0 && now.playing === RIVER && now.on === '2' && now.said.startsWith('Looping measure 2.'), 'with Loop ticked in the bar, and not before, a measure pressed in a tab that was never played goes round', `${now.playing}, "${now.said}"`);
+  await b.E('BanjoSound.stop()');
+  // From beside the middle of a character: dragged from the exact middle of one, Chrome selects nothing.
+  const from = await inMeasure(WAY, 1); from.x += 3; const to = { x: from.x + 90, y: from.y };
+  await mouse('mousePressed', from); await mouse('mouseMoved', to); await mouse('mouseReleased', to);
+  const copied = await b.E('getSelection().toString().length'); now = await chosen();
+  row(copied > 3 && now.playing === null && now.pads > 0, 'and text dragged over in another one, to be copied, plays nothing', `${copied} characters`);
+  // A screen reader presses without moving the keyboard, here from a measure that the next tab does not have.
+  const spokenAt = await inMeasure(TWO_DIGIT, 2);
+  await b.E(`(() => { getSelection().removeAllRanges(); const last = [...document.querySelectorAll('.pad')].pop(); last?.focus({ preventScroll: true });
+    document.querySelector('#lick-${TWO_DIGIT} pre').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: ${spokenAt.x}, clientY: ${spokenAt.y} })); return document.activeElement === last; })()`);
+  now = await chosen(TWO_DIGIT);
+  row(now.playing === TWO_DIGIT && now.on === '2', 'a press from a screen reader, with the keyboard on a measure the tab does not have, plays it as well', `${now.playing}, "${now.said}"`);
+  await open(BASE, SONGS, 390, 844); await b.E(LIGHT); await tick('follow', false); await tick('loop', true); await b.click(play(RIVER));
+  await finger(await inMeasure(TWO_DIGIT, 3)); now = await chosen(TWO_DIGIT); const taken = await laid(TWO_DIGIT);
+  row(now.playing === TWO_DIGIT && now.on === '3' && fits(taken, 44) && !(await chosen()).said, 'a finger on a measure of another tab than the one that plays takes the loop and the buttons there', `${now.playing}, "${now.said}"`);
+  await open(BASE, PAGE, 390, 844); await b.E(LIGHT); await tick('follow', false); await tick('loop', true);
+  await finger(await inMeasure(ONE, 0)); const once = await chosen(ONE);
+  await b.E('BanjoSound.stop()'); await finger(await inMeasure(ONE, 0)); const twice = await chosen(ONE);
+  row(once.playing === ONE && twice.playing === ONE && !once.said && !twice.said, 'a tab of a single measure plays when that is pressed, after Stop too, and has no words about pressing another', `${once.playing}, ${twice.playing}, "${once.said}${twice.said}"`);
+  await b.E('BanjoSound.stop()');
 
   // The edge of a measure that goes round, and of one that does not, against the card, read off the screen.
   const edges = async () => {

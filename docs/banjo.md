@@ -54,10 +54,14 @@ Music group after the guitar, and on the 404 page too.
   new speed waited for the tab to come round again, so with Loop off it did
   nothing. How it works was chosen for him and can be changed: one speed and one
   Loop for the whole page, shown under every tab; a press on − or + is four
-  clicks; and with Loop on, each measure of the tab played last is a button over
-  the drawing. A press on one loops it alone and starts the tab if it is not
-  playing, a press on a second one loops from the one to the other, and a press on
-  the only one gives the whole tab back. Another page starts at 60 with Loop off.
+  clicks; and with Loop on, each measure of the tab that was pressed last is a
+  button over the drawing. A press on one loops it alone and starts the tab if it
+  is not playing, a press on a second one loops from the one to the other, and a
+  press on the only one gives the whole tab back. A press on the drawing of any
+  other tab does the same there, and the buttons move to it. They are over one tab
+  at a time because the songs page has 690 measures, too many to go through with
+  the Tab key. From the keyboard, Play or Loop under a tab brings them. Another
+  page starts at 60 with Loop off.
 - **The light.** The measure in play is tinted and the count in play is darker.
   Through the count-in there is an outline instead. The page follows the row in
   play, and leaves a reader who scrolls away alone until they scroll back. The
@@ -75,7 +79,7 @@ PORT=8137 node scripts/dev-server.mjs
 PORT=8238 node server.js              # sends the content policy, which the dev server does not
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # six minutes
 
-node banjo/tests/bites.cjs            # plants 3,158 mistakes, one at a time: well over an hour
+node banjo/tests/bites.cjs            # plants 3,159 mistakes, one at a time: about three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each

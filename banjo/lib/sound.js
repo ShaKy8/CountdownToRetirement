@@ -173,9 +173,9 @@
             const now = c.currentTime, until = now + by, here = run.at + (done - run.when) / run.six, [first, last] = span();
             // A hundredth of a sixteenth is left for rounding.
             if (looped() && (here < run.start ? run.start !== first : here < first - 0.01 || here > last + 0.01)) { play(lick, get); return; }
-            // A new speed holds from there. So does the old one when the page was held up for longer than that: put into the past, the
-            // notes would all sound at once.
-            if (T.sixteenth(get().tempo) !== run.six || done < now) begin(Math.max(done, now + 0.03), here, run.start);
+            // A new speed holds from there, but not once the tab is over: it would move the end, and the last note rings for as long at any
+            // speed. The old one does when the page was held up for longer than that: put into the past, the notes would all sound at once.
+            if ((here < last && T.sixteenth(get().tempo) !== run.six) || done < now) begin(Math.max(done, now + 0.03), here, run.start);
             for (;;) {
                 const m = todo[0], more = m && m.t < last;
                 if (due(more ? m.t : last) >= until) break;

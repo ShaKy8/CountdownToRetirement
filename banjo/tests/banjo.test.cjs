@@ -668,6 +668,19 @@ test('sound: with Loop off again the tab is played on to its end, and Loop put o
     assert.strictEqual(again.sound.playing(), 'roll-forward-reverse');
 });
 
+test('sound: the last note rings for a second and a half, whatever speed is set while it does', () => {
+    for (const [before, after] of [[180, 60], [30, 180]]) {
+        const { sound, go } = soundOnAClock(), set = { tempo: before, loop: false, countIn: false }, end = 0.08 + 16 * T.sixteenth(before);
+        sound.play(named('roll-forward-reverse'), () => set);
+        go(end + 0.3);
+        set.tempo = after;
+        go(end + 1.45);
+        assert.strictEqual(sound.playing(), 'roll-forward-reverse', before + ' to ' + after + ' cuts it short');
+        go(end + 1.55);
+        assert.strictEqual(sound.playing(), null, before + ' to ' + after + ' makes it go on');
+    }
+});
+
 test('sound: the count-in keeps to the slider too', () => {
     const { sound, go, clicks, notes } = soundOnAClock(), set = { tempo: 60, loop: false, countIn: true };
     sound.play(named('roll-forward-reverse'), () => set);

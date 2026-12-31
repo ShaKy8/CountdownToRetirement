@@ -95,6 +95,14 @@
         hint.setAttribute('aria-live', 'polite');
         row.append(play, el('span', 'small word', 'Speed'), speed(), check('loop', 'Loop', set.loop, on => { set.loop = on; take(t); }), hint);
         sheet.appendChild(pre);
+        // With Loop on, a press on a tab that is not in hand takes it up, and counts for the measure it falls on. Text dragged over to be
+        // copied ends in a click too.
+        pre.addEventListener('click', e => {
+            if (!set.loop || here === t || !getSelection().isCollapsed) return;
+            take(t);
+            const pad = document.elementFromPoint(e.clientX, e.clientY).closest('.pad');
+            if (pad) pad.click();
+        });
         slot.appendChild(sheet);
         (lick.outside || []).forEach(o => slot.appendChild(el('p', 'small', 'Outside ' + lick.scale + ': ' + T.NAMES[o.pc] + ', ' + o.why + '.')));
         slot.appendChild(row);
@@ -225,8 +233,8 @@
         asked = requestAnimationFrame(step);
     });
 
-    // With Loop on, each measure of the tab in hand, the one whose Play or Loop was pressed last, is a button over its drawing. In rows of
-    // half a measure the second half is one too, for a finger only.
+    // With Loop on, each measure of the tab in hand, the one that was pressed last, is a button over its drawing. In rows of half a measure
+    // the second half is one too, for a finger only.
     const picks = el('div', 'picks');
     let here = null;
     picks.setAttribute('role', 'group');
@@ -247,7 +255,7 @@
         picks.textContent = '';
         if (!here) return;
         const { measure, measures } = T.read(here.lick), rows = here.pre.querySelectorAll('span');
-        if (!set.loop || measures < 2) { here.hint.textContent = ''; return; }
+        if (!set.loop) { here.hint.textContent = ''; return; }
         for (let m = 0; m < measures; m++) for (const half of here.per < 1 ? [0, 8] : [0]) {
             const pad = el('button', 'pad'), spot = T.spot(here.lick, here.per, m * measure + half);
             pad.type = 'button';
@@ -259,7 +267,8 @@
         }
         here.pre.after(picks);
         mark();
-        if (held) picks.querySelector('[data-measure="' + held + '"]').focus({ preventScroll: true });
+        // A shorter tab may not have that measure.
+        if (held) picks.querySelector('[data-measure="' + held + '"]')?.focus({ preventScroll: true });
     }
     // What the loop goes over, on the drawing and in words.
     function mark() {
@@ -269,16 +278,15 @@
             pad.setAttribute('aria-label', 'Loop ' + names[m]);
             pad.setAttribute('aria-pressed', String(m >= first && m <= last));
         });
-        here.hint.textContent = !set.part ? 'Press a measure in the tab to loop just that one.'
+        here.hint.textContent = names.length < 2 ? '' : !set.part ? 'Press a measure in the tab to loop just that one.'
             : first === last ? 'Looping ' + names[first] + '. Press another to stretch the loop to it, or this one again for the whole tab.'
             : 'Looping ' + names[first] + ' to ' + names[last] + '. Press one to loop it alone.';
     }
-    // A press is heard: it starts a tab that is not playing. Then a measure that is in the loop already is not a new choice.
+    // A press is heard: it starts a tab that is not playing.
     function press(m) {
-        const plays = S.playing() === here.lick.id;
-        if (plays || !set.part || m < set.part[0] || m > set.part[1]) set.part = T.choose(set.part, m);
+        set.part = T.choose(set.part, m);
         mark();
-        if (!plays) S.play(here.lick, () => set);
+        if (S.playing() !== here.lick.id) S.play(here.lick, () => set);
     }
 
     // As many measures to a row as the measured width holds: four, two, one, or half of one.
