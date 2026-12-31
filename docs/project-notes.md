@@ -876,10 +876,10 @@ here too; it is the Retirement card's second link ("Look back on my year").
   January 31 and the new one from February 1. `?year=` and the year links at
   the top still open either. The clock's link follows the same rule: "Your
   2026 in review →" in January, "Your 2027 so far →" after it. To see it early:
-  `/year/?today=2027-01-01`. That finished year's last slide lists what is
-  booked until February 1, and "See you in 2027." goes when 2027 begins
-  (December 31): opening on 2026 had hidden the Panama trip all January and
-  left that line up.
+  `/year/?today=2027-01-01`. Through January that page's last slide also lists
+  what is booked, and "See you in 2027." shows only until 2027 begins. Both
+  were added on December 31, 2026, before they were needed: without them the
+  Panama trip would have been missing all January.
 - **The cover's days are all those since retirement** (December 30, 2026),
   from the clock's own `computeElapsedDays`, so the two pages agree: 307 when
   2026 ends, 339 on February 1, 2027. They were the year's own days until

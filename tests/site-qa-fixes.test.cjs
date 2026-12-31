@@ -39,12 +39,15 @@ test('The year review opens on the finished year through January, then on the ne
 
 test('The year review counts every day since retirement, as the clock does, up to the end of its year', () => {
   const calc = require('../countdown/calc.js'), { yearStats } = require('../countdown/journal.js');
-  const days = (year, ...today) => yearStats({}, year, new Date(...today), calc, new Date(calc.DEFAULT_RETIREMENT_ISO)).retiredDays;
+  const on = (year, ...today) => yearStats({}, year, new Date(...today), calc, new Date(calc.DEFAULT_RETIREMENT_ISO));
+  const days = (...at) => on(...at).retiredDays;
   assert.equal(days(2026, 2026, 11, 30), 306);
   assert.equal(days(2026, 2027, 0, 1), 307);
   assert.equal(days(2026, 2027, 1, 1), 307);
   assert.equal(days(2027, 2027, 1, 1), 339);
   assert.equal(days(2027, 2028, 1, 1), 672);
+  // The weekday counts too, through each year's last day and from its first: January 1, 2027 is a Friday.
+  assert.deepEqual([2026, 2027].map((year) => on(year, 2027, 0, 1).alarms), [219, 1]);
 });
 
 test('The last slide lists what is booked on the year the review opens on, and says "See you in 2027." only until 2027', () => {
