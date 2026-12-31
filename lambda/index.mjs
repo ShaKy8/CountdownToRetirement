@@ -146,9 +146,10 @@ const AIR_TIMEOUT_MS = 4000;
  * What /api/observations gets to walk outward through the nearest stations,
  * in all. Each request used to carry its own 8 s, so a weather.gov that
  * accepted connections and never answered cost five stations at 8 s each:
- * 40 s for one panel, when this function is stopped at 25. In 14 days of its
- * log (to December 31, 2026) five answers took 5.2 to 8.2 s, station list
- * included, and one lookup took 16.1 s with two stations hung.
+ * 40 s for one panel. Real answers rarely come close. In 14 days no walk on
+ * the local server passed SLOW_MS; on the public site (to December 31, 2026)
+ * five lookups took 5.2 to 8.2 s, station list included, and a sixth took
+ * 16.1 s with two stations hung.
  */
 const STATION_WALK_MS = 8000;
 /**
