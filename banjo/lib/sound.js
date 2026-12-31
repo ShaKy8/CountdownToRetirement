@@ -20,6 +20,9 @@
     // Broad peaks standing in for a banjo head, as [Hz, Q, gain]. Set by ear, not measured from an instrument.
     const HEAD = [[420, 3, 0.9], [760, 4, 0.7], [1350, 4, 0.5], [2700, 3, 0.6]];
     const LEVEL = 1.6;
+    // How far ahead of the ear the notes go on the clock, in seconds. A change of speed is heard after this long at most, and a page
+    // held up for less than this leaves no gap in the music.
+    const AHEAD = 0.2;
     // Four notes to a click: a click every half measure, on counts 1 and 3.
     // A measure of three beats has no half, so there the click is on every beat.
     const clickOf = measure => (measure === T.MEASURE ? measure / 2 : measure / 3);
@@ -104,24 +107,24 @@
         s.connect(f); f.connect(g); g.connect(ch.head); s.start(t); s.stop(t + 0.02);
     }
 
+    /** A lick as what happens in it, in order: a string picked, or the note ringing on it moved, by a slur from the note at `was`. */
+    const moves = lick => T.voices(lick).flatMap(n => [{ t: n.t, s: n.s, midi: n.midi }].concat(
+        n.bends.map((b, i) => ({ t: b.t, s: n.s, midi: b.midi, was: i ? n.bends[i - 1].t : n.t, slide: b.kind === 's' })))).sort((x, y) => x.t - y.t);
+
     /**
-     * Put one pass of a lick on the clock, `six` seconds to a sixteenth.
-     * `open` holds the note ringing on each string, and carries over to the
-     * next pass so a loop cuts a string the same way the lick itself does.
+     * Put one of them on the clock at `t`, with `six` seconds to a sixteenth. `open` holds the note ringing on each string, and carries
+     * over from one time round to the next, so a loop cuts a string the same way the lick itself does. A slur from a note before `from`,
+     * where a loop of some measures starts, has no note to move, so that one is picked.
      */
-    function schedule(ch, lick, t0, six, open) {
-        T.voices(lick).forEach(n => {
-            const t = t0 + n.t * six;
-            if (open[n.s]) open[n.s].stop(t);
-            const ringing = open[n.s] = pluck(ch, n.midi, t);
-            pick(ch, t);
-            let was = n.t;
-            n.bends.forEach(b => {
-                // A slide spends most of its note getting there and arrives on time.
-                ringing.bend(b.midi, t0 + b.t * six, b.kind === 's' ? Math.min(0.08, (b.t - was) * six * 0.7) : 0);
-                was = b.t;
-            });
-        });
+    function put(ch, m, t, six, open, from) {
+        if (m.was >= from) {
+            // A slide spends most of its note getting there and arrives on time.
+            open[m.s].bend(m.midi, t, m.slide ? Math.min(0.08, (m.t - m.was) * six * 0.7) : 0);
+            return;
+        }
+        if (open[m.s]) open[m.s].stop(t);
+        open[m.s] = pluck(ch, m.midi, t);
+        pick(ch, t);
     }
 
     function tick(ch, t, first) {
@@ -132,41 +135,73 @@
     }
 
     /**
-     * Play a lick. get() returns { tempo, loop, countIn } and is asked again
-     * before every pass, so a change of tempo is heard on the next time round.
-     * tempo is clicks a minute, four notes to a click.
+     * Play a lick. get() returns { tempo, loop, part, countIn }. It is asked again all the way through, so a change is heard on the next
+     * note. tempo is clicks a minute, four notes to a click. part is the first and the last measure of a loop, counted from 0: without
+     * one, the loop is the whole lick. When it changes, the music goes on if it is in the new one, and otherwise starts again there.
      */
     function play(lick, get) {
         stop();
         const c = ensure();
         if (!c) return false;
-        const ch = chain(c), s = sess = { lick, ch, open: {}, timer: 0, passes: [] };
-        const r = T.read(lick), CLICK = clickOf(r.measure), span = r.measures * r.measure, first = Math.min(...T.voices(lick).map(n => n.t));
+        const s = sess = { lick, ch: chain(c), timer: 0, runs: [] }, open = {};
+        const { measure, measures } = T.read(lick), all = moves(lick), CLICK = clickOf(measure);
+        // From where to where it plays, in sixteenths.
+        const looped = () => { const o = get(); return o.loop && o.part; };
+        const span = () => { const [first, last] = looped() || [0, measures - 1]; return [first * measure, (last + 1) * measure]; };
         notify();
-        let t0 = c.currentTime + 0.08;
-        if (get().countIn) {
-            // Two measures of clicks: four of them, or six where a measure has three beats.
-            const click = CLICK * T.sixteenth(get().tempo), clicks = 2 * r.measure / CLICK;
-            for (let i = 0; i < clicks; i++) tick(ch, t0 + i * click, i === 0);
-            t0 += clicks * click;
-            // A pickup comes in part-way through its measure: keep clicking up to its first note, so the ear knows where count 1 was.
-            for (let at = 0; at < first; at += CLICK) tick(ch, t0 + at * T.sixteenth(get().tempo), at === 0);
-        }
-        const pass = start => {
-            const o = get(), six = T.sixteenth(o.tempo), end = start + span * six;
-            schedule(ch, lick, start, six, s.open);
-            // This pass goes on the clock while the one before it still sounds, and may have another tempo: at() needs both.
-            s.passes = s.passes.slice(-1).concat({ start, six });
-            s.timer = setTimeout(() => {
-                if (sess !== s) return;
-                // A late timer must not schedule into the past: the notes would all sound at once.
-                if (get().loop) pass(Math.max(end, c.currentTime + 0.03));
-                else s.timer = setTimeout(() => { if (sess === s) stop(); }, Math.max(0, (end + 1.5 - c.currentTime) * 1000));
-            }, Math.max(0, (end - c.currentTime - 0.2) * 1000));
+        const [start, end] = span();
+        let from = start, todo = all.filter(m => m.t >= from), done = c.currentTime + 0.08, run;
+        // A run is a stretch at one speed: place `at` sounds at `when`, and before `start` the lick is still being counted in. Up to a
+        // second of them is kept, because the ear is behind the clock.
+        const begin = (when, at, startsAt) => {
+            run = { when, at, six: T.sixteenth(get().tempo), start: startsAt };
+            s.runs = s.runs.filter((x, i, runs) => i === runs.length - 1 || runs[i + 1].when > c.currentTime - 1).concat(run);
         };
-        pass(t0);
+        const due = t => run.when + (t - run.at) * run.six;
+        const counted = get().countIn ? 2 * measure : 0;
+        if (counted) {
+            // Two measures of clicks: four of them, or six where a measure has three beats. A pickup comes in part-way through its
+            // measure: they go on up to its first note, so the ear knows where count 1 was.
+            const first = Math.min(end, ...todo.slice(0, 1).map(m => m.t)), clicks = [];
+            for (let t = start - counted; t < first; t += CLICK) clicks.push({ t, click: true, high: t === start || t === start - counted });
+            todo = clicks.concat(todo);
+        }
+        begin(done, start - counted, start);
+        const step = s.step = (by = AHEAD) => {
+            clearTimeout(s.timer);
+            // All up to `done` is on the clock, and that is as far as place `here`.
+            const now = c.currentTime, until = now + by, here = run.at + (done - run.when) / run.six, [first, last] = span();
+            // A hundredth of a sixteenth is left for rounding.
+            if (looped() && (here < run.start ? run.start !== first : here < first - 0.01 || here > last + 0.01)) { play(lick, get); return; }
+            // A new speed holds from there. So does the old one when the page was held up for longer than that: put into the past, the
+            // notes would all sound at once.
+            if (T.sixteenth(get().tempo) !== run.six || done < now) begin(Math.max(done, now + 0.03), here, run.start);
+            for (;;) {
+                const m = todo[0], more = m && m.t < last;
+                if (due(more ? m.t : last) >= until) break;
+                if (more) {
+                    todo.shift();
+                    if (m.click) tick(s.ch, due(m.t), m.high); else put(s.ch, m, due(m.t), run.six, open, from);
+                } else if (get().loop) {
+                    from = first;
+                    todo = all.filter(x => x.t >= from);
+                    // Without a gap, unless Loop was put on while the last note rang.
+                    begin(Math.max(due(last), done), from, 0);
+                } else {
+                    // The last note rings for a second and a half, and Loop may still be put on.
+                    if (now >= due(last) + 1.5) { stop(); return; }
+                    break;
+                }
+            }
+            done = Math.max(done, until);
+            s.timer = setTimeout(step, 30);
+        };
+        step();
         return true;
     }
+
+    /** Put a second of notes on the clock now, for a page that is about to be busy: on a slow phone, drawing every tab again takes half of one. */
+    const ahead = () => { if (sess) sess.step(1); };
 
     function stop() {
         if (!sess) return;
@@ -182,8 +217,8 @@
     function at() {
         if (!sess) return null;
         // The clock runs ahead of the ear by the time a speaker, or a pair of wireless headphones, takes to sound.
-        const now = ctx.currentTime - (ctx.outputLatency || 0), begun = sess.passes.filter(p => p.start <= now), p = begun.pop() || sess.passes[0];
-        return (now - p.start) / p.six;
+        const now = ctx.currentTime - (ctx.outputLatency || 0), run = sess.runs.filter(x => x.when <= now).pop() || sess.runs[0], t = run.at + (now - run.when) / run.six;
+        return t < run.start ? t - run.start : t;
     }
 
     /** One pass of a lick as samples, with no speaker and no gesture: what the browser check measures. */
@@ -191,12 +226,13 @@
         const OAC = root.OfflineAudioContext || root.webkitOfflineAudioContext;
         const rate = 48000, six = T.sixteenth(tempo), t0 = 0.05;
         const r = T.read(lick), c = new OAC(1, Math.ceil((t0 + r.measures * r.measure * six + 1.5) * rate), rate);
-        schedule(chain(c), lick, t0, six, {});
+        const ch = chain(c), open = {};
+        moves(lick).forEach(m => put(ch, m, t0 + m.t * six, six, open, 0));
         return c.startRendering().then(b => ({ data: b.getChannelData(0), rate, t0, six }));
     }
 
     root.BanjoSound = {
-        play, stop, render, at,
+        play, stop, ahead, render, at,
         playing: () => (sess ? sess.lick.id : null),
         // Read-only: lets a check tell a running clock from one the browser never started.
         clock: () => (ctx ? { state: ctx.state, time: ctx.currentTime } : null),

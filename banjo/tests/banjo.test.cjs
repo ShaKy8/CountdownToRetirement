@@ -409,6 +409,25 @@ test('spot: on every tab, at every width, it is the count’s own label, with it
     assert.ok(counts > 30000 && frets > 25000 && letters > 25000, counts + ' counts, ' + frets + ' frets, ' + letters + ' letters');
 });
 
+test('loop: a measure that is pressed goes round alone, a second one makes it from the one to the other, and pressing the only one again is the whole tab', () => {
+    assert.deepStrictEqual(T.choose(null, 3), [3, 3]);
+    assert.deepStrictEqual(T.choose([3, 3], 5), [3, 5]);
+    assert.deepStrictEqual(T.choose([3, 3], 0), [0, 3], 'whichever comes first');
+    assert.strictEqual(T.choose([3, 3], 3), null);
+    // Once there is a run of them, the next press starts over, wherever it is.
+    for (const m of [2, 3, 4, 5, 6]) assert.deepStrictEqual(T.choose([3, 5], m), [m, m]);
+});
+
+test('loop: a measure is called what is drawn above it, or by its place where nothing is', () => {
+    let drawn = 0;
+    for (const l of LICKS) {
+        const names = T.names(l), above = T.draw(l, 1).split('\n\n').map(row => /^ +(pickup|measure \d+)$/m.exec(row));
+        assert.strictEqual(names.length, T.read(l).measures, l.id);
+        names.forEach((name, m) => { assert.strictEqual(name, above[m] ? above[m][1] : 'measure ' + (m + 1), l.id); drawn += above[m] ? 1 : 0; });
+    }
+    assert.ok(drawn > 700, drawn + ' names are drawn');
+});
+
 test('sound: one voice for each picked note, and a slur moves its pitch', () => {
     const v = T.voices(lick(G_LICK, BLUE));
     assert.strictEqual(v.length, 8, 'eight picks, ten notes');
@@ -418,12 +437,20 @@ test('sound: one voice for each picked note, and a slur moves its pitch', () => 
 });
 
 // lib/sound.js in a browser made of nothing, on a clock the test moves by hand: every part of the sound takes any call and does
-// nothing, and a timer runs when its time comes. What is left is when each pass starts, which is what at() is for.
+// nothing, and a timer runs when its time comes. What is left is what at() says, and every note and click with the time it was put on
+// the clock for and the time it was put there.
 function soundOnAClock() {
     const any = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : any), set: () => true, apply: () => any });
-    const own = { currentTime: 0, outputLatency: 0, sampleRate: 8000, state: 'running' }, timers = [];
+    const own = { currentTime: 0, outputLatency: 0, sampleRate: 8000, state: 'running' }, timers = [], notes = [], clicks = [];
+    const part = known => new Proxy({}, { get: (_, key) => (key in known ? known[key] : any), set: () => true });
+    // A string is tuned as it is picked, once, and only moved after that. The noise of the pick has no tuning.
+    own.createBufferSource = () => {
+        let picked = false;
+        return part({ playbackRate: { setValueAtTime: (midi, at) => { if (!picked) notes.push({ midi, at, put: own.currentTime }); picked = true; }, exponentialRampToValueAtTime: () => {} } });
+    };
+    own.createOscillator = () => part({ start: at => clicks.push(at) });
     const window = {
-        BanjoTab: T, BanjoPluck: { STRING: {}, string: () => ({ data: [], tune: 1 }) },
+        BanjoTab: T, BanjoPluck: { STRING: {}, string: (rate, midi) => ({ data: [], tune: midi }) },
         AudioContext: function () { return new Proxy(own, { get: (o, key) => (key in o ? o[key] : any) }); }
     };
     const setTimeout = (fn, ms) => { const timer = { fn, at: own.currentTime + ms / 1000 }; timers.push(timer); return timer; };
@@ -442,8 +469,11 @@ function soundOnAClock() {
         // To a thousandth of a sixteenth: the clock counts in fractions a computer cannot write exactly.
         return at === null ? null : Math.round(at * 1000) / 1000 + 0;
     };
-    return { sound: window.BanjoSound, own, go };
+    return { sound: window.BanjoSound, own, go, notes, clicks };
 }
+/** The picked notes of measures `from` to `to` of a lick, in the order they sound, each with its place in sixteenths. */
+const tuneOf = (l, from = 0, to = 99) => T.voices(l).filter(n => n.t >= from * T.read(l).measure && n.t < (to + 1) * T.read(l).measure);
+const near = (a, b, within = 1e-9) => Math.abs(a - b) < within;
 
 test('sound: it says what is heard now, below zero all through the count-in and nothing once it has stopped', () => {
     const { sound, own, go } = soundOnAClock(), roll = named('roll-forward-reverse');
@@ -466,20 +496,247 @@ test('sound: it says what is heard now, below zero all through the count-in and 
     assert.strictEqual(go(7.7), null);
 });
 
-test('sound: a loop starts again from the top, and one with a new tempo is told from the one before it while both are on the clock', () => {
+test('sound: a loop starts again from the top, and another tab from its own', () => {
     const { sound, go } = soundOnAClock(), set = { tempo: 60, loop: true, countIn: false };
     sound.play(named('roll-forward-reverse'), () => set);
     assert.strictEqual(go(1.08), 8);
-    set.tempo = 120;
-    // The next time round goes on the clock 0.2 s before this one ends, at 2.08 s.
-    assert.strictEqual(go(1.98), 15.2, 'the first time round goes on at its own tempo');
+    // The next time round goes on the clock while this one still sounds.
+    assert.strictEqual(go(1.98), 15.2);
     assert.strictEqual(go(2.08), 0);
-    assert.strictEqual(go(2.58), 8, 'and the second is twice as fast');
-    assert.strictEqual(go(3.33), 4, 'and the third');
+    assert.strictEqual(go(3.08), 8);
+    assert.strictEqual(go(4.58), 4, 'and the third time');
     sound.stop();
-    // Another tab starts from its own beginning.
     sound.play(named('kick-pickup'), () => set);
-    assert.strictEqual(go(3.41), 0);
+    assert.strictEqual(go(4.66), 0);
+});
+
+test('sound: a change of speed is heard on the next note, at the same pitch, with no note lost, doubled or out of turn', () => {
+    const l = named('brk-red-river-break'), tune = tuneOf(l);
+    for (const [before, after] of [[60, 120], [120, 60], [180, 30]]) {
+        const { sound, go, notes } = soundOnAClock(), set = { tempo: before, loop: false, countIn: false }, turn = 4.08;
+        sound.play(l, () => set);
+        const place = go(turn);
+        set.tempo = after;
+        // What is on the clock already goes on as it was: a fifth of a second, and one look at the slider.
+        go(turn + 0.24);
+        assert.ok(near(go(turn + 1.24) - go(turn + 0.24), 1 / T.sixteenth(after), 0.002), before + ' to ' + after + ': a second is not as many notes as the new speed has');
+        go(200);
+        assert.deepStrictEqual(notes.map(n => n.midi), tune.map(n => n.midi), before + ' to ' + after);
+        notes.forEach((n, i) => {
+            if (!i) return;
+            const gap = n.at - notes[i - 1].at, length = tune[i].t - tune[i - 1].t;
+            if (n.at < turn) assert.ok(near(gap, length * T.sixteenth(before)), 'note ' + (i + 1) + ' comes ' + gap + ' s after the one before');
+            if (notes[i - 1].at > turn + 0.24) assert.ok(near(gap, length * T.sixteenth(after)), 'note ' + (i + 1) + ' comes ' + gap + ' s after the one before');
+        });
+        assert.ok(place > 0 && notes.some(n => n.at < turn) && notes.filter(n => n.at > turn + 0.24).length > 50);
+    }
+});
+
+test('sound: while the slider is dragged up and down every note still comes once, in its turn, and never in the past', () => {
+    // Wireless headphones are a third of a second behind the clock, and what is heard then is a stretch that is over on the clock.
+    for (const behind of [0, 0.35]) {
+        const l = named('brk-red-river-break'), { sound, own, go, notes } = soundOnAClock(), set = { tempo: 60, loop: false, countIn: false };
+        own.outputLatency = behind;
+        sound.play(l, () => set);
+        let last = -99;
+        for (let at = 0.1; at < 60; at += 0.01) {
+            set.tempo = 105 + 2 * Math.round(37 * Math.sin(3 * at));
+            const place = go(at);
+            if (place === null) break;
+            // A sixteenth lasts 0.042 to 0.25 s at these speeds, so a hundredth of a second is at most 0.24 of one.
+            assert.ok(place >= last - 0.001 && (last === -99 || place < last + 0.25), 'at ' + at.toFixed(2) + ' s the music goes from ' + last + ' to ' + place);
+            last = place;
+        }
+        assert.deepStrictEqual(notes.map(n => n.midi), tuneOf(l).map(n => n.midi));
+        assert.ok(notes.every((n, i) => n.at >= n.put && (!i || n.at >= notes[i - 1].at)));
+        assert.strictEqual(sound.playing(), null, 'and it ends by itself');
+    }
+});
+
+test('sound: every tab, put on the clock a little at a time, has each note where its writing has it', () => {
+    // No tab has it yet, but the rules allow it: a pinch whose higher string slides on, so that the slide comes before the other string in the list.
+    const pinch = { id: 'pinch', title: 'Pinch', style: 'scruggs', scale: 'G major', chords: ['G'], tab: 't3.0+m1.2 s1.4 i2.0 m1.0 t5.0 i2.0 m1.0 t3.0' };
+    for (const l of LICKS.concat(pinch)) for (const tempo of [30, 180]) {
+        const { sound, go, notes } = soundOnAClock();
+        sound.play(l, () => ({ tempo, loop: false, countIn: false }));
+        go(80);
+        const tune = tuneOf(l);
+        assert.deepStrictEqual(notes.map(n => n.midi), tune.map(n => n.midi), l.id);
+        assert.ok(notes.every((n, i) => near(n.at, 0.08 + tune[i].t * T.sixteenth(tempo), 1e-6) && n.at >= n.put), l.id + ' at ' + tempo);
+    }
+});
+
+test('sound: a loop of some measures goes round those alone, counted in first, with no gap where it starts again', () => {
+    const l = named('brk-red-river-break'), { sound, go, notes, clicks } = soundOnAClock(), set = { tempo: 60, loop: true, countIn: true, part: [5, 6] };
+    sound.play(l, () => set);
+    // Four clicks, a second apart, and measure 5 of the drawing is 80 sixteenths in: until then it says how far off that is.
+    assert.strictEqual(go(0.08), -32);
+    assert.strictEqual(go(3.08), -8);
+    assert.strictEqual(go(4.08), 80);
+    assert.strictEqual(go(8.07), 111.92);
+    assert.strictEqual(go(8.08), 80);
+    assert.strictEqual(go(12.58), 84);
+    go(16);
+    assert.deepStrictEqual(clicks.map(at => Math.round(at * 100) / 100), [0.08, 1.08, 2.08, 3.08], 'it is counted in once');
+    const some = tuneOf(l, 5, 6);
+    assert.ok(notes.length > 2 * some.length && some.length > 10);
+    notes.forEach((n, i) => {
+        const want = some[i % some.length], round = Math.floor(i / some.length);
+        assert.ok(n.midi === want.midi && near(n.at, 4.08 + 4 * round + (want.t - 80) / 8, 1e-6), 'note ' + (i + 1) + ' of the loop is ' + n.midi + ' at ' + n.at);
+    });
+});
+
+test('sound: when other measures are chosen the music goes on if it is in them, and otherwise starts again there, counted in', () => {
+    const start = () => { const all = soundOnAClock(), set = { tempo: 60, loop: true, countIn: true, part: [5, 5] }; all.sound.play(named('brk-red-river-break'), () => set); return { ...all, set }; };
+    // Measure 5 sounds from 4.08 s, and comes round every two seconds.
+    let { go, set, clicks, sound } = start();
+    assert.strictEqual(go(5.08), 88);
+    set.part = [5, 7];
+    assert.strictEqual(go(6.08), 96, 'it goes on into the next measure');
+    assert.strictEqual(go(9.08), 120);
+    assert.strictEqual(go(10.08), 80, 'and back to the first of them');
+    set.part = [4, 5];
+    assert.strictEqual(go(11.98), 95.2);
+    assert.strictEqual(go(12.08), 64, 'a measure before it is taken in the next time round');
+    set.part = null;
+    assert.strictEqual(go(17.08), 104, 'and with none chosen it goes on through the whole tab');
+    assert.strictEqual(clicks.length, 4);
+    set.part = [2, 2];
+    go(17.12);
+    assert.ok(go(17.3) < -28 && clicks.length > 4, 'measure 2 is counted in');
+    assert.strictEqual(sound.playing(), 'brk-red-river-break');
+    go(21.5);
+    assert.ok(go(21.6) > 32 && go(24.9) < 48 && clicks.length === 8);
+    // Chosen in its last moment, when the next measure's first note is on the clock already, a measure is counted in too: going back from there would trip over the beat.
+    ({ go, set, clicks } = start());
+    set.part = null;
+    assert.strictEqual(go(5.98), 95.2);
+    set.part = [5, 5];
+    go(6.02);
+    assert.ok(go(6.1) < 0 && clicks.length > 4);
+    // While it is still counted in, it is counted in again only for another start.
+    ({ go, set, clicks } = start());
+    go(1);
+    set.part = [5, 6];
+    assert.strictEqual(go(4.08), 80);
+    assert.strictEqual(clicks.length, 4);
+    ({ go, set, clicks } = start());
+    go(1.5);
+    set.part = [4, 5];
+    go(1.6);
+    assert.ok(go(4.08) < 0 && go(5.9) > 64 && go(5.9) < 72, 'it starts at the first of them');
+});
+
+test('sound: a loop never starts over by itself, at any speed, whole or in part', () => {
+    for (const tempo of [30, 50, 60, 66, 90, 100, 120, 150, 180]) for (const part of [null, [0, 0], [3, 3], [2, 5]]) {
+        const { sound, go, clicks } = soundOnAClock();
+        sound.play(named('brk-red-river-break'), () => ({ tempo, loop: true, countIn: true, part }));
+        go(90);
+        const counted = clicks.length;
+        assert.ok(counted >= 4 && counted <= 6, tempo + ' ' + part + ': ' + counted + ' clicks');
+    }
+    // With notes on the clock up to the very moment the loop is over, rounding puts the place a hair outside it at seven of these speeds.
+    for (let tempo = 30; tempo <= 180; tempo += 2) {
+        const { sound, own, go } = soundOnAClock(), over = 0.08 + 48 * T.sixteenth(tempo);
+        let starts = 0;
+        sound.onChange(id => { starts += id ? 1 : 0; });
+        sound.play(named('brk-red-river-break'), () => ({ tempo, loop: true, countIn: false, part: [0, 2] }));
+        go(over - 1.01);
+        own.currentTime = over - 1;
+        sound.ahead();
+        go(over);
+        assert.strictEqual(starts, 1, tempo + ' clicks a minute');
+    }
+});
+
+test('sound: with Loop off again the tab is played on to its end, and Loop put on while the last note rings starts it over', () => {
+    const l = named('brk-red-river-break'), end = T.read(l).measures * 16, { sound, go } = soundOnAClock(), set = { tempo: 60, loop: true, countIn: false, part: [15, 15] };
+    sound.play(l, () => set);
+    go(5);
+    set.loop = false;
+    let last = 0, most = 0;
+    for (let at = 5; at < 12 && last !== null; at += 0.1) { last = go(at); most = Math.max(most, last); }
+    // The last note rings for a second and a half: twelve sixteenths.
+    assert.ok(last === null && most > end + 11 && most < end + 13, 'it was last at ' + most + ' of ' + end);
+    // One measure is over at 2.08 s, and the sound at 3.58 s.
+    const again = soundOnAClock(), one = { tempo: 60, loop: false, countIn: false };
+    again.sound.play(named('roll-forward-reverse'), () => one);
+    assert.ok(again.go(3) > 16);
+    one.loop = true;
+    assert.ok(again.go(3.4) < 4);
+    again.go(9);
+    assert.strictEqual(again.sound.playing(), 'roll-forward-reverse');
+});
+
+test('sound: the count-in keeps to the slider too', () => {
+    const { sound, go, clicks, notes } = soundOnAClock(), set = { tempo: 60, loop: false, countIn: true };
+    sound.play(named('roll-forward-reverse'), () => set);
+    go(1.1);
+    set.tempo = 120;
+    go(10);
+    assert.strictEqual(clicks.length, 4);
+    assert.ok(near(clicks[1] - clicks[0], 1) && near(clicks[3] - clicks[2], 0.5) && near(notes[0].at - clicks[3], 0.5), clicks.join(' '));
+});
+
+test('sound: a page held up for a second goes on from where it was, with nothing put in the past', () => {
+    const l = named('brk-red-river-break'), { sound, own, go, notes } = soundOnAClock();
+    sound.play(l, () => ({ tempo: 60, loop: false, countIn: false }));
+    go(3);
+    // The clock runs on and no timer gets its turn.
+    own.currentTime = 4;
+    go(60);
+    assert.deepStrictEqual(notes.map(n => n.midi), tuneOf(l).map(n => n.midi));
+    assert.ok(notes.every(n => n.at >= n.put));
+    const gaps = notes.slice(1).map((n, i) => n.at - notes[i].at);
+    assert.ok(Math.max(...gaps) > 0.8 && gaps.filter(gap => gap > 0.8).length === 1, 'there is one gap, of ' + Math.max(...gaps));
+});
+
+test('sound: a page about to be busy puts a second of notes on the clock first, and Stop still ends them all', () => {
+    const l = named('brk-red-river-break'), tune = tuneOf(l), { sound, own, go, notes } = soundOnAClock();
+    sound.ahead();
+    assert.strictEqual(sound.playing(), null, 'with nothing playing there is nothing to put there');
+    sound.play(l, () => ({ tempo: 60, loop: false, countIn: false }));
+    go(3);
+    sound.ahead();
+    // The clock runs on for nine tenths of a second, and no timer gets its turn.
+    own.currentTime = 3.9;
+    go(20);
+    assert.ok(notes.length > 50 && notes.every((n, i) => n.midi === tune[i].midi && n.at >= n.put && near(n.at, 0.08 + tune[i].t / 8, 1e-6)));
+    sound.ahead();
+    const put = notes.length;
+    sound.stop();
+    go(30);
+    assert.strictEqual(notes.length, put, 'notes were put on the clock after Stop');
+    // The speed changed before that second is over: it holds from the end of the second, so that no note overtakes another.
+    const next = soundOnAClock(), set = { tempo: 60, loop: false, countIn: false };
+    next.sound.play(l, () => set);
+    next.go(3);
+    next.sound.ahead();
+    next.go(3.1);
+    set.tempo = 180;
+    next.go(20);
+    assert.deepStrictEqual(next.notes.map(n => n.midi), tune.map(n => n.midi));
+    next.notes.forEach((n, i) => {
+        if (n.at < 4) assert.ok(near(n.at, 0.08 + tune[i].t / 8, 1e-6), 'note ' + (i + 1) + ' was on the clock already');
+        if (i) assert.ok(n.at - next.notes[i - 1].at > (tune[i].t - tune[i - 1].t) * T.sixteenth(180) - 1e-6, 'note ' + (i + 1) + ' comes too soon');
+    });
+});
+
+test('sound: a loop that starts on a slur from the measure before picks that note, and one with no note in it goes round in silence', () => {
+    // Every measure of every tab, looped by itself, sounds something if it has a note, and the first of them on its place.
+    let slurred = 0, silent = 0;
+    for (const l of LICKS) {
+        const r = T.read(l);
+        for (let m = 0; m < r.measures; m++) {
+            const { sound, go, notes } = soundOnAClock(), first = r.notes.find(n => n.t >= m * r.measure), here = first && first.t < (m + 1) * r.measure;
+            sound.play(l, () => ({ tempo: 180, loop: true, countIn: false, part: [m, m] }));
+            go(0.08 + 2.5 * r.measure * T.sixteenth(180));
+            if (!here) { assert.strictEqual(notes.length, 0, l.id); silent++; continue; }
+            if (!'tim'.includes(first.by)) slurred++;
+            assert.ok(notes.length > 1 && notes[0].midi === T.pitch(first.s, first.f) && near(notes[0].at, 0.08 + (first.t - m * r.measure) * T.sixteenth(180), 1e-6), l.id + ' measure ' + (m + 1));
+        }
+    }
+    assert.deepStrictEqual([slurred, silent], [3, 2]);
 });
 
 test('the modelled string is in tune and dies away', () => {
@@ -824,6 +1081,18 @@ test('every page explains the tab in the same words, and the front page links ea
         assert.ok(file(page + '/index.html').includes('<a class="back-link" href="/banjo/">'), page + ' has no way back');
     }
     assert.ok(file('index.html').includes('<a class="back-link" href="/">'), 'the front page has no way back to the rest of the site');
+});
+
+test('two quick presses on − or +, or on a measure, do not zoom the page on a phone', () => {
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'banjo.css'), 'utf8'), /\.pad, \.speed button \{ touch-action: manipulation; \}/);
+});
+
+test('every page says where the speed and Loop are and how to loop one measure, and the practice steps use it', () => {
+    // The same words are on all seven pages: the test above holds them together.
+    const said = /<li>The speed and Loop are [^<]*<\/li>/.exec(file('scruggs/index.html'));
+    assert.ok(said, 'the reading section says nothing of the speed and Loop');
+    for (const words of ['under each tab and in the bar at the bottom of the screen', 'while a tab plays, and the pitch stays the same', 'With Loop on, press a measure to go over just that one']) assert.ok(said[0].includes(words), words);
+    assert.match(file('index.html'), /turn Loop on\. To go over one measure alone, press it in the tab\.<\/li>/);
 });
 
 test('the practice phrase is one phrase on all three pages, and the later steps keep every note of step 1 on its beat', () => {

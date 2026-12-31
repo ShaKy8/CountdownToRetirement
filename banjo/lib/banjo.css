@@ -30,8 +30,34 @@
 @media (prefers-contrast: more), (forced-colors: active) { .lit.count { outline: 2px solid; outline-offset: -2px; } }
 @media (forced-colors: active) { .lit.count { z-index: 1; background: none; } }
 
+/* With Loop on, each measure of the tab in hand is a button over the drawing. The ones that go round have the darker edge. */
+.sheet {
+    position: relative; min-width: 0;
+    /* On a turned phone they are where the old rows were until the page has drawn the new ones. Were they to stick out of the screen
+       then, the phone would zoom out for them, and the page would put the reader back in the wrong place. */
+    overflow-x: clip;
+}
+.pad { position: absolute; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 4px; background: none; cursor: pointer; }
+.pad[aria-pressed="true"] { border: 2px solid var(--accent-dark); }
+@media (prefers-contrast: more), (forced-colors: active) { .pad { border-color: var(--accent-dark); } .pad[aria-pressed="true"] { border-width: 3px; } }
+@media (hover: hover) { .pad:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); } }
+
+/* Two quick presses are two presses, and not a zoom. */
+.pad, .speed button { touch-action: manipulation; }
+
+/* The speed: − and + with the number between them, beside every Play button and in the bar. */
+.speed { flex: none; flex-wrap: nowrap; border-color: var(--ink); border-radius: 9px; }
+.speed button { font-size: 1.15rem; }
+.speed b { align-self: center; min-width: 2.5em; text-align: center; font: 700 1.05rem var(--mono); }
+.btns { align-items: center; gap: 8px 14px; }
+.word { margin-right: -6px; }
+.hint { flex: 1 1 14rem; }
+.hint:empty { display: none; }
+/* Play, the speed and Loop stay on one line in a column too narrow for the word. */
+@container (max-width: 346px) { .word { display: none; } }
+
 /* A lick: its title, when to use it, the tab, Play. */
-.lick { display: grid; gap: 8px; align-content: start; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.lick { container-type: inline-size; display: grid; gap: 8px; align-content: start; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .lick h3 { font: 650 1rem/1.3 var(--sans); }
 /* Side by side where there is room: one measure needs 270 px, two need 495. */
 .licks { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
@@ -78,10 +104,10 @@ ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
     padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .transport-in { max-width: 1088px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: center; }
-.tempo-read b { font: 700 1.15rem var(--mono); }
 /* The tempo in words, and Stop while a tab plays, because Play is under its tab and scrolls away with it. The two have a width
    of their own, so the slider beside them stays as it is when Stop comes and goes, also under a finger. */
-.tempo { flex: 0 1 30rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.tempo { flex: 0 1 35rem; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tempo-read { flex: 1; line-height: 1.25; }
 .halt { flex: none; }
 .transport:not(.playing) .halt { display: none; }
 /* Too narrow for all of it: Stop takes the place of the words after the number, and Follow is left out. Scrolling away from

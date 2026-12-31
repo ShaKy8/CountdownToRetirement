@@ -303,6 +303,15 @@
         return { row: half ? 2 * m + from / 4 : Math.floor(m / perRow), count: [first + (k - from) * cell, cell], measure: [first, many * cell] };
     }
 
+    /** What each measure is called: what is drawn above it, or its place where nothing is. */
+    const names = lick => { const r = read(lick), name = nameOf(r); return Array.from({ length: r.measures }, (_, m) => name(m) || 'measure ' + (m + 1)); };
+
+    /**
+     * The measures a loop goes over, as [first, last], once measure `m` is pressed: that one alone, then from the one to the other, and
+     * then one alone again. The only one, pressed again, gives null, which is the whole lick.
+     */
+    const choose = (part, m) => (!part || part[0] !== part[1] ? [m, m] : part[0] === m ? null : [Math.min(part[0], m), Math.max(part[0], m)]);
+
     const longest = text => Math.max(...text.split('\n').map(line => line.length));
 
     /** The styles a lick is in, in the order it plays them: one, unless it changes style at a barline. */
@@ -313,7 +322,7 @@
 
     /** The lick in words, for a reader who cannot see the tab. */
     function say(lick) {
-        const r = read(lick), out = [], name = nameOf(r);
+        const r = read(lick), out = [], called = names(lick);
         const fret = f => (f ? 'fret ' + f : 'open');
         const held = len => (len > 2 ? ', held ' + len / 2 + ' counts' : '');
         const one = n => {
@@ -330,8 +339,7 @@
         let measure = -1;
         starts.forEach(t => {
             const m = Math.floor(t / r.measure), rest = r.rests.find(x => x.t === t), group = r.notes.filter(n => n.t === t && picked(n));
-            // The same names the drawn tab carries, where it carries any.
-            if (m !== measure) { const n = name(m); out.push(n ? n[0].toUpperCase() + n.slice(1) + '.' : 'Measure ' + (m + 1) + '.'); measure = m; }
+            if (m !== measure) { out.push(called[m][0].toUpperCase() + called[m].slice(1) + '.'); measure = m; }
             const what = rest ? 'rest' + held(rest.len).replace(', held', ' for') : (group.length > 1 ? 'pinch, ' : '') + group.map(one).join(', with ') + held(group[0].len);
             out.push('Count ' + SPOKEN[Math.floor(t % r.measure / 2)] + ': ' + what + '.');
         });
@@ -352,7 +360,7 @@
         return out;
     }
 
-    const api = { OPEN, LABEL, NAMES, SCALES, STYLES, USUAL, MEASURE, sixteenth, pitch, read, check, draw, spot, longest, rows, styles, say, voices };
+    const api = { OPEN, LABEL, NAMES, SCALES, STYLES, USUAL, MEASURE, sixteenth, pitch, read, check, draw, spot, names, choose, longest, rows, styles, say, voices };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.BanjoTab = api;

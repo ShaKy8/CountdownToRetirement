@@ -1,6 +1,7 @@
 // The banjo pages in a headless browser: layout at three sizes, the font, the
 // tempo bar, the sound's pitch and timing, Play in real time, the reader's place
-// when a phone is turned, and the light that goes with the music.
+// when a phone is turned, the light that goes with the music, the speed changed
+// while a tab plays, and Loop over a tab or some of its measures.
 //
 //     PORT=8137 node scripts/dev-server.mjs        (in another shell)
 //     node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR [http://localhost:8238]
@@ -30,7 +31,8 @@ const contrast = (a, c) => { const [hi, lo] = [lum(a), lum(c)].sort((x, y) => y 
 const colours = () => b.E(`(() => {
   const css = (e, p) => getComputedStyle(e)[p], on = (sel, ground) => { const e = document.querySelector(sel); return [sel, css(e, 'color'), css(ground ? e.closest(ground) : e, 'backgroundColor')]; };
   return [on('pre.tab', '.card'), on('.lick > p', '.card'), on('.lick p.small', '.card'), ...(document.querySelector('.pill.unplayed') ? [on('.pill.unplayed', '.card')] : []), on('.card h2', '.card'), on('.card ol a', '.card'),
-    on('.lick .btn'), on('.jump .btn'), on('.tempo-read', '.transport'), on('.tempo-read .small', '.transport'), on('.check', '.transport'), on('.lede', 'body'), on('.back-link', 'body')];
+    on('.lick .btn'), on('.jump .btn'), on('.tempo-read', '.transport'), on('.tempo-read .small', '.transport'), on('.transport .check', '.transport'), on('.lede', 'body'), on('.back-link', 'body'),
+    on('.btns .word', '.card'), on('.btns .speed button', '.speed'), on('.btns .speed b', '.speed'), on('.btns .check', '.card'), on('.hint', '.card')];
 })()`);
 const readable = async scheme => { const c = await colours(); row(c.every(([, a, g]) => contrast(a, g) >= 4.5), `text is at least 4.5:1 on its ground (${scheme})`, c.map(([what, a, g]) => `${what} ${contrast(a, g).toFixed(1)}`).join(', ')); };
 
@@ -78,6 +80,11 @@ const measure = () => b.E(`(() => {
       return { mixed, labels: document.querySelectorAll('.pill.style').length, wanted: BanjoLicks.reduce((n, l) => n + want(l).length, 0), wrong: wrong.length };
     })(),
     problems: document.querySelectorAll('.problems li').length,
+    // Under each tab: Play, −, the speed, + and Loop, in that order from the left, inside the card, and how many of them are on Play's line.
+    controls: [...document.querySelectorAll('.lick .btns')].map(e => {
+      const all = [...e.querySelectorAll('.btn, .speed > *, .check.loop')].map(box), card = box(e.closest('.card')), middle = r => (r.top + r.bottom) / 2, line = all.filter(r => Math.abs(middle(r) - middle(all[0])) < 2);
+      return { all: all.length, line: line.length, ok: all.every(r => r.left >= card.left && r.right <= card.right) && line.every((r, i) => !i || r.left >= line[i - 1].right - 1) };
+    }),
     // Those on the screen: Stop is only there while a tab plays, and is measured then.
     targets: [...document.querySelectorAll('button, input[type=range], label.check, a.btn, a.back-link')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => ({ what: (e.id || e.textContent.trim() || e.tagName).slice(0, 12), w: Math.round(box(e).width), h: Math.round(box(e).height) })),
     bar: { top: Math.round(box(bar).top), h: Math.round(box(bar).height), pad: getComputedStyle(document.body).paddingBottom }
@@ -225,6 +232,9 @@ try {
     row(m.style.mixed === [PENT, BRK, SONGS, HUB].includes(path) && m.style.wrong === 0 && m.style.labels === m.style.wanted && (m.style.labels > 0) === m.style.mixed, m.style.mixed ? 'the page holds more than one style, and every tab says which it is in' : 'the page is in one style, and no tab carries a style label', `${m.style.labels} labels on ${m.licks} tabs, ${m.style.wrong} wrong`);
     const floor = m.coarse ? 44 : 24, small = m.targets.filter(t => t.w < floor || t.h < floor);
     row(m.targets.length > m.licks && !small.length, `all ${m.targets.length} controls are at least ${floor} px each way${m.coarse ? ' (touch)' : ''}`, small.map(t => `${t.what} ${t.w}x${t.h}`).join(', ') || `smallest ${Math.min(...m.targets.map(t => t.w))} wide, ${Math.min(...m.targets.map(t => t.h))} tall`);
+    // On a 320 px phone Loop has a line of its own.
+    const lined = c => c.all === 5 && c.ok && (w < 360 ? c.line >= 4 : c.line === 5);
+    row(m.controls.length === m.licks && m.controls.every(lined), `Play, − and + with the speed between them${w < 360 ? '' : ', and Loop'} are on one line under every tab`, `${m.controls.filter(lined).length} of ${m.licks}`);
     row(marked(m), 'every tab is marked "Not yet played" or has the day it was played under it', `${m.pills} marks, ${m.dated.length} with a day`);
     row(m.bar.top + m.bar.h === m.tall && m.bar.h <= m.tall * 0.2 && m.bar.pad === m.bar.h + 'px', 'the tempo bar sits at the bottom, takes at most a fifth of the screen, and the page ends above it', `${m.bar.h} px of ${m.tall}, page padding ${m.bar.pad}`);
     let f = await reached(FOCUS);
@@ -233,6 +243,13 @@ try {
     row(f.every(x => x.top >= 0 && x.bottom <= x.bar), 'and one scrolled just into view stops above the bar', f.map(x => `${x.top}-${x.bottom} above ${x.bar}`).join(', '));
     const end = await b.E(`(() => { scrollTo(0, document.documentElement.scrollHeight); const r = document.querySelector('.site-footer').getBoundingClientRect(); return { bottom: Math.round(r.bottom), bar: Math.round(document.querySelector('.transport').getBoundingClientRect().top) }; })()`);
     row(end.bottom <= end.bar, 'and at the end of the page the footer is above it', `${end.bottom} above ${end.bar}`);
+    if (w === 390) {
+      // Bite: with the word "Speed" put back beside them, they no longer fit on one line, and the same look must say so.
+      await b.E(`(() => { const s = document.createElement('style'); s.id = 'wordy'; s.textContent = '.word { display: inline !important; }'; document.head.append(s); return true; })()`);
+      const wordy = (await measure()).controls;
+      await b.E(`document.getElementById('wordy').remove(); true`);
+      row(!wordy.some(lined), 'bite: with one word more beside them they are caught on two lines', `${wordy.filter(lined).length} of ${m.licks} on one`);
+    }
     await b.E(LIGHT);
     const ends = await b.E('__lit.ends()');
     row(ends.tabs === m.licks && !ends.wrong && ends.left === 0, 'on every tab the light can stand on the last count, with its measure tinted, and it leaves nothing behind', `${ends.tabs} tabs, ${ends.wrong} wrong` + ends.bad.map(x => ', ' + x).join(''));
@@ -332,7 +349,7 @@ try {
   console.log('--- Play, in real time ---');
   const play = id => `#lick-${id} button.btn`, ONE = 'roll-forward-reverse', TWO = 'roll-backward';
   const look = id => b.E(`({ playing: BanjoSound.playing(), text: document.querySelector(${JSON.stringify(play(id))}).textContent, label: document.querySelector(${JSON.stringify(play(id))}).getAttribute('aria-label'), clock: BanjoSound.clock() })`);
-  const tempo = v => b.E(`(() => { const t = document.getElementById('tempo'); t.value = ${v}; t.dispatchEvent(new Event('input', { bubbles: true })); return { read: document.querySelector('.tempo-read').textContent, said: t.getAttribute('aria-valuetext') }; })()`);
+  const tempo = v => b.E(`(() => { const t = document.getElementById('tempo'); t.value = ${v}; t.dispatchEvent(new Event('input', { bubbles: true })); return { read: document.querySelector('.transport .speed b').textContent + ' ' + document.querySelector('.tempo-read').textContent, said: t.getAttribute('aria-valuetext') }; })()`);
   // How long one pass of the one-measure roll takes from the press to the button reading Play again.
   const onePass = async () => { await b.click(play(ONE)); const began = Date.now(); await wait(300); while ((await look(ONE)).playing && Date.now() - began < 9000) await wait(60); return (Date.now() - began) / 1000; };
   let s = await look(ONE);
@@ -546,18 +563,20 @@ try {
   // Every click is an oscillator, and nothing else in the sound is one. So a count-in can be counted: the time each click
   // was set for, and how high it is.
   await b.E(`(() => { window.__ticks = []; const start = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (at) { window.__ticks.push([at, this.frequency.value]); return start.call(this, at); }; return true; })()`);
-  const clicks = async id => { await b.E('window.__ticks.length = 0'); await b.click(play(id)); await wait(300); const t = await b.E('window.__ticks.slice()'); await b.click(play(id)); await wait(200); return t; };
+  // They are set only a fifth of a second ahead, so the count-in is let run to its end: at 180 clicks a minute, to be done with it soon.
+  const clicks = async id => { await b.E('window.__ticks.length = 0'); await b.click(play(id)); await wait(2200); const t = await b.E('window.__ticks.slice()'); await b.click(play(id)); await wait(200); return t; };
   const apart = (t, gap) => t.length > 1 && t.slice(1).every((x, i) => Math.abs(x[0] - t[i][0] - gap) < 0.001), high = t => t.map(x => (x[1] > 1500 ? 'high' : 'low')).join(' ');
   const counted = t => `${t.length} clicks, ${[...new Set(t.slice(1).map((x, i) => (x[0] - t[i][0]).toFixed(3)))].join(' and ')} s apart: ${high(t)}`;
+  await tempo(180);
   let ticks = await clicks(WAY);
-  row(ticks.length === 8 && apart(ticks, 0.5) && high(ticks) === 'high low low low low low high low', 'with three beats to a measure the count-in is six clicks, one on each beat, and two more lead to the pickup', counted(ticks));
+  row(ticks.length === 8 && apart(ticks, 1 / 6) && high(ticks) === 'high low low low low low high low', 'with three beats to a measure the count-in is six clicks, one on each beat, and two more lead to the pickup', counted(ticks));
   ticks = await clicks(FOUR);
-  row(ticks.length === 6 && apart(ticks, 1) && high(ticks) === 'high low low low high low', 'and a tab with four still gets four clicks of two beats each, and two more to its pickup (the same count, so it can tell the two apart)', counted(ticks));
+  row(ticks.length === 6 && apart(ticks, 1 / 3) && high(ticks) === 'high low low low high low', 'and a tab with four still gets four clicks of two beats each, and two more to its pickup (the same count, so it can tell the two apart)', counted(ticks));
   // The same notes with the three beats taken away: the count-in must then be the one a measure of four gets, which the row above would refuse.
   await b.E('window.__ticks.length = 0');
-  await b.E(`BanjoSound.play(Object.assign({}, BanjoLicks.find(l => l.id === '${WAY}'), { beats: undefined }), () => ({ tempo: 60, loop: false, countIn: true }))`);
-  await wait(300); ticks = await b.E('window.__ticks.slice()'); await b.E('BanjoSound.stop()'); await wait(200);
-  row(ticks.length === 5 && apart(ticks, 1) && high(ticks) === 'high low low low high', 'bite: read as four beats to a measure, the same tab is counted in with four clicks a second apart', counted(ticks));
+  await b.E(`BanjoSound.play(Object.assign({}, BanjoLicks.find(l => l.id === '${WAY}'), { beats: undefined }), () => ({ tempo: 180, loop: false, countIn: true }))`);
+  await wait(2200); ticks = await b.E('window.__ticks.slice()'); await b.E('BanjoSound.stop()'); await wait(200);
+  row(ticks.length === 5 && apart(ticks, 1 / 3) && high(ticks) === 'high low low low high', 'bite: read as four beats to a measure, the same tab is counted in with four clicks, twice as far apart', counted(ticks));
   // At 160 a count is 0.094 s. Five measures of six counts are 2.8 s and the ring-out 1.5 s more: 4.4 s. Five measures of eight counts would make it 5.3 s.
   await tempo(160); await b.click('#count-in');
   await b.click(play(WAY)); const pressed = Date.now(); await wait(300);
@@ -723,17 +742,17 @@ try {
   await b.E(`document.getElementById('askew').remove(); BanjoSound.stop(); true`);
   row(askew.wrong === askew.counts, 'bite: moved over by one character, it is caught on every count', `${askew.wrong} of ${askew.counts}: ${askew.bad[0]}`);
 
-  // The count-in and one time round at 180 clicks a minute, and the start of the next at 120.
+  // The count-in and the first counts at 180 clicks a minute, then the rest and the start of the next time round at 140.
   await press(TWO_DIGIT);
-  const slower = wait(3000).then(() => tempo(120));
+  const slower = wait(3000).then(() => tempo(140));
   run = await record(TWO_DIGIT, 9500); time = kept(run);
   await slower;
   row(paced(run.frames) && time.turn.length > 70 && time.inTurn, 'in real time the light takes every count in turn, and starts again when the tab does', `${time.turn.length} counts, ${rate(run.frames)}`);
-  row(inTime(time.late) && time.late.length > 50, 'and it is on each note’s count as the note sounds, also when the tab comes round at another tempo', `${time.late.length} notes, the light ${ms(time.late)} after them`);
+  row(inTime(time.late) && time.late.length > 50, 'and it is on each note’s count as the note sounds, also when the speed changes under it', `${time.late.length} notes, the light ${ms(time.late)} after them`);
   const early = run.frames.filter(f => f.x < run.starts[0]), sounding = run.frames.filter(f => f.x > run.starts[0] + 0.05);
   row(early.length > 30 && early.every(f => f.wait && f.count.join() === '0' && !f.measure.length) && sounding.length > 400 && sounding.every(f => !f.wait && f.measure.length === 8), 'through the count-in there is only an outline, on the first count, and with the first note the light comes on', `${early.length} frames before it, ${sounding.length} after`);
   // Bite: a light held back by 60 ms must be caught by the same clock.
-  await b.E(`(() => { const heard = BanjoSound.at; BanjoSound.at = () => { const at = heard(); return at === null ? at : at - 0.06 / BanjoTab.sixteenth(120); }; return true; })()`);
+  await b.E(`(() => { const heard = BanjoSound.at; BanjoSound.at = () => { const at = heard(); return at === null ? at : at - 0.06 / BanjoTab.sixteenth(140); }; return true; })()`);
   run = await record(TWO_DIGIT, 3000); time = kept(run);
   row(paced(run.frames) && Math.min(...time.late) > 45 && Math.max(...time.late) < 200, 'bite: held back by 60 ms, it is caught coming late', ms(time.late));
 
@@ -797,7 +816,7 @@ try {
   // Stop, in the tempo bar: Play is under its tab, and scrolls away with it. The slider must not change under a finger as Stop comes and goes.
   const bars = () => b.E(`(() => {
     const t = document.querySelector('.transport'), z = t.getBoundingClientRect(), r = e => { const x = e.getBoundingClientRect(); return { left: x.left, right: x.right, top: x.top, bottom: x.bottom, w: Math.round(x.width), h: Math.round(x.height), shown: e.checkVisibility({ visibilityProperty: true }) }; };
-    const halt = { ...r(t.querySelector('button')), name: t.querySelector('button').getAttribute('aria-label') }, range = r(document.getElementById('tempo')), follow = r(document.getElementById('follow').closest('label'));
+    const halt = { ...r(t.querySelector('.halt')), name: t.querySelector('.halt').getAttribute('aria-label') }, range = r(document.getElementById('tempo')), follow = r(document.getElementById('follow').closest('label'));
     const parts = [...t.querySelectorAll('p, button, label, input[type=range]')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(r), apart = parts.every((a, i) => parts.every((c, j) => j <= i || a.right <= c.left + 1 || c.right <= a.left + 1 || a.bottom <= c.top + 1 || c.bottom <= a.top + 1));
     return { h: Math.round(z.height), tall: innerHeight, halt, range, follow, apart, inside: parts.every(p => p.left >= 0 && p.right <= innerWidth && p.top >= z.top && p.bottom <= z.bottom + 1), wide: document.documentElement.scrollWidth <= innerWidth };
   })()`);
@@ -809,7 +828,7 @@ try {
     row(on.follow.shown === (w >= 1000), w >= 1000 ? 'and there is a box to switch the following off' : 'and the box for the following, which has no room here, is not shown', String(on.follow.shown));
   }
   const y = await b.E('Math.round(scrollY)');
-  await b.click('.transport button'); await wait(100);
+  await b.click('.transport .halt'); await wait(100);
   let left = await b.E(`({ playing: BanjoSound.playing(), left: document.querySelectorAll('.lit').length, on: document.activeElement === document.querySelector('${play(RIVER)}'), y: Math.round(scrollY) })`);
   row(left.playing === null && left.left === 0 && left.on && Math.abs(left.y - y) < 2, 'pressing it stops the sound and takes the light away, and the keyboard goes back to that tab’s Play button without moving the page', JSON.stringify(left));
   await tick('follow', false); await press(RIVER); run = await record(RIVER, 800);
@@ -881,13 +900,198 @@ try {
     await songs(1280, 800); await press(EIGHT);
     outlined.push(await b.E(`(() => { const s = getComputedStyle(document.querySelector('.lit.count')); return s.outlineStyle === 'none' ? 'none' : s.outlineStyle + ' ' + s.outlineWidth; })()`));
     dimmed.push(await b.E(`(async () => { const L = __lit.labels('${EIGHT}'), z = document.querySelector('#lick-${EIGHT} pre').getBoundingClientRect(); await __lit.at('${EIGHT}', 2, L); await new Promise(r => setTimeout(r, 600));
-      const on = document.elementFromPoint(z.left + L[2].x, document.querySelector('#lick-${EIGHT} pre').getBoundingClientRect().top + L[2].top + 8), ground = getComputedStyle(on).backgroundColor;
-      return on.matches('.lit') && !/[,/] 0\\)$/.test(ground) ? ground : 'clear'; })()`));
+      // All that lies over the letters there: the light, and the button that is over each measure while Loop is on.
+      const all = document.elementsFromPoint(z.left + L[2].x, document.querySelector('#lick-${EIGHT} pre').getBoundingClientRect().top + L[2].top + 8), over = all.slice(0, all.findIndex(e => e.matches('.tab, .tab span')));
+      return over.some(e => e.matches('.pad')) ? over.map(e => getComputedStyle(e).backgroundColor).find(c => !/[,/] 0\\)$/.test(c)) || 'clear' : 'no button there'; })()`));
     drawnOn.push((await screen()).side);
   }
   row(outlined.join() === 'solid 2px,solid 2px,none' && drawnOn[0] === 1 && drawnOn[1] === 1 && drawnOn[2] === 0, 'with forced colours, or more contrast asked for, the count in play has an outline, unbroken on the screen', outlined.map((o, i) => `${o} on ${Math.round(100 * drawnOn[i])}% of its side`).join(', '));
-  row(dimmed.join() === 'clear,clear,clear', 'and in none of them does the light lie over the text and dim it', dimmed.join(', '));
+  row(dimmed.join() === 'clear,clear,clear', 'and in none of them does the light, or the button over the measure, lie over the text and dim it', dimmed.join(', '));
   await b.S('Emulation.setEmulatedMedia', { features: [] });
+
+  console.log('--- the speed, changed while a tab plays ---');
+  // The sound as the page sends it to the speaker, in pieces of 128 samples, each with its place on the audio clock. The places are counted
+  // here: the browser's own count now and then stands still for one piece and then jumps two, which leaves a hole in the sound.
+  const TAPE = `(() => {
+    const W = window.__tape = { pieces: [] }, connect = AudioNode.prototype.connect;
+    const code = "registerProcessor('tape', class extends AudioWorkletProcessor { process([[x]]) { this.at = this.at + 128 || currentFrame; if (x) this.port.postMessage([this.at, x.slice()]); return true; } });";
+    let made = null;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      const c = this.context;
+      if (to === c.destination && c instanceof AudioContext) {
+        made = made || c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))).then(() => { const n = new AudioWorkletNode(c, 'tape'); n.port.onmessage = e => W.pieces.push(e.data); connect.call(n, c.destination); return n; });
+        made.then(n => connect.call(this, n));
+        W.rate = c.sampleRate;
+      }
+      return connect.call(this, to, ...rest);
+    };
+    // Each note of a tab in it, played from the start: when it was due, how far off its own pitch it sounds, and how far off if the tape were run faster.
+    W.notes = (id, upTo, fast) => {
+      const from = W.pieces[0][0], data = new Float32Array(W.pieces[W.pieces.length - 1][0] + 128 - from), all = BanjoTab.voices(BanjoLicks.find(l => l.id === id));
+      W.pieces.forEach(([frame, x]) => data.set(x, frame - from));
+      // The meter looks 30 ms further than it is told to, and must not look into the next note.
+      const pitch = (n, by) => { const hz = BanjoPluck.freq(n.midi), p = BanjoPluck.pitchOf(data, W.rate * by, hz, (n.at + 0.03 - from / W.rate) / by, Math.min(0.05, n.gap - 0.065) / by); return { off: BanjoPluck.cents(p.hz, hz), match: p.match }; };
+      // Alone: on the string of the note before, which it ends, so that nothing loud rings over it.
+      return __lit.starts.map((at, k) => ({ at, gap: __lit.starts[k + 1] - at, midi: all[k].midi, alone: !k || all[k - 1].s === all[k].s })).filter(n => n.at + n.gap < upTo).map(n => ({ ...n, own: pitch(n, 1), fast: pitch(n, fast) }));
+    };
+    return true;
+  })()`;
+  // A quick tune with nearly every note on the string of the one before.
+  const QUICK = 'brk-devils-dream-a-single', beside = `#lick-${QUICK} .btns`;
+  const dial = () => b.E(`(() => { const all = [...document.querySelectorAll('.speed b')].map(e => e.textContent), t = document.getElementById('tempo'); return { places: all.length, all: [...new Set([...all, t.value, t.getAttribute('aria-valuetext').replace(' clicks a minute', '')])].join(' and ') }; })()`);
+  row(await open(BASE, SONGS, 1280, 800), 'the songs page loaded and drew at 1280 wide');
+  await b.E(LIGHT); await b.E(TAPE); await tick('count-in', false);
+  await b.click(`${beside} .speed button:last-child`);
+  let shows = await dial();
+  const more = shows.all, places = await b.E('document.querySelectorAll("pre.tab").length + 1');
+  await b.click(`${beside} .speed button:first-child`);
+  shows = await dial();
+  row(more === '64' && shows.all === '60' && shows.places === places, '+ beside a tab is four clicks more, − four fewer, and every tab, the bar and the slider show it', `${more}, then ${shows.all}, in ${shows.places} places`);
+  // From 60 up to 120, down to 40 and up to 180, all with the tab's own two buttons, while it plays once.
+  const SPEEDS = [[60, 0, 9], [120, 15, 17], [40, -20, 8], [180, 35, 16]], asks = [];
+  await b.E('__lit.starts.length = 0'); await b.click(play(QUICK));
+  for (const [, presses, notes] of SPEEDS) {
+    asks.push(await b.E(`(() => { const e = document.querySelector('${beside} .speed button:${presses < 0 ? 'first' : 'last'}-child'); for (let i = 0; i < ${Math.abs(presses)}; i++) e.click(); return BanjoSound.clock().time; })()`));
+    const from = await b.E('__lit.starts.length');
+    for (let i = 0; i < 300 && await b.E('__lit.starts.length') < from + notes; i++) await wait(30);
+  }
+  const sang = await b.E(`(() => { const n = __tape.notes('${QUICK}', BanjoSound.clock().time - 0.05, 64 / 60); BanjoSound.stop(); return n; })()`);
+  // A note lasts a quarter of a click. The one that is ringing as the speed changes is part old and part new.
+  const stretches = SPEEDS.map(([v], i) => { const notes = sang.filter(n => Math.abs(n.gap - 15 / v) < 0.001); return { v, notes, soon: notes.length ? notes[0].at - asks[i] : 9, most: 0.25 + 15 / Math.min(v, i ? SPEEDS[i - 1][0] : v) }; });
+  row(stretches.every((x, i) => x.notes.length >= 5 && (!i || x.soon < x.most)) && stretches.reduce((n, x) => n + x.notes.length, 0) >= sang.length - 3, 'pressed while the tab plays, they are heard within a note or two', stretches.map((x, i) => `${x.v}: ${x.notes.length} notes ${(15 / x.v).toFixed(3)} s apart${i ? `, ${x.soon.toFixed(2)} s after the press` : ''}`).join(' · '));
+  const alone = sang.filter(n => n.alone), worst = notes => `at most ${Math.max(...notes.map(n => Math.abs(n.own.off))).toFixed(1)} cents off, match ${Math.min(...notes.map(n => n.own.match)).toFixed(2)}`;
+  row(alone.length > 35 && new Set(alone.map(n => n.midi)).size > 5 && alone.every(n => good(n.own)), 'and the pitch stays the same: in the sound the page makes, every note that is heard alone is in tune at all four speeds', stretches.map(x => `${x.v}: ${worst(x.notes.filter(n => n.alone))}`).join(' · '));
+  row(alone.every(n => !good(n.fast)), 'bite: run faster the way a tape is, by as much as one press on +, no note of it passes', `${alone.filter(n => good(n.fast)).length} of ${alone.length}`);
+  const stops = [];
+  for (const [from, end] of [[178, 'last'], [32, 'first']]) { await tempo(from); for (let i = 0; i < 2; i++) { await b.click(`${beside} .speed button:${end}-child`); stops.push((await dial()).all); } }
+  row(stops.join() === '180,180,30,30', '+ stops at 180 and − at 30', stops.join(', '));
+
+  console.log('--- Loop, over a tab or the measures pressed in it ---');
+  // The buttons over a tab's measures, against the measures as the browser drew them.
+  const laid = id => b.E(`(() => {
+    const L = __lit.labels('${id}'), slot = document.getElementById('lick-${id}'), z = slot.querySelector('pre').getBoundingClientRect(), half = (L[1].x - L[0].x) / 2, of = L.length / BanjoTab.read(BanjoLicks.find(l => l.id === '${id}')).measures, want = [];
+    L.forEach((l, n) => { const m = Math.floor(n / of), w = want[want.length - 1]; if (w && w.m === m && w.r === l.r) w.right = l.x + half; else want.push({ m, r: l.r, left: l.x - half, right: l.x + half, top: l.top, bottom: l.foot }); });
+    const pads = [...document.querySelectorAll('.pad')], boxes = pads.map(p => p.getBoundingClientRect());
+    const off = want.map((w, i) => (!pads[i] || Number(pads[i].dataset.measure) !== w.m ? 999 : Math.max(...['left', 'right', 'top', 'bottom'].map(k => Math.abs(boxes[i][k] - z[k === 'left' || k === 'right' ? 'left' : 'top'] - w[k])))));
+    return { id: '${id}', pads: pads.length, want: want.length, off: Math.max(...off), here: pads.every(p => slot.contains(p)), least: Math.round(Math.min(...boxes.flatMap(r => [r.width, r.height]))) };
+  })()`);
+  const fits = (x, least) => x.here && x.pads === x.want && x.off <= 1.5 && x.least >= least, tells = x => `${x.id}: ${x.pads} of ${x.want}, ${x.off.toFixed(1)} px off at most, ${x.least} px across at least`;
+  for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    await songs(w, h);
+    const over = [];
+    for (const id of [RIVER, TWO_DIGIT, PICKUP, WAY]) { await press(id); over.push(await laid(id)); await b.E('BanjoSound.stop()'); }
+    row(over.every(x => fits(x, w < 600 ? 44 : 24)), `at ${w} wide, with Loop on, each measure of the tab played last is a button that lies over its own drawing${w < 600 ? ', big enough for a finger' : ''}`, over.map(tells).join(' · '));
+  }
+  await b.E(`(() => { const s = document.createElement('style'); s.id = 'askew'; s.textContent = '.pad { margin-left: 9px; }'; document.head.append(s); return true; })()`);
+  const slipped = await laid(WAY);
+  await b.E(`document.getElementById('askew').remove(); true`);
+  row(!fits(slipped, 24), 'bite: moved over by one character, the buttons are caught beside their measures', tells(slipped));
+
+  // In real time, on a phone, at 180 clicks a minute: a measure of eight counts is two thirds of a second.
+  const measureOf = m => `#lick-${RIVER} .pad[data-measure="${m}"]`, ownLoop = `#lick-${RIVER} .btns .check`;
+  const chosen = () => b.E(`({ on: [...new Set([...document.querySelectorAll('.pad[aria-pressed="true"]')].map(e => e.dataset.measure))].join(), said: document.querySelector('#lick-${RIVER} .hint').textContent, pads: document.querySelectorAll('.pad').length, playing: BanjoSound.playing() })`);
+  // Where the outline waited, the counts the light then took, whether it only went round between two of them, and how long each time round was.
+  const rounds = ({ frames, starts, counts }, first, last) => {
+    const lit = frames.filter(f => f.count.length === 1), turn = lit.filter(f => !f.wait).map(f => f.count[0]).filter((n, i, all) => n !== all[i - 1]), many = counts.filter(n => n >= first && n <= last).length;
+    const laps = starts.slice(many).map((t, k) => t - starts[k]), lap = (last - first + 1) / 12;
+    return { waited: [...new Set(lit.filter(f => f.wait).map(f => f.count[0]))].join(), turn, round: turn.length > 2 * (last - first + 1) && turn.every((n, i) => n >= first && n <= last && (!i || n === (turn[i - 1] === last ? first : turn[i - 1] + 1))), even: laps.length > 4 && laps.every(x => Math.abs(x - lap) < 0.001),
+      say: `${turn.length} counts from ${Math.min(...turn) + 1} to ${Math.max(...turn) + 1}, ${laps.length ? `${Math.min(...laps).toFixed(3)} to ${Math.max(...laps).toFixed(3)} s round` : 'not once round'}` };
+  };
+  const hold = async m => { await b.E('__lit.starts.length = 0'); await b.click(measureOf(m)); await lively(); };
+  await open(BASE, SONGS, 390, 844); await b.E(LIGHT); await tempo(180);
+  await b.E(`document.querySelector('${ownLoop}').scrollIntoView({ block: 'center' }); true`);
+  const stand = () => b.E(`['pre', '.btns .btn', '.btns .speed', '.btns .check'].map(s => Math.round(document.querySelector('#lick-${RIVER} ' + s).getBoundingClientRect().top)).join()`), stood = await stand();
+  await b.click(ownLoop);
+  const own = await b.E(`({ on: [...document.querySelectorAll('.check.loop input')].filter(e => e.checked).length, all: document.querySelectorAll('pre.tab').length + 1, hints: [...document.querySelectorAll('.hint')].filter(e => e.textContent).length })`);
+  let now = await chosen();
+  row(own.on === own.all && own.hints === 1 && now.said === 'Press a measure in the tab to loop just that one.' && now.on === '' && now.playing === null && await stand() === stood, 'Loop ticked beside one tab is ticked beside all of them and in the bar, plays nothing, moves nothing, and says under that tab what to press', `${own.on} of ${own.all} ticked, "${now.said}"`);
+  await hold(2);
+  run = await record(RIVER, 4000); now = await chosen();
+  let went = rounds(run, 16, 23);
+  row(went.waited === '16' && went.turn[0] === 16 && went.round && went.even && now.on === '2' && now.said === 'Looping measure 2. Press another to stretch the loop to it, or this one again for the whole tab.', 'a measure pressed in the tab is counted in and goes round by itself, with no gap', went.say);
+  await hold(3);
+  run = await record(RIVER, 4000); now = await chosen();
+  went = rounds(run, 16, 31);
+  row(went.waited === '' && went.round && now.on === '2,3' && now.said === 'Looping measure 2 to measure 3. Press one to loop it alone.', 'another one pressed as it plays stretches the loop to it, and the music does not stop for that', went.say);
+  await b.click(measureOf(3)); const single = (await chosen()).on;
+  await b.click('.transport .halt'); await wait(400);
+  await press(RIVER);
+  run = await record(RIVER, 3600);
+  went = rounds(run, 24, 31);
+  row(single === '3' && went.waited === '24' && went.round && went.even, 'one of the two pressed is a loop of its own, and after Stop, Play goes over it again', went.say);
+  await hold(3);
+  run = await record(RIVER, 1700); now = await chosen();
+  went = rounds(run, 24, 31);
+  row(now.on === '' && now.playing === RIVER && went.waited === '' && !went.round && Math.max(...went.turn) > 33, 'and pressed again it gives the whole tab back, from where the music is', went.say);
+  const LAST_ONE = await b.E(`BanjoTab.read(BanjoLicks.find(l => l.id === '${RIVER}')).measures - 1`);
+  await hold(LAST_ONE); await wait(2200);
+  await b.click(ownLoop);
+  const ends = Date.now(); now = await chosen();
+  while (await b.E('BanjoSound.playing()') && Date.now() - ends < 6000) await wait(60);
+  row(now.playing === RIVER && now.pads === 0 && now.said === '' && Date.now() - ends < 3000, 'with Loop taken off again the buttons go, and the tab plays to its end and stops', `${((Date.now() - ends) / 1000).toFixed(1)} s later`);
+  await b.click('.transport .check.loop'); const back = await laid(RIVER);
+  await press(TWO_DIGIT); const moved = await laid(TWO_DIGIT);
+  row(fits(back, 44) && fits(moved, 44) && !(await chosen()).said, 'Loop in the bar gives the tab played last its buttons, and Play on another takes them there', [back, moved].map(tells).join(' · '));
+
+  // By keyboard. Each measure here is in two rows, and the button over its second half is for a finger only.
+  const key = async (name, code, more = {}) => { for (const type of ['keyDown', 'keyUp']) await b.S('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...(type === 'keyDown' && name === 'Enter' ? { text: '\r' } : {}), ...more }); };
+  const focused = () => b.E(`(() => { const e = document.activeElement; return (e.getAttribute('aria-label') || (e.closest('label') || e).textContent).trim(); })()`), order = [];
+  await b.E(`BanjoSound.stop(); document.querySelector('${play(TWO_DIGIT)}').focus(); true`);
+  await key('Tab', 9, { modifiers: 8 }); order.push(await focused());
+  await key('Enter', 13); await wait(200);
+  const byKey = await b.E(`({ playing: BanjoSound.playing(), on: document.activeElement.getAttribute('aria-pressed') })`);
+  await turn(844, 390); const stayed = await focused(), relaid = await laid(TWO_DIGIT); await turn(390, 844);
+  for (let i = 0; i < 4; i++) { await key('Tab', 9); order.push(await focused()); }
+  const called = await b.E(`BanjoLicks.find(l => l.id === '${TWO_DIGIT}').title`);
+  row(order.join('|') === ['Loop measure 8', 'Stop ' + called, 'Slower', 'Faster', 'Loop'].join('|') && byKey.playing === TWO_DIGIT && byKey.on === 'true', 'from the keyboard: the measures, Play, −, + and Loop come in that order, and Enter on a measure plays it', order.join(', '));
+  row(stayed === 'Loop measure 8' && fits(relaid, 44), 'a phone turned then has the buttons over the new rows, and the keyboard is still on that measure', `${stayed} · ${tells(relaid)}`);
+
+  // The words under a tab go when another is taken up, and the tabs below it move up. Chrome keeps what is on the screen in place by itself, and not every browser does, so that is off here.
+  const jumps = () => b.E(`(() => {
+    const at = id => document.querySelector('#lick-' + id + ' .btns .btn'), next = [...document.querySelectorAll('.lick')].find(e => at('${RIVER}').compareDocumentPosition(e) & 4), e = next.querySelector('.btns .btn');
+    document.documentElement.style.overflowAnchor = 'none';
+    at('${RIVER}').click(); e.scrollIntoView({ block: 'center' });
+    const was = e.getBoundingClientRect().top; e.click(); const by = e.getBoundingClientRect().top - was;
+    BanjoSound.stop(); document.documentElement.style.overflowAnchor = '';
+    return Math.round(by * 10) / 10;
+  })()`);
+  const steady = await jumps();
+  await b.E('window.__by = window.scrollBy; window.scrollBy = () => {}; true'); const leapt = await jumps(); await b.E('window.scrollBy = window.__by; true');
+  row(Math.abs(steady) <= 1, 'the Play that is pressed stays where it is when the words under the tab before it go', `moved ${steady} px`);
+  row(Math.abs(leapt) > 10, 'bite: were the page not moved along, it would jump away from the finger', `${leapt} px`);
+
+  // The edge of a measure that goes round, and of one that does not, against the card, read off the screen.
+  const edges = async () => {
+    const { data } = await b.S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    return b.E(`(async () => {
+      const i = new Image(); i.src = 'data:image/png;base64,${data}'; await i.decode();
+      const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d'); g.drawImage(i, 0, 0);
+      const at = (x, y) => 'rgb(' + [...g.getImageData(x, y, 1, 1).data].slice(0, 3).join(', ') + ')', edge = m => { const e = document.querySelector('.pad[data-measure="' + m + '"]'), r = e.getBoundingClientRect(); return [at(Math.round(r.left), Math.round(r.top + r.height / 2)), getComputedStyle(e).borderLeftWidth]; };
+      const pre = document.querySelector('#lick-${WAY} pre').getBoundingClientRect();
+      return { on: edge(1), other: edge(2), card: at(pre.left + 2, pre.top + 2) };
+    })()`);
+  };
+  const seen = [];
+  for (const [what, features] of [['light', [['prefers-color-scheme', 'light']]], ['dark', [['prefers-color-scheme', 'dark']]], ['more contrast', [['prefers-contrast', 'more']]], ['forced colours', [['forced-colors', 'active']]]]) {
+    await b.S('Emulation.setEmulatedMedia', { features: features.map(([name, value]) => ({ name, value })) });
+    await songs(1280, 800); await b.click(play(WAY)); await b.click(`#lick-${WAY} .pad[data-measure="1"]`); await lively(); await wait(150);
+    seen.push({ what, ...await edges() });
+  }
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+  row(seen.every((x, i) => contrast(x.on[0], x.card) >= 3 && parseFloat(x.on[1]) > parseFloat(x.other[1]) && (i < 2 || contrast(x.other[0], x.card) >= 3)), 'a measure that goes round has the heavier edge, at least 3:1 against the card, and so have the others for a reader who asked for more contrast', seen.map(x => `${x.what} ${contrast(x.on[0], x.card).toFixed(1)} at ${x.on[1]}, the others ${contrast(x.other[0], x.card).toFixed(1)} at ${x.other[1]}`).join(' · '));
+
+  // A slow phone is busy for half a second as it draws every tab again. The notes of that time have to be on the clock before it starts.
+  await open(BASE, SONGS, 390, 844); await b.E(LIGHT); await tick('count-in', false);
+  await b.E(`addEventListener('resize', () => { const from = performance.now(); while (performance.now() - from < 500); }); true`);
+  await press(RIVER); await wait(2600);
+  // How far the notes are from where a count at 60 clicks a minute puts them, in thousandths of a second.
+  const astray = async () => { const s = await b.E('__lit.starts.slice()'); return Math.max(...s.map(t => (t - s[0]) / 0.25).map(x => Math.abs(x - Math.round(x)) * 250)); };
+  await turn(844, 390); await wait(1400); const smooth = await astray();
+  await b.E('BanjoSound.ahead = () => {}; true'); await turn(390, 844); await wait(1400); const rough = await astray();
+  row(smooth < 1, 'on a page that is busy for half a second as the phone is turned, no note comes late', `${smooth.toFixed(2)} ms at most`);
+  row(rough > 20, 'bite: without the notes put on the clock before it, the same turn leaves a gap', `${rough.toFixed(0)} ms`);
+  await b.E('BanjoSound.stop()');
+
   row(b.errors.length === 0, 'no script error in the whole run', b.errors.map(e => e.exception?.description || e.text).join(' | ').slice(0, 400));
 
   if (STRICT) {

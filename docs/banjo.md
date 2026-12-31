@@ -5,8 +5,8 @@ bluegrass song in three styles: Scruggs (rolls), single-string (Reno) and
 melodic (Keith). Seven pages: the front page, one for each style, the pentatonic
 scales, building a break, and the songs (five songs and three fiddle tunes, each
 as its bare melody and then in all three styles). They hold 200 pieces of tab.
-Each has Play, and the bar at the bottom of the screen has the tempo, the loop
-and the count-in.
+Under each are Play, the speed and Loop. The bar at the bottom of the screen has
+the same speed and Loop again, a slider for the speed, and the count-in.
 
 Kyle asked for the homepage link on December 30, 2026: "Learn banjo", in the
 Music group after the guitar, and on the 404 page too.
@@ -21,10 +21,15 @@ Music group after the guitar, and on the 404 page too.
 - `lib/pluck.js`: the modelled string (Karplus-Strong), and the pitch meter the
   checks use. Numbers only.
 - `lib/sound.js`: Web Audio, with no recording. Kyle picked the sound from four.
-- `lib/page.js`: draws a tab wherever a page has `<div data-lick="id">`, builds
-  the tempo bar, lights the count in play, and puts the reader back in place
-  when a phone is turned. A tab that breaks a rule is not drawn or played: the
-  page says what is wrong with it.
+  Each note is made at its own pitch, so no speed can change it. Notes go on the
+  clock only a fifth of a second ahead, and the page's speed, Loop and chosen
+  measures are read again each time, so a change is heard on the next note. A
+  page that is about to be busy (a turned phone draws every tab again) calls
+  `ahead()` first, which puts a whole second on the clock.
+- `lib/page.js`: draws a tab wherever a page has `<div data-lick="id">`, puts the
+  controls under it, builds the bar, lights the count in play, and puts the
+  reader back in place when a phone is turned. A tab that breaks a rule is not
+  drawn or played: the page says what is wrong with it.
 - `lib/banjo.css`, on top of `/guitar/lib/guitar.css`. All seven pages load that
   one too, so a change to it changes them.
 - `licks.js`, one beside each `index.html`: the tabs, one record each. The front
@@ -44,6 +49,15 @@ Music group after the guitar, and on the 404 page too.
 - **A claim has the number of its source beside it.** What has none, the pages' own
   advice included, is listed under "Not confirmed" at the foot of the page.
 - **Tempo is clicks a minute with four notes to a click**, from 30 to 180.
+- **The speed can be changed while a tab plays, without changing the pitch, and
+  every tab can be looped.** He asked for both on December 30, 2026. Before that a
+  new speed waited for the tab to come round again, so with Loop off it did
+  nothing. How it works was chosen for him and can be changed: one speed and one
+  Loop for the whole page, shown under every tab; a press on − or + is four
+  clicks; and with Loop on, each measure of the tab played last is a button over
+  the drawing. A press on one loops it alone and starts the tab if it is not
+  playing, a press on a second one loops from the one to the other, and a press on
+  the only one gives the whole tab back. Another page starts at 60 with Loop off.
 - **The light.** The measure in play is tinted and the count in play is darker.
   Through the count-in there is an outline instead. The page follows the row in
   play, and leaves a reader who scrolls away alone until they scroll back. The
@@ -61,7 +75,7 @@ PORT=8137 node scripts/dev-server.mjs
 PORT=8238 node server.js              # sends the content policy, which the dev server does not
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # six minutes
 
-node banjo/tests/bites.cjs            # plants 3,125 mistakes, one at a time: well over an hour
+node banjo/tests/bites.cjs            # plants 3,158 mistakes, one at a time: well over an hour
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each

@@ -1,9 +1,10 @@
 /*
  * The banjo pages' shared wiring. A page marks where each lick goes with
  * <div data-lick="id">, and this draws the lick's tab to fit the width it
- * has, adds Play, and builds the tempo bar every page shares. While a tab
- * plays, it lights the count in play and moves the page along. When a phone
- * is turned, it draws the tabs again and puts the reader back in place.
+ * has, adds Play, the speed and Loop, and builds the bar every page shares.
+ * With Loop on, a measure pressed in the drawing goes round by itself. While
+ * a tab plays, it lights the count in play and moves the page along. When a
+ * phone is turned, it draws the tabs again and puts the reader back in place.
  *
  * A lick that fails its rules is never drawn or played: wrong tab is worse
  * than none. Every word goes in as text, never as markup.
@@ -23,9 +24,42 @@
     const STYLE = { scruggs: 'Scruggs', 'single-string': 'Single-string', melodic: 'Melodic' };
     const mixed = new Set(LICKS.flatMap(l => l.style)).size > 1;
 
-    // Tempo is clicks a minute with four notes to a click: the number a banjo player sets a metronome to.
-    const set = { tempo: 60, loop: false, countIn: true, follow: true };
-    const tabs = [];
+    // Tempo is clicks a minute with four notes to a click: the number a banjo player sets a metronome to. It and Loop are one setting
+    // for the whole page, shown beside every Play button and in the bar. `part` is the measures a loop goes over, or null for them all.
+    const set = { tempo: 60, loop: false, part: null, countIn: true, follow: true };
+    const tabs = [], range = el('input'), rest = el('span', 'small');
+    range.type = 'range'; range.id = 'tempo'; range.min = '30'; range.max = '180'; range.step = '2'; range.value = String(set.tempo);
+    function show() {
+        set.tempo = Number(range.value);
+        // A screen reader says the bar's number after − and +. The slider says its own.
+        number.setAttribute('aria-live', document.activeElement === range ? 'off' : 'polite');
+        document.querySelectorAll('.speed b').forEach(b => { b.textContent = set.tempo; });
+        document.querySelectorAll('.check.loop input').forEach(box => { box.checked = set.loop; });
+        rest.textContent = ' · four notes to a click · ' + set.tempo * 2 + ' as written';
+        range.setAttribute('aria-valuetext', set.tempo + ' clicks a minute');
+    }
+    // One press is two of the slider's steps: four clicks.
+    const speed = () => {
+        const box = el('span', 'seg speed'), press = (sign, name, way) => {
+            const b = el('button', '', sign);
+            b.type = 'button';
+            b.setAttribute('aria-label', name);
+            b.addEventListener('click', () => { range[way](2); show(); });
+            return b;
+        };
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', 'Speed');
+        box.append(press('−', 'Slower', 'stepDown'), el('b'), press('+', 'Faster', 'stepUp'));
+        return box;
+    };
+    const pace = speed(), number = pace.querySelector('b');
+    const check = (cls, text, on, change) => {
+        const label = el('label', 'check ' + cls), box = el('input');
+        box.type = 'checkbox'; box.checked = on;
+        box.addEventListener('change', () => change(box.checked));
+        label.append(box, ' ' + text);
+        return label;
+    };
 
     document.querySelectorAll('[data-lick]').forEach(slot => {
         const lick = LICKS.find(l => l.id === slot.dataset.lick);
@@ -48,19 +82,24 @@
             slot.appendChild(list);
             return;
         }
-        const pre = el('pre', 'tab'), row = el('div', 'btns'), play = el('button', 'btn', '▶ Play');
+        const sheet = el('div', 'sheet'), pre = el('pre', 'tab'), row = el('div', 'btns'), play = el('button', 'btn', '▶ Play');
+        const hint = el('span', 'small hint'), t = { lick, pre, play, hint };
         // The drawing is a picture to a screen reader, which would otherwise read out every dash.
         pre.setAttribute('role', 'img');
         pre.setAttribute('aria-label', 'Tab. ' + T.say(lick));
         play.type = 'button';
         play.setAttribute('aria-label', 'Play ' + lick.title);
-        play.addEventListener('click', () => { if (S.playing() === lick.id) S.stop(); else S.play(lick, () => set); });
-        row.appendChild(play);
-        slot.appendChild(pre);
+        play.addEventListener('click', () => { take(t); if (S.playing() === lick.id) S.stop(); else S.play(lick, () => set); });
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', lick.title);
+        hint.setAttribute('aria-live', 'polite');
+        row.append(play, el('span', 'small word', 'Speed'), speed(), check('loop', 'Loop', set.loop, on => { set.loop = on; take(t); }), hint);
+        sheet.appendChild(pre);
+        slot.appendChild(sheet);
         (lick.outside || []).forEach(o => slot.appendChild(el('p', 'small', 'Outside ' + lick.scale + ': ' + T.NAMES[o.pc] + ', ' + o.why + '.')));
         slot.appendChild(row);
         slot.appendChild(el('p', 'small', lick.played ? 'Played and checked on ' + lick.played + '.' : lick.from + (lick.ask ? ' ' + lick.ask : '')));
-        tabs.push({ lick, pre, play });
+        tabs.push(t);
     });
 
     S.onChange(id => tabs.forEach(t => {
@@ -73,42 +112,24 @@
     let bar = null;
     const halt = el('button', 'btn on halt', '■ Stop');
     if (tabs.length) {
-        const inner = el('div', 'transport-in'), words = el('div', 'tempo'), read = el('p', 'tempo-read'), now = el('b'), rest = el('span', 'small');
-        const row = el('div', 'transport-row'), range = el('input');
-        const check = (id, text, on) => {
-            const label = el('label', 'check ' + id), box = el('input');
-            box.type = 'checkbox'; box.id = id; box.checked = on;
-            label.appendChild(box);
-            label.appendChild(document.createTextNode(' ' + text));
-            row.appendChild(label);
-            return box;
-        };
-        const show = () => {
-            now.textContent = String(set.tempo);
-            rest.textContent = ' · four notes to a click · ' + set.tempo * 2 + ' as written';
-            range.setAttribute('aria-valuetext', set.tempo + ' clicks a minute');
-        };
+        const inner = el('div', 'transport-in'), words = el('div', 'tempo'), read = el('p', 'tempo-read', 'clicks a minute'), row = el('div', 'transport-row');
+        const add = (id, text, on, change) => { row.appendChild(check(id, text, on, change)).firstChild.id = id; };
         bar = el('div', 'transport');
         bar.setAttribute('role', 'group');
         bar.setAttribute('aria-label', 'Playback');
-        range.type = 'range'; range.id = 'tempo'; range.min = '30'; range.max = '180'; range.step = '2'; range.value = String(set.tempo);
         range.setAttribute('aria-label', 'Tempo in clicks a minute, four notes to a click');
-        range.addEventListener('input', () => { set.tempo = Number(range.value); show(); });
-        read.appendChild(now);
-        read.appendChild(document.createTextNode(' clicks a minute'));
+        range.addEventListener('input', show);
         read.appendChild(rest);
         row.appendChild(range);
-        check('loop', 'Loop', set.loop).addEventListener('change', e => { set.loop = e.target.checked; });
-        check('count-in', 'Count-in', set.countIn).addEventListener('change', e => { set.countIn = e.target.checked; });
-        check('follow', 'Follow', set.follow).addEventListener('change', e => { set.follow = e.target.checked; });
+        add('loop', 'Loop', set.loop, on => { set.loop = on; pads(); });
+        add('count-in', 'Count-in', set.countIn, on => { set.countIn = on; });
+        add('follow', 'Follow', set.follow, on => { set.follow = on; });
         halt.type = 'button';
         halt.addEventListener('click', () => S.stop());
-        words.appendChild(read);
-        words.appendChild(halt);
+        words.append(pace, read, halt);
         inner.appendChild(words);
         inner.appendChild(row);
         bar.appendChild(inner);
-        show();
         // First inside <main>, so the skip link and the Tab key reach the tempo before thirty Play buttons.
         document.getElementById('main').prepend(bar);
     }
@@ -172,7 +193,7 @@
         const now = Math.floor(S.at() / 2);
         if (now === shown) return;
         shown = now;
-        const spot = T.spot(lit.lick, lit.per, 2 * Math.max(now, 0));
+        const spot = T.spot(lit.lick, lit.per, now < 0 ? (set.part ? set.part[0] : 0) * T.read(lit.lick).measure : 2 * now);
         // After the last count its note still rings.
         light.hidden = !spot;
         tint.hidden = !spot || now < 0;
@@ -204,6 +225,62 @@
         asked = requestAnimationFrame(step);
     });
 
+    // With Loop on, each measure of the tab in hand, the one whose Play or Loop was pressed last, is a button over its drawing. In rows of
+    // half a measure the second half is one too, for a finger only.
+    const picks = el('div', 'picks');
+    let here = null;
+    picks.setAttribute('role', 'group');
+    picks.setAttribute('aria-label', 'Measures to loop');
+    function take(t) {
+        // The words under the tab before this one go, and what was pressed must not move for that.
+        const was = top(t.play);
+        if (here && here !== t) { set.part = null; here.hint.textContent = ''; }
+        here = t;
+        pads();
+        window.scrollBy(0, top(t.play) - was);
+    }
+    function pads() {
+        const held = picks.contains(document.activeElement) ? document.activeElement.dataset.measure : '';
+        if (!set.loop) set.part = null;
+        show();
+        picks.remove();
+        picks.textContent = '';
+        if (!here) return;
+        const { measure, measures } = T.read(here.lick), rows = here.pre.querySelectorAll('span');
+        if (!set.loop || measures < 2) { here.hint.textContent = ''; return; }
+        for (let m = 0; m < measures; m++) for (const half of here.per < 1 ? [0, 8] : [0]) {
+            const pad = el('button', 'pad'), spot = T.spot(here.lick, here.per, m * measure + half);
+            pad.type = 'button';
+            pad.dataset.measure = m;
+            if (half) { pad.tabIndex = -1; pad.setAttribute('aria-hidden', 'true'); }
+            pad.addEventListener('click', () => press(m));
+            cover(pad, rows[spot.row], spot.measure);
+            picks.appendChild(pad);
+        }
+        here.pre.after(picks);
+        mark();
+        if (held) picks.querySelector('[data-measure="' + held + '"]').focus({ preventScroll: true });
+    }
+    // What the loop goes over, on the drawing and in words.
+    function mark() {
+        const names = T.names(here.lick).map(n => n.replace('pickup', 'the pickup')), [first, last] = set.part || [];
+        [...picks.children].forEach(pad => {
+            const m = Number(pad.dataset.measure);
+            pad.setAttribute('aria-label', 'Loop ' + names[m]);
+            pad.setAttribute('aria-pressed', String(m >= first && m <= last));
+        });
+        here.hint.textContent = !set.part ? 'Press a measure in the tab to loop just that one.'
+            : first === last ? 'Looping ' + names[first] + '. Press another to stretch the loop to it, or this one again for the whole tab.'
+            : 'Looping ' + names[first] + ' to ' + names[last] + '. Press one to loop it alone.';
+    }
+    // A press is heard: it starts a tab that is not playing. Then a measure that is in the loop already is not a new choice.
+    function press(m) {
+        const plays = S.playing() === here.lick.id;
+        if (plays || !set.part || m < set.part[0] || m > set.part[1]) set.part = T.choose(set.part, m);
+        mark();
+        if (!plays) S.play(here.lick, () => set);
+    }
+
     // As many measures to a row as the measured width holds: four, two, one, or half of one.
     function drawAll() {
         note();
@@ -223,6 +300,7 @@
         keep();
         // The light went with the old rows: the next frame puts it in the new ones.
         shown = null;
+        pads();
     }
 
     drawAll();
@@ -230,7 +308,7 @@
     const ready = () => { drawAll(); document.documentElement.dataset.ready = '1'; };
     document.fonts.load('15px "JetBrains Mono"').then(ready, ready);
     // When only the height changes, as when a phone's address bar slides away, the tabs stay as they are.
-    window.addEventListener('resize', () => { if (widths() === drawnFor) fitBar(); else drawAll(); });
+    window.addEventListener('resize', () => { S.ahead(); if (widths() === drawnFor) fitBar(); else drawAll(); });
     window.addEventListener('scroll', note);
     // A reader who scrolls away from the light is left alone until they scroll back to it. When the page moves itself, the light is in view all the way.
     window.addEventListener('scroll', () => { if (inPlay && inPlay.isConnected) along = inView(inPlay); });
