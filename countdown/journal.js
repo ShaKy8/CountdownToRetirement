@@ -198,8 +198,8 @@
         for (const c of concerts) acts.set(c.who, (acts.get(c.who) || 0) + 1);
         const mostSeen = [...acts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || null;
 
-        // Retired days in the year, through today: from the day after
-        // retirement (calc's own window) or Jan 1, whichever is later.
+        // The year's own retired days, through today, for the weekday counts: from
+        // the day after retirement (calc's own window) or Jan 1, whichever is later.
         const r = startOfDay(retired);
         const from = new Date(Math.max(addDays(r, 1), new Date(year, 0, 1)));
         const until = new Date(Math.min(addDays(t, 1), new Date(year + 1, 0, 1)));   // exclusive
@@ -207,9 +207,13 @@
             : { totalDays: 0, weekends: 0, workDays: 0, mondays: 0 };
         const milestones = (calc ? calc.COUNTUP_MILESTONES : []).map((m) => ({ ...m, date: addDays(r, m.threshold) }));
 
+        const through = t < new Date(year + 1, 0, 1) ? t : new Date(year, 11, 31);
+
         return {
-            year, partial: t < new Date(year, 11, 31), through: t < new Date(year + 1, 0, 1) ? t : new Date(year, 11, 31),
-            retiredDays: counts.totalDays,
+            year, partial: t < new Date(year, 11, 31), through,
+            // All of them since retirement, as the clock counts. From January 1
+            // only, February 1, 2027 read "32 days retired".
+            retiredDays: calc ? calc.computeElapsedDays(through, r) : 0,
             mondays: counts.mondays, workDays: counts.workDays,
             alarms: calc ? counts.workDays * calc.ALARMS_PER_WORKDAY : 0,
             meetings: calc ? counts.workDays * calc.MEETINGS_PER_WORKDAY : 0,

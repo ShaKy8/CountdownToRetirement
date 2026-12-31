@@ -877,6 +877,12 @@ here too; it is the Retirement card's second link ("Look back on my year").
   the top still open either. The clock's link follows the same rule: "Your
   2026 in review →" in January, "Your 2027 so far →" after it. To see it early:
   `/year/?today=2027-01-01`.
+- **The cover's days are all those since retirement** (December 30, 2026),
+  from the clock's own `computeElapsedDays`, so the two pages agree: 307 when
+  2026 ends, 339 on February 1, 2027. They were the year's own days until
+  then, right for 2026 and "32 days retired" on that February 1, which Kyle
+  saw in the preview. The Mondays, alarms, meetings and hours on the next
+  slide still count only the year on show.
 - **Two slides are tighter on a small laptop** (December 30, 2026). The six
   projects added that day made 24: eight rows, 842px of slide, 122px too tall
   at 1280x720, 74 at 1366x768 and 42 at 1280x800. The map had made the miles

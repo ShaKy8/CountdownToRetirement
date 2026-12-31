@@ -153,15 +153,16 @@ try {
 
     // With no year in its address the page opens on this one, but in January on
     // the one that has just ended: the new one has next to nothing in it yet.
-    const title = `document.getElementById('cover-title').textContent`;
-    for (const [today, want] of [['2026-12-31', '2026'], ['2027-02-01', '2027'], ['2027-01-31', '2026'], ['2027-01-01', '2026']]) {
+    // The days are all those since retirement, as on the clock.
+    const cover = `document.getElementById('cover-title').textContent + ', ' + document.getElementById('cover-days').dataset.to + ' days'`;
+    for (const [today, want] of [['2026-12-31', '2026, 307 days'], ['2027-02-01', '2027, 339 days'], ['2027-01-31', '2026, 307 days'], ['2027-01-01', '2026, 307 days']]) {
         await load(`${ORIGIN}/year/?today=${today}`, 390, 844);
-        const got = await E(title);
+        const got = await E(cover);
         check(`${today} year: opens on ${want}`, got === want, got, want);
     }
     await load(await E(`[...document.querySelectorAll('#years a')].find((a) => a.textContent === '2027').href`), 390, 844);
-    const pressed = await E(title);
-    check('2027-01-01 year: the new year is one press away', pressed === '2027', pressed, 2027);
+    const pressed = await E(cover);
+    check('2027-01-01 year: the new year is one press away', pressed === '2027, 308 days', pressed, '2027, 308 days');
     await load(`${ORIGIN}/countdown/?today=2027-01-01`, 390, 844);
     const link = await E(`document.getElementById('year-link').textContent`);
     check('2027-01-01 clock: its link names the year that opens', link === 'Your 2026 in review →', link, 'Your 2026 in review →');

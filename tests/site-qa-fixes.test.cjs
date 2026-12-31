@@ -37,6 +37,15 @@ test('The year review opens on the finished year through January, then on the ne
   assert.equal(opens(2027, 2, 1), 2027);
 });
 
+test('The year review counts every day since retirement, as the clock does, up to the end of its year', () => {
+  const calc = require('../countdown/calc.js'), { yearStats } = require('../countdown/journal.js');
+  const days = (year, ...today) => yearStats({}, year, new Date(...today), calc, new Date(calc.DEFAULT_RETIREMENT_ISO)).retiredDays;
+  assert.equal(days(2026, 2026, 11, 30), 306);
+  assert.equal(days(2026, 2027, 1, 1), 307);
+  assert.equal(days(2027, 2027, 1, 1), 339);
+  assert.equal(days(2027, 2028, 1, 1), 672);
+});
+
 test('S3 404 plan is conditional, preserves routing, supports rollback and never broadens access', () => {
   const result = spawnSync('python3', ['-B', 'tests/site-404.test.py'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout + result.stderr);
