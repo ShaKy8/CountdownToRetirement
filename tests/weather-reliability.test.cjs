@@ -310,3 +310,175 @@ test('setLocation resolves on the bundle alone; the five side feeds never hold t
   h.settleSides(0, 50); await flush();
   assert.equal(h.store.radar.label, 50); assert.equal(events.length, 1, 'one final data notification once they land');
 });
+
+/** Load one forecast into a harness store, with the other three sources down. */
+async function loadForecast(h, loc, data) {
+  const pending = h.store.setLocation(loc);
+  h.calls.bundle.at(-1).resolve({ forecast: { ok: true, data }, air: { ok: false }, alerts: { ok: true, data: { features: [] } }, space: { ok: false } });
+  await flush(); h.settleSides(h.calls.radar.length - 1, 0); await pending;
+}
+
+test('rain rate is per hour: a 15-minute amount is multiplied by four, an hourly one is not, and RADAR prints it', async () => {
+  // Open-Meteo's 15-minute precipitation is the amount that fell in the slot:
+  // four slots add up to the hour. Printed as it came, 0.03 read "0.030 in/hr"
+  // on a night when the hour's total was 0.10.
+  const hourly = { time: TIMES, precipitation: [0.1, 0.1] };
+  const quarter = { time: ['2026-10-09T00:00', '2026-10-09T00:15', '2026-10-09T00:30', '2026-10-09T00:45', '2026-10-09T01:00'], precipitation: [0.02, 0.03, 0.03, 0.02, 0.02] };
+  const t = Date.parse('2026-10-09T00:15:00Z');
+
+  const fine = harness();
+  await loadForecast(fine, { ...PORTLAND, timezone: 'UTC' }, { timezone: 'UTC', utc_offset_seconds: 0, hourly, minutely_15: quarter });
+  const f = fine.store.frame(t);
+  assert.equal(f.precip, 0.03, 'the amount stays per slot: the sky, the audio and the wet thresholds are tuned on it');
+  assert.ok(Math.abs(f.precipHr - 0.12) < 1e-9, `0.03 in a quarter hour is 0.12 in/hr, got ${f.precipHr}`);
+
+  const coarse = harness();
+  await loadForecast(coarse, { ...PORTLAND, timezone: 'UTC' }, { timezone: 'UTC', utc_offset_seconds: 0, hourly });
+  const g = coarse.store.frame(t);
+  assert.equal(g.precip, 0.1); assert.equal(g.precipHr, 0.1, 'an hourly amount is already a rate per hour');
+
+  const r = radarSidebar();
+  Object.assign(r.frame, { precip: 0.03, precipHr: 0.12 });
+  r.render();
+  assert.match(r.element('r-cover').innerHTML, /Rate=0\.120 in\/hr/);
+});
+
+test("each day's timestamp reads back as the date the API gave it, across a clock change", async () => {
+  // Open-Meteo applies ONE offset, the one in force when it answers, to every
+  // date in the reply. Midnight at that offset is 23:00 the evening before on
+  // the far side of a clock change, so the day was labelled a day early.
+  const days = (time) => ({ timezone: 'America/Los_Angeles', utc_offset_seconds: -25200,
+    hourly: { time: [`${time[0]}T00:00`, `${time[0]}T01:00`], temperature_2m: [50, 50] },
+    daily: { time, temperature_2m_max: time.map((_, i) => i) } });
+  // Spread first: the store's arrays belong to the VM, and deepEqual compares prototypes.
+  const labels = (store) => [...store.days].map((d) => store.fmt.isoDate(d.t));
+
+  // Fetched in late October (PDT): the clocks go back on November 1.
+  const fall = ['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04'];
+  const a = harness(); await loadForecast(a, PORTLAND, days(fall));
+  assert.deepEqual(labels(a.store), fall);
+  assert.equal(a.store.dayFor(Date.parse('2026-11-03T20:00:00Z')).tmax, 3, 'noon on November 3 finds November 3');
+
+  // Fetched on March 14 after the clocks went forward (PDT): the past days were PST.
+  const spring = ['2027-03-12', '2027-03-13', '2027-03-14', '2027-03-15'];
+  const b = harness(); await loadForecast(b, PORTLAND, days(spring));
+  assert.deepEqual(labels(b.store), spring);
+  assert.equal(b.store.dayFor(Date.parse('2027-03-14T20:00:00Z')).tmax, 2, 'noon on the day of the change finds that day');
+
+  // An offset that simply does not belong to the zone is not a clock change:
+  // an hour cannot repair it, so the timestamp is left as it was computed.
+  const c = harness(); await c.select(PORTLAND, 50);
+  assert.equal(c.store.days[0].t, Date.parse('2026-10-09T00:00:00Z'));
+});
+
+/** Run the real precipNowcast at 12:02 UTC on a series that starts at 11:30. */
+async function nowcastAt1202(key, step, amounts) {
+  const { pathToFileURL } = require('node:url');
+  const { precipNowcast } = await import(pathToFileURL(path.join(root, frontend, 'js', 'activity.js')).href);
+  const start = Date.parse('2026-10-09T11:30:00Z'), now = Date.parse('2026-10-09T12:02:00Z');
+  const series = amounts.map((precip, i) => ({ t: start + i * step * 60_000, precip }));
+  const realNow = Date.now;
+  Date.now = () => now;
+  try {
+    const nc = precipNowcast({ min15: [], hours: [], [key]: series });
+    return nc && { raining: nc.raining, minutes: nc.minutes };
+  } finally { Date.now = realNow; }
+}
+
+test('nowcast: a dry 15-minute slot between two wet ones is rain, now and further along the scan', async () => {
+  const dry = (n) => new Array(n).fill(0);
+  // Slots from 11:30. Rain all morning with the slot on each hour at 0, ending after 13:45.
+  //            11:30 11:45 12:00 12:15 12:30 12:45 13:00 13:15 13:30 13:45 14:00...
+  const steady = [0.03, 0.03, 0, 0.03, 0.03, 0.03, 0, 0.03, 0.03, 0.03, ...dry(20)];
+  // Read slot by slot this said "rain starting in 13 min", then "easing" at every hour.
+  assert.deepEqual(await nowcastAt1202('min15', 15, steady), { raining: true, minutes: 118 });
+  // An onset and an ending both have a dry neighbour, so they stay what they are.
+  assert.deepEqual(await nowcastAt1202('min15', 15, [0, 0, 0, 0, 0.03, 0.03, ...dry(24)]), { raining: false, minutes: 28 });
+  assert.deepEqual(await nowcastAt1202('min15', 15, [0.03, 0.03, 0, ...dry(27)]), { raining: false, minutes: null });
+});
+
+test('nowcast: in the hourly fallback a dry hour between two wet ones is a dry hour', async () => {
+  // Hours from 11:30 here, so 12:30 is the first slot in the window: dry, between two wet hours.
+  assert.deepEqual(await nowcastAt1202('hours', 60, [0.03, 0, 0.03, 0, 0, 0, 0, 0]), { raining: false, minutes: 88 });
+});
+
+/** The real search dialog, with the page around it stubbed. `geocode` is swapped per step. */
+function searchDialog() {
+  const main = read('main.js');
+  const start = main.indexOf('function openSearch() {'), end = main.indexOf('function openAlerts() {');
+  assert.ok(start >= 0 && end > start, 'extract the real search dialog');
+  const handlers = {}; let html = '', pending = null;
+  const q = { value: '', focus() {}, addEventListener: (type, fn) => { handlers[type] = fn; } };
+  const res = {
+    get innerHTML() { return html; }, set innerHTML(v) { html = v; },
+    addEventListener() {}, querySelector: () => ({ textContent: (html.match(/<h3>(.*?)<\/h3>/) || [])[1] }),
+  };
+  const api = { geocode: null };
+  const openSearch = vm.runInNewContext(main.slice(start, end) + '\nopenSearch', {
+    api, store: { favorites: [] }, navigator: {}, window: {}, Math,
+    openModal: (markup, onMount) => onMount({ querySelector: (sel) => ({ '#q': q, '#res': res, '#useloc': { remove() {} } })[sel] }),
+    closeModal() {}, pushSky() {}, escape2: (s) => String(s),
+    setTimeout: (fn) => { pending = fn(); return 1; }, clearTimeout() {},
+  });
+  openSearch();
+  return {
+    api, html: () => html,
+    type: async (text) => { q.value = text; handlers.input(); await pending; },
+    key: (key) => handlers.keydown({ key, preventDefault() {} }),
+  };
+}
+
+test('search says "search unavailable" when the lookup failed, and "no results" only when it answered with none', async () => {
+  const s = searchDialog();
+  assert.match(s.html(), /SAVED.*no results/s, 'no saved places yet');
+
+  s.api.geocode = async () => { throw new Error('/api/geocode -> 502'); };
+  await s.type('paris');
+  assert.match(s.html(), /search unavailable/); assert.doesNotMatch(s.html(), /no results/);
+  // The arrow keys repaint the list: the message has to survive that.
+  s.key('ArrowDown'); s.key('ArrowUp');
+  assert.match(s.html(), /search unavailable/); assert.doesNotMatch(s.html(), /no results/);
+
+  s.api.geocode = async () => ({ results: [{ name: 'Paris', admin1: 'Ile-de-France', country: 'FR', latitude: 48.86, longitude: 2.35 }] });
+  await s.type('pari');
+  assert.match(s.html(), /Paris/); assert.doesNotMatch(s.html(), /unavailable/);
+
+  s.api.geocode = async () => ({ results: [] });
+  await s.type('zzzz');
+  assert.match(s.html(), /no results/); assert.doesNotMatch(s.html(), /unavailable/);
+
+  // A failure does not outlive the query it belonged to.
+  s.api.geocode = async () => { throw new Error('offline'); };
+  await s.type('rome');
+  assert.match(s.html(), /search unavailable/);
+  await s.type('');
+  assert.match(s.html(), /SAVED.*no results/s); assert.doesNotMatch(s.html(), /unavailable/);
+});
+
+test('frame() reads a straight line across a dry 15-minute slot between two wet ones, and keeps the amount the API sent', async () => {
+  const at = (hm) => Date.parse(`2026-10-09T${hm}:00Z`);
+  const hourly = (precipitation) => ({ time: ['2026-10-09T11:00', '2026-10-09T12:00', '2026-10-09T13:00'], precipitation });
+  // Slots at 11:30 11:45 12:00 12:15 12:30.
+  const quarter = (precipitation) => ({ time: ['11:30', '11:45', '12:00', '12:15', '12:30'].map((hm) => `2026-10-09T${hm}`), precipitation });
+  const frames = async (data) => {
+    const h = harness(); await loadForecast(h, { ...PORTLAND, timezone: 'UTC' }, { timezone: 'UTC', utc_offset_seconds: 0, ...data });
+    return h.store;
+  };
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+
+  // Open-Meteo's US series has been seen with the slot on the hour at 0 in steady rain:
+  // the rate, the sky's rain and the audio all fell to nothing there once an hour.
+  const gap = await frames({ hourly: hourly([0.1, 0.1, 0.1]), minutely_15: quarter([0.03, 0.03, 0, 0.05, 0.05]) });
+  assert.ok(near(gap.frame(at('12:00')).precip, 0.04), `halfway between 0.03 and 0.05, got ${gap.frame(at('12:00')).precip}`);
+  assert.ok(near(gap.frame(at('12:00')).precipHr, 0.16));
+  assert.ok(near(gap.frame(Date.parse('2026-10-09T12:07:30Z')).precip, 0.045), 'and on in a straight line to the next slot');
+  assert.equal(gap.min15[2].precip, 0, 'the series keeps what the API sent: the nowcast bars and its own gap rule read it');
+
+  // An onset and an ending have a dry neighbour, so their dry slots stay dry.
+  assert.equal((await frames({ hourly: hourly([0.1, 0.1, 0.1]), minutely_15: quarter([0, 0, 0, 0.05, 0.05]) })).frame(at('12:00')).precip, 0);
+  assert.equal((await frames({ hourly: hourly([0.1, 0.1, 0.1]), minutely_15: quarter([0.03, 0.03, 0, 0, 0]) })).frame(at('12:00')).precip, 0);
+  // A slot with no value is not a dry slot: the frame takes the next sample, as it did (0.05), not the bridge (0.04).
+  assert.equal((await frames({ hourly: hourly([0.1, 0.1, 0.1]), minutely_15: quarter([0.03, 0.03, null, 0.05, 0.05]) })).frame(at('12:00')).precip, 0.05);
+  // With no 15-minute series, a dry hour between two wet ones is a dry hour.
+  assert.equal((await frames({ hourly: hourly([0.03, 0, 0.03]) })).frame(at('12:00')).precip, 0);
+});

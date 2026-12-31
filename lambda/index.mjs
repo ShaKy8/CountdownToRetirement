@@ -142,6 +142,22 @@ const UPSTREAM_TIMEOUT_MS = 8000;
 const ARCHIVE_TIMEOUT_MS = 20000;
 const SLOW_MS = 5000;
 const AIR_TIMEOUT_MS = 4000;
+/**
+ * What /api/observations gets to walk outward through the nearest stations,
+ * in all. Each request used to carry its own 8 s, so a weather.gov that
+ * accepted connections and never answered cost five stations at 8 s each:
+ * 40 s for one panel, when this function is stopped at 25. In 14 days of its
+ * log (to December 31, 2026) five answers took 5.2 to 8.2 s, station list
+ * included, and one lookup took 16.1 s with two stations hung.
+ */
+const STATION_WALK_MS = 8000;
+/**
+ * The longest /api/geocode query that is sent on. The memory cache keys on
+ * the query text, so nothing bounded how long a key a caller could mint; the
+ * longest place names run to about 85 letters. It bounds the size of a key,
+ * not how many there are: 200 different lookups still turn the cache over.
+ */
+const GEOCODE_MAX = 100;
 const AIR_FAILURE_MS = 60_000;
 
 /**
@@ -282,9 +298,13 @@ const CURRENT = [
   'surface_pressure', 'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
 ].join(',');
 
-// 15-minute resolution is only published where HRRR / ICON-D2 reach, which
-// covers North America and central Europe. Elsewhere these arrays come back
-// null-filled and the nowcast falls back to hourly interpolation.
+// 15-minute resolution is only modelled where HRRR / ICON-D2 reach, which
+// covers North America and central Europe. Elsewhere the arrays still come
+// back full. Measured at Sydney on 28 November 2026: none of these six fields
+// had a null in 1,728 slots, and precipitation came as four equal slots to
+// the hour. (This comment used to say "null-filled".) So the hourly fallback
+// in the nowcast, the HUD and the notifier is for a reply that has no
+// 15-minute block to read.
 const MIN15 = ['precipitation', 'weather_code', 'cape', 'visibility', 'wind_gusts_10m', 'is_day'].join(',');
 
 const AQ_VARS = [
@@ -663,7 +683,10 @@ const routes = {
 
   async '/api/geocode'(q) {
     const name = (q.get('q') || '').trim();
-    if (name.length < 2) return { results: [] };
+    // Too short to search, or longer than any place name: "none" either way,
+    // answered here. Not a 400: the page shows any rejection as "search
+    // unavailable", and that would be false.
+    if (name.length < 2 || name.length > GEOCODE_MAX) return { results: [] };
     return cachedJSON(`gc_${name.toLowerCase()}`, DAY,
       om('geocoding-api.open-meteo.com/v1/search', { name, count: 8, language: 'en', format: 'json' }));
   },
@@ -773,13 +796,21 @@ const routes = {
     // Walk outward until a station actually reports a temperature. The nearest
     // one frequently returns null on /latest, so fall back to its recent list
     // before giving up on it.
+    //
+    // The whole walk shares one deadline (STATION_WALK_MS). Each request gets
+    // the time that is left, never 0: cachedJSON reads a timeout of 0 as "no
+    // limit". One hung request spends the budget, so later stations go
+    // untried, and that is reported below as a failure, not as "none".
+    const deadline = Date.now() + STATION_WALK_MS;
+    const left = () => Math.max(1, deadline - Date.now());
     for (const st of near) {
+      if (Date.now() >= deadline) break;
       const reading = await soft('obs', async () => {
         const latest = await cachedJSON(`obsl_${st.id}`, 5 * MIN,
-          `https://api.weather.gov/stations/${st.id}/observations/latest`);
+          `https://api.weather.gov/stations/${st.id}/observations/latest`, { timeout: left() });
         if (latest?.properties?.temperature?.value != null) return latest.properties;
         const recent = await cachedJSON(`obsr_${st.id}`, 5 * MIN,
-          `https://api.weather.gov/stations/${st.id}/observations?limit=3`);
+          `https://api.weather.gov/stations/${st.id}/observations?limit=3`, { timeout: left() });
         return (recent.features || [])
           .map((f) => f.properties)
           .find((pr) => pr?.temperature?.value != null) || null;
@@ -801,6 +832,12 @@ const routes = {
       memSet(key, out, 5 * MIN);
       return out;
     }
+    // Out of time is "could not check": a 502, so the page keeps the reading
+    // it has. A walk that ran out of stations instead still says "none", and
+    // that includes stations that failed at once (a 404, a 503) and were
+    // skipped, as before: about two a day in the service log, and throwing on
+    // each would blank the panel that often.
+    if (Date.now() >= deadline) throw new Error(`weather.gov stations did not answer within ${STATION_WALK_MS / 1000} s`);
     return { station: null, reason: 'no nearby station is reporting a temperature' };
   },
 
@@ -1015,7 +1052,10 @@ const routes = {
 
   async '/api/aircraft'(q) {
     const { lat, lon } = point(q);
-    const nm = Math.max(5, Math.min(120, Number(q.get('dist')) || 40));
+    // A whole number, because it goes into the cache key: `dist=40.0001`,
+    // `40.0002`... each made its own key and its own pair of requests to the
+    // volunteer feeds, past the ten-second cache that exists to spare them.
+    const nm = Math.round(Math.max(5, Math.min(120, Number(q.get('dist')) || 40)));
     const key = `ac_${lat.toFixed(1)}_${lon.toFixed(1)}_${nm}`;
     const hit = memGet(key);
     if (hit) return hit;
@@ -1147,6 +1187,11 @@ async function spaceWeather() {
  * (the "normal"), record high/low with the year they occurred, and mean
  * precipitation. Uses a +/-3 day window so a single freak day doesn't make
  * the normals jagged.
+ *
+ * The records do NOT use the window: a record belongs to its date. Taken
+ * from the window, 313 of the 366 days in one 33-year archive showed a record
+ * high set on another date, the worst of them 21 degrees above the highest
+ * that date had ever reached.
  */
 function reduceClimate(raw) {
   const d = raw?.daily;
@@ -1168,11 +1213,15 @@ function reduceClimate(raw) {
     return out;
   };
 
-  const doy = buckets.map((_, i) => {
+  const doy = buckets.map((own, i) => {
     const hi = win(i, 'hi'), lo = win(i, 'lo'), pr = win(i, 'pr');
     if (!hi.length) return null;
-    const maxHi = hi.reduce((a, b) => (b[0] > a[0] ? b : a));
-    const minLo = lo.length ? lo.reduce((a, b) => (b[0] < a[0] ? b : a)) : [null, null];
+    // A date with no reading of its own (February 29 in a short archive) falls
+    // back to the window rather than to null: `tmax >= null` is true, so a
+    // null record would read as beaten by every forecast.
+    const dayHi = own.hi.length ? own.hi : hi, dayLo = own.lo.length ? own.lo : lo;
+    const maxHi = dayHi.reduce((a, b) => (b[0] > a[0] ? b : a));
+    const minLo = dayLo.length ? dayLo.reduce((a, b) => (b[0] < a[0] ? b : a)) : [null, null];
     return {
       normalHigh: +(hi.reduce((s, v) => s + v[0], 0) / hi.length).toFixed(1),
       normalLow: lo.length ? +(lo.reduce((s, v) => s + v[0], 0) / lo.length).toFixed(1) : null,

@@ -1555,6 +1555,37 @@ it as
 `./scripts/sync-weather.sh ~/Projects/Weather/public`. (A stale duplicate
 checkout at `~/VibeCoding/Weather` was deleted on 2026-10-03.)
 
+### Rain, records and day labels (December 31, 2026)
+
+Eight commits of the Weather repo (November 28 to December 8) had never reached
+the site. These parts of them did on December 31, 2026; the rest (the desktop
+scripts, the wallpaper, `/api/hud`, the Host check) belongs to the local server
+only.
+
+- **The rain rate is per hour.** Open-Meteo's 15-minute precipitation is the
+  amount that fell in the slot, and RADAR printed it as "in/hr", four times too
+  low. `store.frame()` carries `precipHr` beside `precip`, and only `precipHr`
+  is printed. `precip` stays per slot: the sky, the audio and the wet and heavy
+  thresholds are tuned on it.
+- **In the 15-minute series a dry slot between two wet ones counts as wet.**
+  The slot on the hour has been seen at 0 through steady rain (not yet caught
+  at the live slot), where the nowcast would say "rain starting in 13 min" in
+  the middle of it. `precipNowcast` (`activity.js`) and `bridgeGaps`
+  (`state.js`) apply the rule, each with its own copy of the 0.002 threshold:
+  change both. `precipFilled` is a rate to draw; never add it up. An hourly dry
+  slot is left dry.
+- **A record belongs to its own date.** `reduceClimate` took the record high
+  and low from the same seven-day window as the normals, so 313 of the 366 days
+  in one 33-year archive showed a record set on another date. A date with no
+  reading of its own (February 29 in a short archive) still takes it from the
+  window: a null record would read as beaten by every forecast.
+- **A day's `t` reads back as the API's date.** Open-Meteo applies one offset
+  to a whole reply, so days beyond a clock change begin at 23:00 the evening
+  before and read a day early (worked out from the measured offset, not seen on
+  screen). `realMidnight` in `state.js` moves such a day by the hour.
+- **A failed place search says "search unavailable"**, not "no results", and
+  keeps saying it when the arrow keys repaint the list.
+
 ### One transport: the radar and the scrubber
 
 Kyle: "the buttons to pause, rewind and fast forward don't work." They did,
@@ -2686,6 +2717,16 @@ removed.
   (`Number(null)` is 0, so a missing `lat` read as the equator), finite, on
   the globe. **`/api/pollen`'s `zip` must be five digits** — it went
   straight into pollen.com's URL path.
+- **Three smaller limits** (December 31, 2026, from the Weather repo).
+  `/api/aircraft` rounds its radius to a whole number, because it is part of
+  the cache key: `dist=40.0001`, `40.0002`... each asked the volunteer feeds
+  again. `/api/geocode` answers "none" for a search over `GEOCODE_MAX` (100)
+  letters and does not send it on. The walk through the nearest stations in
+  `/api/observations` shares one 8 s limit (`STATION_WALK_MS`); five hung
+  stations used to cost 8 s each, past the 25 s the Lambda is given. Out of
+  time is a 502, so the page keeps the reading it has. In 14 days of the
+  Lambda's log six lookups had passed 5 s: five answers in 5.2 to 8.2 s,
+  station list included, and one of 16.1 s with two stations hung.
 - All of this is in both `lambda/index.mjs` and `../Weather/server.mjs`, and
   a test fails if the pieces drift.
 
