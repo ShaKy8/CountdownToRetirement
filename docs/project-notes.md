@@ -2474,10 +2474,11 @@ Three things about that route are load-bearing:
    quietly stops being model-written. The log says why: since December 31, 2026
    each call Anthropic refuses writes one `elsewhere_upstream_error` line to
    `/aws/lambda/atmos-weather-api` in CloudWatch, with the error number (401 is
-   an expired key), the request id and the reason, secrets hidden. Nothing
-   reads that line for you, so search for it when the sentence stops. The
-   public answer carries only the number. On that day it had been tried only
-   with made-up refusals.
+   an expired, deleted or wrong key), the request id and the reason, secrets
+   hidden. A call that gets no answer writes one too, with `timeout` or `error`
+   in place of the number. Nothing reads those lines for you, so search for
+   them when the sentence stops. The public answer carries only the number or
+   the word. On that day both had been tried only with made-up failures.
 
 The route is cached at the edge for 30 minutes. Whole degrees and a handful of
 condition words repeat for long stretches, so one model call serves everyone

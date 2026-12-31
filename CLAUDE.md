@@ -711,8 +711,9 @@ tag mark the commit before each recent release; leave them alone.
     `gh api repos/ShaKy8/CountdownToRetirement/actions/jobs/<id>/logs`.
 17. **Putting a secret in the repo, the browser or a command line.** This
     repository is public. The Anthropic key is set by hand as a Lambda
-    environment variable and expires 2027-01-01. An expired key looks exactly
-    like the normal fallback.
+    environment variable and expires 2027-01-01. On the page an expired key
+    looks exactly like the normal fallback; the Lambda's log tells them apart
+    (search it for `elsewhere_upstream_error`).
 
 **Layout and interaction**
 

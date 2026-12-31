@@ -1004,7 +1004,10 @@ const routes = {
       memSet(cacheKey, out, 30 * 60e3);
       return out;
     } catch (e) {
-      return { text: null, why: e.name === 'AbortError' ? 'timeout' : 'error' };
+      // Logged too: without a line, no answer looked the same as nobody opening the page.
+      const why = e.name === 'AbortError' ? 'timeout' : 'error';
+      console.warn(JSON.stringify({ metric: 'elsewhere_upstream_error', status: why, detail: e.cause?.code ?? e.name }));
+      return { text: null, why };
     } finally {
       clearTimeout(timer);
     }

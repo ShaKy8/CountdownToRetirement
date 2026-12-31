@@ -70,19 +70,30 @@ test('The last slide lists what is booked on the year the review opens on, and s
   assert.deepEqual(slide(2026, 2027, 1, 1), [0, 'On to 2027', '']);
 });
 
-test('A refused ELSEWHERE sentence logs the reason with nothing secret, and visitors get only the error number', async (t) => {
+test('A failed ELSEWHERE sentence logs the reason with nothing secret, and visitors get only a short code', async (t) => {
   const before = process.env.ANTHROPIC_API_KEY, key = process.env.ANTHROPIC_API_KEY = 'made-up-key';
   t.after(() => { if (before === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = before; });
   const { handler } = await import('../lambda/index.mjs?refusal');   // its own copy, so its own hourly budget
   const warn = t.mock.method(console, 'warn', () => {});
-  // 401 is an expired key. Only a 400 was logged at first, so that one left no trace.
-  t.mock.method(globalThis, 'fetch', async () => Response.json({
-    error: { message: `Key ${key} has expired. Authorization: Bearer abc.def` }, request_id: 'req_abcdef' }, { status: 401 }));
+  let reply;
+  t.mock.method(globalThis, 'fetch', async () => reply());
   const q = Buffer.from(JSON.stringify({ here: 'Here', rows: [{ name: 'There', delta: 5 }] })).toString('base64url');
-  const { body } = await handler({ rawPath: '/weather/api/elsewhere', rawQueryString: `q=${q}` });
-  assert.deepEqual(JSON.parse(body), { text: null, why: 'upstream 401' });
-  assert.deepEqual(warn.mock.calls.map((call) => JSON.parse(call.arguments[0])), [
+  const ask = async (answer) => {
+    reply = answer;
+    warn.mock.resetCalls();
+    const { body } = await handler({ rawPath: '/weather/api/elsewhere', rawQueryString: `q=${q}` });
+    return [JSON.parse(body), ...warn.mock.calls.map((call) => JSON.parse(call.arguments[0]))];
+  };
+  // 401 is an expired key. Only a 400 was logged at first, so that one left no trace.
+  assert.deepEqual(await ask(() => Response.json({
+    error: { message: `Key ${key} has expired. Authorization: Bearer abc.def` }, request_id: 'req_abcdef' }, { status: 401 })), [
+    { text: null, why: 'upstream 401' },
     { metric: 'elsewhere_upstream_error', status: 401, request_id: 'req_abcdef', detail: 'Key [redacted] has expired. [redacted]' }]);
+  // No answer at all: unlogged, it looked the same as nobody opening the page.
+  assert.deepEqual(await ask(() => { throw new DOMException('This operation was aborted', 'AbortError'); }), [
+    { text: null, why: 'timeout' }, { metric: 'elsewhere_upstream_error', status: 'timeout', detail: 'AbortError' }]);
+  assert.deepEqual(await ask(() => { throw new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }); }), [
+    { text: null, why: 'error' }, { metric: 'elsewhere_upstream_error', status: 'error', detail: 'ENOTFOUND' }]);
 });
 
 test('S3 404 plan is conditional, preserves routing, supports rollback and never broadens access', () => {
