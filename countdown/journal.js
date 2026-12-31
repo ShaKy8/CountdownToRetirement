@@ -200,17 +200,14 @@
 
         // The year's own retired days, through today, for the weekday counts: from
         // the day after retirement (calc's own window) or Jan 1, whichever is later.
-        const r = startOfDay(retired);
+        const r = startOfDay(retired), end = new Date(year, 11, 31), through = t < end ? t : end;
         const from = new Date(Math.max(addDays(r, 1), new Date(year, 0, 1)));
-        const until = new Date(Math.min(addDays(t, 1), new Date(year + 1, 0, 1)));   // exclusive
-        const counts = calc && until > from ? calc.computeWorkweekCounts(from, until)
-            : { totalDays: 0, weekends: 0, workDays: 0, mondays: 0 };
+        const counts = calc && through >= from ? calc.computeWorkweekCounts(from, addDays(through, 1))   // end exclusive
+            : { workDays: 0, mondays: 0 };
         const milestones = (calc ? calc.COUNTUP_MILESTONES : []).map((m) => ({ ...m, date: addDays(r, m.threshold) }));
 
-        const through = t < new Date(year + 1, 0, 1) ? t : new Date(year, 11, 31);
-
         return {
-            year, partial: t < new Date(year, 11, 31), through,
+            year, partial: t < end, through,
             // All of them since retirement, as the clock counts. From January 1
             // only, February 1, 2027 read "32 days retired".
             retiredDays: calc ? calc.computeElapsedDays(through, r) : 0,

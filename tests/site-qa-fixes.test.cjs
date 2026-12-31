@@ -41,9 +41,30 @@ test('The year review counts every day since retirement, as the clock does, up t
   const calc = require('../countdown/calc.js'), { yearStats } = require('../countdown/journal.js');
   const days = (year, ...today) => yearStats({}, year, new Date(...today), calc, new Date(calc.DEFAULT_RETIREMENT_ISO)).retiredDays;
   assert.equal(days(2026, 2026, 11, 30), 306);
+  assert.equal(days(2026, 2027, 0, 1), 307);
   assert.equal(days(2026, 2027, 1, 1), 307);
   assert.equal(days(2027, 2027, 1, 1), 339);
   assert.equal(days(2027, 2028, 1, 1), 672);
+});
+
+test('The last slide lists what is booked on the year the review opens on, and says "See you in 2027." only until 2027', () => {
+  const calc = require('../countdown/calc.js'), J = require('../countdown/journal.js');
+  const source = fs.readFileSync(path.join(root, 'year/year.js'), 'utf8'), from = source.indexOf('function booked(');
+  const booked = new Function('YEAR', 'LAST', 'TODAY', 'J', '$', 'h', 'plural', `return ${source.slice(from, source.indexOf('\n}\n', from) + 2)}`);
+  const el = (text) => ({ textContent: text, items: [], append(...more) { this.items.push(...more); } });
+  const stats = { trips: [{ place: 'Somewhere', when: 'Feb 16, 2027', date: '2027-02-16' }] };
+  // The page's own function, run with only the elements it writes to.
+  const slide = (year, ...date) => {
+    const today = new Date(...date), page = { 'n-list': el(''), 'next-title': el(''), 'n-end': el('') };
+    booked(year, today.getFullYear(), today, J, (id) => page[id], (tag, cls, text) => el(text), (n) => `${n} days`)(
+      J.yearStats(stats, year, today, calc, new Date(calc.DEFAULT_RETIREMENT_ISO)));
+    return [page['n-list'].items.length, page['next-title'].textContent, page['n-end'].textContent];
+  };
+  assert.deepEqual(slide(2026, 2026, 11, 31), [1, 'Already booked', 'See you in 2027.']);
+  assert.deepEqual(slide(2026, 2027, 0, 1), [1, 'Already booked', '']);
+  assert.deepEqual(slide(2026, 2027, 0, 31), [1, 'Already booked', '']);
+  assert.deepEqual(slide(2027, 2027, 0, 31), [1, 'Already booked', 'The rest of the year is still being written.']);
+  assert.deepEqual(slide(2026, 2027, 1, 1), [0, 'On to 2027', '']);
 });
 
 test('S3 404 plan is conditional, preserves routing, supports rollback and never broadens access', () => {

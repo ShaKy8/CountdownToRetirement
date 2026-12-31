@@ -226,7 +226,8 @@ function milestones(ys) {
 
 function booked(ys) {
     const ol = $('n-list');
-    const items = YEAR === LAST ? ys.booked : [];
+    // In January the page opens on the year just ended, so that one still lists what is ahead.
+    const items = YEAR >= J.reviewYear(TODAY) ? ys.booked : [];
     const seen = new Set();
     for (const u of items) {
         const k = `${u.title}|${+u.start}`;
@@ -238,7 +239,7 @@ function booked(ys) {
         ol.append(li);
     }
     $('next-title').textContent = items.length ? 'Already booked' : (ys.partial ? 'Still to come' : `On to ${YEAR + 1}`);
-    $('n-end').textContent = ys.partial ? 'The rest of the year is still being written.' : `See you in ${YEAR + 1}.`;
+    $('n-end').textContent = ys.partial ? 'The rest of the year is still being written.' : YEAR === LAST ? `See you in ${YEAR + 1}.` : '';
 }
 
 /* ------------------------------------------------------- numbers that count */
