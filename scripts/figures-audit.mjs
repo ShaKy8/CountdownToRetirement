@@ -85,6 +85,10 @@ const STATE = `(()=>{const c=document.getElementById('sky-arc-container');
     forced:matchMedia('(forced-colors: active)').matches,
     glowShown:vis(svg.querySelector('.sky-arc-glow'))};})()`;
 
+// Kyle's date, in the past, counts up. One 400 days from whenever this runs counts down.
+const DATES = { countup: '2026-02-27T16:00',
+  countdown: new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10) + 'T16:00' };
+
 async function load(mode, reduced) {
   await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await S('Emulation.setEmulatedMedia', { features: [
@@ -94,9 +98,7 @@ async function load(mode, reduced) {
     if (await E("!!document.getElementById('sky-arc-body') && typeof renderSkyArc === 'function'")) break;
     await wait(200);
   }
-  // A future date is countdown mode; the default is Kyle's, in the past.
-  const date = mode === 'countdown' ? '2028-01-01T16:00' : '2026-02-27T16:00';
-  await E(`(()=>{const i=document.getElementById('retirement-date'); i.value='${date}';
+  await E(`(()=>{const i=document.getElementById('retirement-date'); i.value='${DATES[mode]}';
     document.getElementById('update-date').click(); return 1;})()`);
   await wait(300);
   for (let i = 0; i < 3; i++) { await S('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); await wait(60); }
@@ -180,8 +182,7 @@ for (const [mode, height] of [['countup', 800], ['countup', 640], ['countdown', 
     if (await E("!!document.getElementById('trail-sun') && typeof renderTrail === 'function'")) break;
     await wait(200);
   }
-  const date = mode === 'countdown' ? '2028-01-01T16:00' : '2026-02-27T16:00';
-  await E(`(()=>{const i=document.getElementById('retirement-date'); i.value='${date}';
+  await E(`(()=>{const i=document.getElementById('retirement-date'); i.value='${DATES[mode]}';
     document.getElementById('update-date').click(); return 1;})()`);
   await wait(300);
   // Neutralise the page's own renders, then draw a known day and measure.
