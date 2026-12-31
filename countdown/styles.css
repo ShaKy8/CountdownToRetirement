@@ -1235,7 +1235,8 @@ a.entry-title:focus-visible {
     color: #fff;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* Taller than the screen, it starts at the top: centring put its first line out of reach. */
+    justify-content: safe center;
     align-items: center;
     min-height: 100vh;
     text-align: center;
@@ -1245,7 +1246,8 @@ a.entry-title:focus-visible {
 }
 
 .celebration-title {
-    font-size: 5rem;
+    /* One long word, which has to fit the narrowest phone. */
+    font-size: min(5rem, 8.4vw);
     margin-bottom: 20px;
     animation: bounce 1s ease-in-out infinite;
 }
@@ -1365,10 +1367,6 @@ a.entry-title:focus-visible {
     .milestone {
         width: 90%;
         max-width: 280px;
-    }
-
-    .celebration-title {
-        font-size: 3rem;
     }
 
     .celebration-subtitle {

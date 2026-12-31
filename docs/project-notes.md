@@ -733,6 +733,12 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
     dark words on their orange (white was 2.2:1), and "Where?" is less dimmed.
   - **With reduced motion the celebration had no background,** only the
     animation did, so its words lay over the page's own.
+  - **Its headline, one long word, was cut off on phones** until December 30,
+    2026: by 33 to 88px at each side on one held upright, and at the top on a
+    short screen, where centring put it out of reach. It shrinks with the window
+    now, and a celebration taller than the screen starts at the top (`safe
+    center`). From 953px wide up nothing moved. The gate had read the celebration
+    at 320x700 and passed it, because it reads only the words in view.
   - **Counting up, the percentage was faint on a bar about half full,** where it
     lies on the orange: 4.3:1, until the bar was about two thirds full. It is
     `#1f1626` now, like the pop-up: at least 5.9:1 at nine fill levels and four
@@ -740,10 +746,13 @@ asserted. Credit, in this order, Keith, Diane, Jeremiah, and Harley. The showcas
     83.8% full.
   - `figures-audit.mjs` reads every word in view, down the page a screen at a
     time, at four sizes in both modes, with the form open and the bar half full,
-    and then the celebration with reduced motion. The lowest is the next
-    milestone's day count, 4.54:1. It draws a frame before it reads where
-    the words are, because the form's 10px gap came only with the first
-    photograph, and it looks again when the page's height changed meanwhile.
+    and then the celebration with reduced motion, whose headline must be all on
+    a 320x700 screen. The lowest is the next milestone's day count, 4.54:1. It
+    draws a frame before it reads where the words are, because the form's 10px
+    gap came only with the first photograph, and it looks again when the page's
+    height changed meanwhile. A step of its own that throws in the page fails it:
+    only the gate uses the date form's id, and without that id it had passed
+    with the form closed and no pop-up.
 - **The title starts below the back link** on a touch screen, and in any window
   under 1024px wide. The link is fixed in the corner, and until December 30,
   2026 it covered the top 24px of the title's first line, which is 44px tall,

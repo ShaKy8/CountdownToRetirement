@@ -56,8 +56,12 @@ const { result: { targetId } } = await send('Target.createTarget', { url: 'about
 const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
 const S = (m, p) => send(m, p, sessionId);
 await S('Runtime.enable'); await S('Page.enable');
-const E = async e => (await S('Runtime.evaluate',
-  { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+// A step that throws in the page is an error too, or what it was setting up would go unread.
+const E = async e => {
+  const { result: r } = await S('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true });
+  if (r?.exceptionDetails) errors.push((r.exceptionDetails.exception?.description ?? r.exceptionDetails.text).split('\n')[0]);
+  return r?.result?.value;
+};
 
 const fails = [];
 const gate = (ok, name, detail = '') => {
@@ -357,6 +361,10 @@ const shown = await E(`createConfetti = () => {}, celebrateRetirement(), clearTi
 const party = await faintest();
 gate(shown && party.lines >= 5 && !party.faint.length, 'the celebration can be read with reduced motion',
   `${party.lines} lines, the faintest ${party.ratio?.toFixed(2)}:1, "${party.text}"`);
+// Its headline is one long word, and only words in view are read above. The screen is still 320x700.
+const edge = await E(`(()=>{const r=document.querySelector('.celebration-title').getBoundingClientRect();
+  return Math.round(Math.min(r.left, r.top, innerWidth - r.right));})()`);
+gate(edge >= 0, 'and its headline is all on a small phone', `${edge}px inside the nearest edge`);
 
 gate(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 
