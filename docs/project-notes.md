@@ -2469,9 +2469,15 @@ Three things about that route are load-bearing:
 3. **`ANTHROPIC_API_KEY` is a Lambda environment variable set by hand.** The
    GitHub deploy role holds only `UpdateFunctionCode` and
    `GetFunctionConfiguration`, so CI cannot set it, and it must never reach the
-   repo or the browser. Kyle's key expires **2027-01-01**, and an expired key
-   is indistinguishable from a normal fallback — the panel just quietly stops
-   being model-written.
+   repo or the browser. Kyle's key expires **2027-01-01**, and on the page an
+   expired key is indistinguishable from a normal fallback — the panel just
+   quietly stops being model-written. The log says why: since December 31, 2026
+   each call Anthropic refuses writes one `elsewhere_upstream_error` line to
+   `/aws/lambda/atmos-weather-api` in CloudWatch, with the error number (401 is
+   an expired key), the request id and the reason, secrets hidden. Nothing
+   reads that line for you, so search for it when the sentence stops. The
+   public answer carries only the number. On that day it had been tried only
+   with made-up refusals.
 
 The route is cached at the edge for 30 minutes. Whole degrees and a handful of
 condition words repeat for long stretches, so one model call serves everyone

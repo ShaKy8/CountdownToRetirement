@@ -70,6 +70,21 @@ test('The last slide lists what is booked on the year the review opens on, and s
   assert.deepEqual(slide(2026, 2027, 1, 1), [0, 'On to 2027', '']);
 });
 
+test('A refused ELSEWHERE sentence logs the reason with nothing secret, and visitors get only the error number', async (t) => {
+  const before = process.env.ANTHROPIC_API_KEY, key = process.env.ANTHROPIC_API_KEY = 'made-up-key';
+  t.after(() => { if (before === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = before; });
+  const { handler } = await import('../lambda/index.mjs?refusal');   // its own copy, so its own hourly budget
+  const warn = t.mock.method(console, 'warn', () => {});
+  // 401 is an expired key. Only a 400 was logged at first, so that one left no trace.
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    error: { message: `Key ${key} has expired. Authorization: Bearer abc.def` }, request_id: 'req_abcdef' }, { status: 401 }));
+  const q = Buffer.from(JSON.stringify({ here: 'Here', rows: [{ name: 'There', delta: 5 }] })).toString('base64url');
+  const { body } = await handler({ rawPath: '/weather/api/elsewhere', rawQueryString: `q=${q}` });
+  assert.deepEqual(JSON.parse(body), { text: null, why: 'upstream 401' });
+  assert.deepEqual(warn.mock.calls.map((call) => JSON.parse(call.arguments[0])), [
+    { metric: 'elsewhere_upstream_error', status: 401, request_id: 'req_abcdef', detail: 'Key [redacted] has expired. [redacted]' }]);
+});
+
 test('S3 404 plan is conditional, preserves routing, supports rollback and never broadens access', () => {
   const result = spawnSync('python3', ['-B', 'tests/site-404.test.py'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout + result.stderr);

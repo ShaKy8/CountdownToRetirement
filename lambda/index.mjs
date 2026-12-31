@@ -970,20 +970,19 @@ const routes = {
       });
       if (!res.ok) {
         // Keep provider details private. Never log the body, headers, or prompt.
-        if (res.status === 400) {
-          const body = await res.json().catch(() => null);
-          const id = body?.request_id ?? res.headers?.get('request-id');
-          const message = body?.error?.message;
-          const detail = typeof message === 'string' ? message
-            .replaceAll(key, '[redacted]')
-            .replace(/(?:bearer|x-api-key|authorization)\s*[:=]?\s*\S+|sk-ant-\S+|https?:\/\/\S+|[\w+/=-]{32,}/gi, '[redacted]')
-            .replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 400) : null;
-          console.warn(JSON.stringify({
-            metric: 'elsewhere_upstream_error', status: res.status,
-            request_id: /^req_[a-zA-Z0-9_-]{6,80}$/.test(id) ? id : null,
-            detail,
-          }));
-        }
+        // Every refusal, not only a 400: an expired key is a 401, and that left no trace.
+        const body = await res.json?.().catch(() => null);
+        const id = body?.request_id ?? res.headers?.get('request-id');
+        const message = body?.error?.message;
+        const detail = typeof message === 'string' ? message
+          .replaceAll(key, '[redacted]')
+          .replace(/(?:bearer|x-api-key|authorization)\s*[:=]?\s*(?:(?:bearer|basic)\s+)?\S+|sk-ant-\S+|https?:\/\/\S+|[\w+/=-]{32,}/gi, '[redacted]')
+          .replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 400) : null;
+        console.warn(JSON.stringify({
+          metric: 'elsewhere_upstream_error', status: res.status,
+          request_id: /^req_[a-zA-Z0-9_-]{6,80}$/.test(id) ? id : null,
+          detail,
+        }));
         return { text: null, why: `upstream ${res.status}` };
       }
       const j = await res.json();
