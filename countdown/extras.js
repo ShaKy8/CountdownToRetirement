@@ -326,8 +326,8 @@ function render(stats) {
     try { renderComing(stats); } catch (e) { console.warn('Coming up:', e); }
     try { renderShelf(stats); } catch (e) { console.warn('Shelf:', e); }
     renderPlaces(stats).catch((e) => console.warn('Places:', e));
-    const y = $('year-link');
-    if (y) { y.firstElementChild.textContent = `Your ${TODAY.getFullYear()} so far →`; y.hidden = false; }
+    const y = $('year-link'), opens = J.reviewYear(TODAY);
+    if (y) { y.firstElementChild.textContent = `Your ${opens} ${opens < TODAY.getFullYear() ? 'in review' : 'so far'} →`; y.hidden = false; }
 }
 
 if (window.__stats) render(window.__stats);

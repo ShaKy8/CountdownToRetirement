@@ -179,6 +179,11 @@
         };
     }
 
+    /** The year the review opens on. In January that is the one just ended: the new one has next to nothing in it yet. */
+    function reviewYear(today) {
+        return today.getFullYear() - (today.getMonth() === 0 ? 1 : 0);
+    }
+
     /** Everything the year in review says, for one calendar year, as of today. */
     function yearStats(stats, year, today, calc, retired) {
         const t = startOfDay(today);
@@ -227,7 +232,7 @@
 
     const Journal = {
         LISTS, parseDate, lastDayOf, span, hasStarted, countable, upcoming, milestonesDuring,
-        greatCircleMiles, routeMiles, milesTraveled, places, stopsOf, spineFor, yearStats, todayFrom, daysBetween,
+        greatCircleMiles, routeMiles, milesTraveled, places, stopsOf, spineFor, reviewYear, yearStats, todayFrom, daysBetween,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = Journal;
     if (root) root.Journal = Journal;

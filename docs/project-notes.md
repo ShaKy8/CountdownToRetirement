@@ -870,6 +870,13 @@ here too; it is the Retirement card's second link ("Look back on my year").
   Its 400s are tested to reach no upstream, like the other routes.
 - **Each sky carries its ink** (dark to golden hour, white from sunset), and a
   test checks the ink against both ends of all ten gradients.
+- **In January it opens on the year that has just ended** (December 30, 2026).
+  On January 1 the new year has one retired day and four of the ten slides
+  have nothing to say, so `Journal.reviewYear` names the finished year through
+  January 31 and the new one from February 1. `?year=` and the year links at
+  the top still open either. The clock's link follows the same rule: "Your
+  2026 in review →" in January, "Your 2027 so far →" after it. To see it early:
+  `/year/?today=2027-01-01`.
 - **Two slides are tighter on a small laptop** (December 30, 2026). The six
   projects added that day made 24: eight rows, 842px of slide, 122px too tall
   at 1280x720, 74 at 1366x768 and 42 at 1280x800. The map had made the miles

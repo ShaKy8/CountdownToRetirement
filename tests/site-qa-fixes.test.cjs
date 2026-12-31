@@ -28,6 +28,15 @@ test('Countdown margin figures require enough horizontal and vertical room', () 
   assert.match(html, /id="milestones" role="list"/, 'primary milestone content remains available at every width');
 });
 
+test('The year review opens on the finished year through January, then on the new one', () => {
+  const { reviewYear } = require('../countdown/journal.js');
+  const opens = (year, month, day) => reviewYear(new Date(year, month - 1, day));
+  assert.equal(opens(2026, 12, 31), 2026);
+  assert.equal(opens(2027, 1, 1), 2026);
+  assert.equal(opens(2027, 1, 31), 2026);
+  assert.equal(opens(2027, 2, 1), 2027);
+});
+
 test('S3 404 plan is conditional, preserves routing, supports rollback and never broadens access', () => {
   const result = spawnSync('python3', ['-B', 'tests/site-404.test.py'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout + result.stderr);

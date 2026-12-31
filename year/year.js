@@ -4,8 +4,9 @@
  *   countdown/calc.js      Mondays, alarms, meetings, over the year's retired days
  *   this browser           ONE PUTT and SLINGSHOT records (localStorage; same origin)
  *   /weather/api/yearwx    the year's weather at home (city-level, from stats.json)
- * A slide with nothing to say hides itself. ?year=2026 picks the year;
- * ?today=YYYY-MM-DD time-travels, as on the clock.
+ * A slide with nothing to say hides itself. ?year=2026 picks the year (without
+ * it, this one, or in January the one just ended); ?today=YYYY-MM-DD
+ * time-travels, as on the clock.
  */
 import { drawPlaces } from '/countdown/places.js';
 
@@ -15,7 +16,7 @@ const TODAY = J.todayFrom(location.search);
 const RETIRED = new Date(C.DEFAULT_RETIREMENT_ISO);
 const FIRST = RETIRED.getFullYear();
 const LAST = TODAY.getFullYear();
-const YEAR = Math.min(LAST, Math.max(FIRST, parseInt(params.get('year'), 10) || LAST));
+const YEAR = Math.min(LAST, Math.max(FIRST, parseInt(params.get('year'), 10) || J.reviewYear(TODAY)));
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };

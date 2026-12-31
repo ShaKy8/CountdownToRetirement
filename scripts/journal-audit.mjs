@@ -15,7 +15,8 @@
  * there, or two pins whose 28px targets overlap; a dashed arc that is not a
  * trip still to come; a spine per book that is missing; any animation left
  * running under reduced motion; a year slide whose numbers are not the
- * rules'; a year slide taller than a small laptop's window; high-contrast
+ * rules'; a year page that opens on another year than it should, or a link to
+ * it that names another; a year slide taller than a small laptop's window; high-contrast
  * rules that are not on, or leave the clock's milestones dim, when a reader
  * asks for more contrast; a year page that breaks when localStorage throws;
  * console errors.
@@ -117,6 +118,7 @@ try {
                     pins: pins.length, small: pins.filter((p) => p.width < 24 || p.height < 24).length, overlap,
                     future: document.querySelectorAll('.places-arc--future').length,
                     spines: document.querySelectorAll('.spine').length,
+                    link: document.getElementById('year-link').textContent,
                     tiles: [...document.querySelectorAll('.personal-metrics .metric-value')].map((x) => x.textContent).join(',') };
             })()`);
             check(`${at} clock: no sideways scroll`, r.overflow <= 0, r.overflow, '<= 0');
@@ -132,6 +134,7 @@ try {
             check(`${at} the tiles count only what has happened`, r.tiles === tiles, r.tiles, tiles);
 
             const year = date.slice(0, 4);
+            check(`${at} the link to the year page`, r.link === `Your ${year} so far →`, r.link, `Your ${year} so far →`);
             await load(`${ORIGIN}/year/?today=${date}&year=${year}`, W, H);
             const ys = J.yearStats(stats, +year, today, C, retired);
             const y = await E(`(() => {
@@ -147,6 +150,21 @@ try {
             for (const k of Object.keys(want)) check(`${at} year: ${k}`, String(y[k]) === String(want[k]), y[k], want[k]);
         }
     }
+
+    // With no year in its address the page opens on this one, but in January on
+    // the one that has just ended: the new one has next to nothing in it yet.
+    const title = `document.getElementById('cover-title').textContent`;
+    for (const [today, want] of [['2026-12-31', '2026'], ['2027-02-01', '2027'], ['2027-01-31', '2026'], ['2027-01-01', '2026']]) {
+        await load(`${ORIGIN}/year/?today=${today}`, 390, 844);
+        const got = await E(title);
+        check(`${today} year: opens on ${want}`, got === want, got, want);
+    }
+    await load(await E(`[...document.querySelectorAll('#years a')].find((a) => a.textContent === '2027').href`), 390, 844);
+    const pressed = await E(title);
+    check('2027-01-01 year: the new year is one press away', pressed === '2027', pressed, 2027);
+    await load(`${ORIGIN}/countdown/?today=2027-01-01`, 390, 844);
+    const link = await E(`document.getElementById('year-link').textContent`);
+    check('2027-01-01 clock: its link names the year that opens', link === 'Your 2026 in review →', link, 'Your 2026 in review →');
 
     // Reduced motion: nothing on either page keeps moving.
     await load(`${ORIGIN}/countdown/?today=2026-10-03`, 1280, 800, { reduce: true });
