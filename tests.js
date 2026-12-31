@@ -6305,6 +6305,24 @@ describe('WEATHER API - Abuse limits (security audit, October 3, 2026)', () => {
         return JSON.parse(r.stdout.trim().split('\n').pop());
     };
 
+    test('Should log a sanitized ELSEWHERE rejection without changing the public fallback', () => {
+        const out = run(`
+            process.env.ANTHROPIC_API_KEY = 'dummy-value';
+            const logs = [];
+            console.warn = line => logs.push(JSON.parse(line));
+            globalThis.fetch = async () => Response.json({
+                request_id: 'req_example123', ignored: 'private-field',
+                error: { message: 'Invalid parameter: dummy-value Bearer example-token' }
+            }, { status: 400 });
+            const q = Buffer.from(JSON.stringify({ here: 'Seattle', rows: [{ name: 'Tacoma', delta: 1 }] })).toString('base64url');
+            const result = await call('elsewhere', 'q=' + q);
+            console.log(JSON.stringify({ result, logs }));
+        `);
+        assert.deepStrictEqual(out.result, { status: 200, body: { text: null, why: 'upstream 400' } });
+        assert.deepStrictEqual(out.logs, [{ metric: 'elsewhere_upstream_error', status: 400,
+            request_id: 'req_example123', detail: 'Invalid parameter: [redacted] [redacted]' }]);
+    });
+
     test('Should cap the model calls a stranger can make, and keep the rules sentence when it does', () => {
         const out = run(`
             process.env.ANTHROPIC_API_KEY = 'test-key';
