@@ -3381,7 +3381,12 @@ const BREAKS = [
     ['Marks: blocked storage stops the page', 'lib/mine.js', 'try { held = M.parse(localStorage.getItem(KEY)); } catch { keeps = false; }', 'held = M.parse(localStorage.getItem(KEY));'],
     ['Marks: the practice page leaves a page out', 'practice/index.html', '  <script src="../songs/licks.js', '  <script src="../song/licks.js'],
     ['Marks: a page has no buttons', 'melodic/index.html', '  <script src="../lib/mine.js', '  <script src="../lib/mines.js'],
-    ['Marks: a page has no way to the practice page', 'blues/index.html', 'href="../practice/"', 'href="../practise/"']
+    ['Marks: a page has no way to the practice page', 'blues/index.html', 'href="../practice/"', 'href="../practise/"'],
+    ['Played: a blues tab loses its date', 'blues/licks.js', "{ played: '2027-01-01', bar: 1, ask: 'Listen for whether the slide", "{ bar: 1, ask: 'Listen for whether the slide"],
+    ['Played: a slur in a played blues tab changes', 'blues/licks.js', "'t3.3s4 m1.0 t5.0 i2.0 m1.3 t5.0 i2.0 m1.0 |", "'t3.3h4 m1.0 t5.0 i2.0 m1.3 t5.0 i2.0 m1.0 |"],
+    ['Played: the blues page says again that no tab has been played', 'blues/index.html', '          <li>A chorus made with the menus', '          <li>No tab on this page has been played on a banjo. Each was worked out on paper.</li>\n          <li>A chorus made with the menus'],
+    ['Played: the blues page says again that only some of its tabs have been played', 'blues/index.html', '          <li>A chorus made with the menus', '          <li>Only the tabs marked “Checked on a banjo” have been checked on a banjo. The rest were worked out on paper and checked only against the rules in the page\'s own code.</li>\n          <li>A chorus made with the menus'],
+    ['Played: the joined chorus is said to be checked on a banjo', 'blues/index.html', 'has not been checked on a banjo as a whole', 'has been checked on a banjo as a whole']
 ];
 
 function run(dir) {

@@ -26,7 +26,7 @@
     const jam = Object.assign({
         id: 'blues-jam', title: 'Your chorus', played: '', joined: true,
         use: 'The twelve bars as they are chosen above. Where there is an x, the strings are stopped, so the chord ends short.',
-        from: 'Each pattern and lick in it is also further down this page, with a mark of its own. Where two of them meet was checked by this page\'s rules, and not by hand.'
+        from: 'Each pattern and lick in it is also further down this page, with the day it was checked on a banjo. Where two of them meet is checked by this page\'s rules, and not on a banjo.'
     }, make(now));
     window.BanjoLicks.push(jam);
     $('jam-tab').dataset.lick = jam.id;

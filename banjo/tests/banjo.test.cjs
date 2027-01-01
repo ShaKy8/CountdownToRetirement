@@ -1267,7 +1267,44 @@ const PLAYED = {
     'brk-hornpipe-a-break': ['2026-12-29', 'r:12 i2.3 p2.2 | m1.0 i3.2 t4.0 m1.0 t4.0 i2.3 t3.2 p3.0 | t4.4 i3.2 m1.0 t5.7 i2.3 m1.4 t2.5 p2.3 | m1.2 i3.2 t4.2 m1.2 t4.2 i2.2 m1.2 p1.0 | i2.2 m1.2 t5.7 m1.2 t5.7 i3.0 m1.9 h1.11 | m1.12 p1.11 i2.12 t5.7 m1.9 p1.7 t2.8 p2.7 | i2.8 p2.7 t3.9 m1.0 i2.3 p2.2 t3.4 p3.2 | i2.0 m1.0 t2.2 m1.2 i2.3 m1.4 t2.5 m1.5 | i2.7 t5.7 m1.0 i3.2 m1.0+t4.0:4 r:4', ['', 'D', 'D', 'A', ['A', 'A7'], 'D', 'A7', ['A7', 'D'], 'D']],
     'brk-hornpipe-b-break': ['2026-12-29', 'r:12 t3.2 p3.0 | t4.4 i3.2 m1.0 i3.2 t4.4 i3.2 m1.0 t3.2 | i2.0 m1.0 t3.0 i2.0 t3.0 m1.0 t3.4 p3.2 | t3.1 i2.0 m1.2 i2.0 t3.1 i2.0 m1.2 t3.4 | i2.2 m1.2 t3.2 m1.2 i3.2 t5.7 i2.8 p2.7 | i2.8 t3.9 m1.9 i2.8 m1.9 p1.7 t2.8 p2.7 | i2.8 p2.7 t3.9 m1.0 i2.3 p2.2 t3.4 p3.2 | i2.0 m1.0 t2.2 m1.2 i2.3 m1.4 t2.5 m1.5 | i2.7 t5.7 m1.0 i3.2 m1.0+t4.0:4 r:4', ['', 'D', 'G', 'E7', 'A', 'Em', 'A7', ['A7', 'D'], 'D']],
     'brk-hornpipe-a-single': ['2026-12-29', 'r:12 t2.3 i2.2 | t2.3 i3.2 t4.0 i4.2 t4.0 i4.4 t3.2 i3.0 | t4.4 i3.2 t2.3 i2.5 t2.3 i1.4 t2.5 i2.3 | t2.5 i2.2 t4.2 i3.2 t4.2 i1.0 t3.9 i1.0 | t4.11 i3.9 t2.10 i2.12 t2.10 i1.11 t2.12 i1.11 | t1.12 i1.11 t1.9 i1.7 t1.9 i1.7 t2.8 i2.7 | t2.8 i2.7 t3.9 i3.7 t3.7 i3.6 t4.9 i4.7 | t4.9 i3.7 t3.6 i3.9 t3.7 i2.7 t3.9 i2.8 | t2.7 i1.7 t3.7 i2.7 t1.0:4 r:4', ['', 'D', 'D', 'A', ['A', 'A7'], 'D', 'A7', ['A7', 'D'], 'D']],
-    'brk-hornpipe-a-melodic': ['2026-12-29', 'r:12 m1.0 i2.2 | m1.0 i3.2 t4.0 m1.0 t4.0 h4.4 t4.7 i3.0 | t4.4 i3.2 m1.0 i2.5 t3.7 m1.4 i2.5 m1.0 | i2.5 m1.0 t4.2 i2.2 t4.2 m1.0 i2.5 m1.0 | t3.6 i2.5 t5.7 m1.5 t5.7 i3.0 m1.9 t5.11 | m1.12 t5.11 m1.9 t5.7 m1.9 t5.7 m1.5 i2.7 | m1.5 p1.4 i2.5 t3.7 m1.0 t3.6 i2.0 t4.7 | i2.0 m1.0 t3.6 i2.5 t3.7 m1.4 i2.5 m1.5 | i2.7 p2.5 m1.0 t3.6 m1.0:4 r:4', ['', 'D', 'D', 'A', ['A', 'A7'], 'D', 'A7', ['A7', 'D'], 'D']]
+    'brk-hornpipe-a-melodic': ['2026-12-29', 'r:12 m1.0 i2.2 | m1.0 i3.2 t4.0 m1.0 t4.0 h4.4 t4.7 i3.0 | t4.4 i3.2 m1.0 i2.5 t3.7 m1.4 i2.5 m1.0 | i2.5 m1.0 t4.2 i2.2 t4.2 m1.0 i2.5 m1.0 | t3.6 i2.5 t5.7 m1.5 t5.7 i3.0 m1.9 t5.11 | m1.12 t5.11 m1.9 t5.7 m1.9 t5.7 m1.5 i2.7 | m1.5 p1.4 i2.5 t3.7 m1.0 t3.6 i2.0 t4.7 | i2.0 m1.0 t3.6 i2.5 t3.7 m1.4 i2.5 m1.5 | i2.7 p2.5 m1.0 t3.6 m1.0:4 r:4', ['', 'D', 'D', 'A', ['A', 'A7'], 'D', 'A7', ['A7', 'D'], 'D']],
+    'blues-vamp': ['2027-01-01', 't4.4:4 m1.4+i2.3+t3.5 x t4.4:4 m1.4+i2.3+t3.5 x | t4.2:4 m1.2+i2.1+t3.3 x t4.2:4 m1.2+i2.1+t3.3 x | t4.5:4 m1.3+i2.3+t3.4 x t4.5:4 m1.3+i2.3+t3.4 x | t4.5:4 m1.3+i2.3+t3.4 x t4.3:4 m1.3+i2.3+t3.4 x', ['D7', 'C7', 'G7', 'G7']],
+    'blues-vamp-six': ['2027-01-01', 't4.5:4 m1.5+i2.5+t3.4 x t4.5:4 m1.5+i2.5+t3.4 x | t4.5:4 m1.3+i2.3+t3.4 x t4.5:4 m1.5+i2.5+t3.4 x | t4.2:4 m1.2+i2.1+t3.2 x t4.4:4 m1.4+i2.3+t3.5 x', ['Em', ['G7', 'Em'], ['Am', 'D7']]],
+    'blues-boogie': ['2027-01-01', 't4.0+i3.2 m1.0 t4.0+i3.4 m1.0 t4.0+i3.5 m1.0 t4.0+i3.4:4 | m1.5+t3.5 i2.5 m1.7+t3.5 i2.5 m1.8+t3.5 i2.5 m1.7+t3.5 i2.5 | m1.0+t3.0 i2.0 m1.2+t3.0 i2.0 m1.3+t3.0 i2.0 m1.2+t3.0 i2.0 | m1.0+t3.0 i2.0 m1.2+t3.0 i2.0 m1.3+t3.0 i2.0 t3.3h4 r', ['D7', 'C7', 'G7', 'G7']],
+    'blues-boogie-turn': ['2027-01-01', 'm1.3+t3.0 i2.0 m1.2+t3.0 i2.0 m1.1+t3.0 i2.0 m1.0+t3.0:4 | t4.0+i3.2 m1.0 t4.0+i3.4 m1.0 t4.0+i3.5 m1.0 t4.4:4', ['G7', 'D7']],
+    'blues-roll': ['2027-01-01', 't3.0 i2.0 m1.3 t5.0 i2.0 m1.3 t5.0 i2.0 | t4.2 i2.1 m1.2 t5.0 i2.1 m1.2 t3.3 i2.1 | t3.0 i2.0 m1.3 t5.0 i2.0 m1.3 t5.0 m1.0 | t4.0 i2.1 m1.0 t3.2 i2.1 m1.0 t4.4 i2.1', ['G7', 'C7', 'G7', 'D7']],
+    'blues-roll-six': ['2027-01-01', 't4.2 i2.0 m1.2 t5.0 i2.0 m1.2 t3.0 m1.0 | t3.0 i2.0 m1.3 i2.0 t4.2 i2.0 m1.2 i2.0 | t3.2 i2.1 m1.2 i2.1 t4.4 i2.1 m1.0 i2.1', ['Em', ['G7', 'Em'], ['Am', 'D7']]],
+    'blues-vamp-e': ['2027-01-01', 't4.9:4 m1.7+i2.7+t3.8 x t4.9:4 m1.7+i2.7+t3.8 x | t4.7:4 m1.5+i2.5+t3.6 x t4.7:4 m1.5+i2.5+t3.6 x | t4.6:4 m1.6+i2.5+t3.7 x t4.6:4 m1.6+i2.5+t3.7 x | t4.6:4 m1.6+i2.5+t3.7 x t4.6:4 m1.6+i2.5+t3.7 x', ['B7', 'A7', 'E7', 'E7']],
+    'blues-vamp-e-six': ['2027-01-01', 't4.6:4 m1.6+i2.5+t3.6 x t4.6:4 m1.6+i2.5+t3.6 x | t4.6:4 m1.6+i2.5+t3.7 x t4.6:4 m1.6+i2.5+t3.6 x | t4.7:4 m1.7+i2.7+t3.6 x t4.9:4 m1.7+i2.7+t3.8 x', ['C♯m', ['E7', 'C♯m'], ['F♯m', 'B7']]],
+    'blues-s-slide': ['2027-01-01', 't3.3s4 m1.0 t5.0 i2.0 m1.3 t5.0 i2.0 m1.0 | t3.3p0 m1.0 t4.3 i3.0 m1.0 t5.0 m1.0 i2.0', ['G7', 'G7']],
+    'blues-ss-call': ['2027-01-01', 't2.3 i1.3 t1.5:4 t1.3 i2.3 t3.5 i3.3 | t3.3h4 i4.5:6 r:8', ['G7', 'G7']],
+    'blues-mel-down': ['2027-01-01', 't5.0 i2.6 m1.0 i3.5 t4.8 i3.0:6 | t4.0h3 i3.0 m1.0 t5.0 m1.0:8', ['G7', 'G7']],
+    'blues-s-answer': ['2027-01-01', 'r:4 t3.3s4 i2.0 m1.0 t5.0 i2.0 m1.3 | t5.0 i2.0 m1.3 t3.0 i2.0 m1.2 t4.3 i2.0', ['G7', 'G7']],
+    'blues-s-climb': ['2027-01-01', 'r:4 t4.0h3 i3.0 m1.0 t3.3h4 i2.0 m1.0 | t3.0 m1.0 t3.2 m1.0 t3.3 m1.0 t3.4 i2.0', ['G7', 'G7']],
+    'blues-ss-pairs': ['2027-01-01', 'r:4 t3.3h4 i2.3 t1.3 i2.3 t3.3 i3.0 | t3.0 i3.0 t3.2 i3.2 t3.3 i3.3 t3.4 i2.0', ['G7', 'G7']],
+    'blues-mel-over': ['2027-01-01', 'r i3.0 t4.8 i3.5 m1.0 i2.6 t5.0 m1.8 | t5.0 i2.6 t5.0 i2.6 m1.0 i3.5 m1.0 i2.0', ['G7', 'G7']],
+    'blues-s-rock': ['2027-01-01', 't4.2 m1.2 t3.0 i2.1 t3.3 m1.2 t3.2 m1.2 | t3.0 m1.2 t4.2 i2.1 m1.2 t5.0 m1.2 i2.1', ['C7', 'C7']],
+    'blues-ss-up-down': ['2027-01-01', 't3.5 i2.5 t1.5 i1.7 t1.8 i1.7 t1.5 i2.5 | t1.5 i1.8 t1.5 i2.5 t3.5 i3.3 t3.0:4', ['C7', 'C7']],
+    'blues-mel-fall': ['2027-01-01', 't5.0 i2.5 m1.0 i3.5 t4.8 i3.0 t4.8 m1.0 | i2.5 m1.3 t5.0 m1.7 t5.0 i2.5 t3.5:4', ['C7', 'C7']],
+    'blues-s-pull': ['2027-01-01', 'r:4 i3.3p0 m1.0 t4.3 i3.0 m1.0 t5.0 | i3.3h4 m1.0 t5.0 i3.3p0 m1.0:4 m1.0+i2.0+t5.0:4', ['G7', 'G7']],
+    'blues-ss-scale': ['2027-01-01', 'r:4 t1.3 i1.5 t1.3 i2.3 t2.2 i2.1 | t3.3 i3.0 t4.3 i4.5:6 r:4', ['G7', 'G7']],
+    'blues-mel-major-blue': ['2027-01-01', 'r:4 i3.0 t4.7 i2.0 m1.0 i2.5 t5.0 | i2.6 m1.0 i3.5 t4.8 i3.0:8', ['G7', 'G7']],
+    'blues-s-two-frets': ['2027-01-01', 't4.4 i2.3 m1.4 t3.5 i2.3 m1.4 t3.5 m1.4 | t4.2 i2.1 m1.2 t3.3 i2.1 m1.2 t3.3:4', ['D7', 'C7']],
+    'blues-ss-two-frets': ['2027-01-01', 't1.7:4 t1.7 i2.7 t3.7 i3.5:6 | t1.5:4 t1.5 i2.5 t3.5 i3.3:6', ['D7', 'C7']],
+    'blues-mel-up-down': ['2027-01-01', 't4.7 i3.5 m1.0 i2.5 m1.4 t5.0 m1.7 t5.0 | i2.5 m1.0 i3.5 t4.8 i3.0 t4.8 i3.5:4', ['D7', 'C7']],
+    'blues-s-walk-down': ['2027-01-01', 't3.0:4 m1.3 i2.0 m1.2 t5.0 m1.1 i2.0 | m1.0+t4.0 i2.1 t3.2 m1.0 t4.0 m1.0 t4.4 i2.1', ['G7', 'D7']],
+    'blues-s-fall': ['2027-01-01', 'r:4 m1.3p0 t5.0 i3.3p0 m1.0 t4.3 i3.0 | t4.0 i3.2 m1.0 t4.4 i3.2 m1.0 t3.2 i2.1', ['G7', 'D7']],
+    'blues-ss-down-up': ['2027-01-01', 'r:4 t1.5 i1.3 t2.3 i3.5 t3.3h4 i3.0 | t4.0 i4.2 t4.4 i3.2 t2.1 i3.2 t4.4:4', ['G7', 'D7']],
+    'blues-mel-walk-down': ['2027-01-01', 't5.0:4 i2.6 t5.0 i2.5 t5.0 i2.4 t5.0 | m1.0 t4.7 i3.5 m1.0 i2.7:8', ['G7', 'D7']],
+    'blues-s-slide-c': ['2027-01-01', 't3.3s4 m1.0 t5.0 i2.0 m1.3 t5.0 i2.0 m1.0 | t4.2 m1.2 t3.0 i2.1 t3.3 m1.2 t5.0 i2.1', ['G7', 'C7']],
+    'blues-ss-call-c': ['2027-01-01', 't2.3 i1.3 t1.5:4 t1.3 i2.3 t3.5 i3.3 | t3.5 i2.5 t1.5 i1.8 t1.5:4 r:4', ['G7', 'C7']],
+    'blues-mel-down-c': ['2027-01-01', 't5.0 i2.6 m1.0 i3.5 t4.8 i3.0:6 | t3.5 m1.0 i2.5 m1.3 t5.0 i2.5 t3.5:4', ['G7', 'C7']],
+    'blues-s-walk-six': ['2027-01-01', 'r:4 t3.0 i2.0 t5.0 m1.0 t4.4 m1.0 | t4.2 i2.0 m1.2 t5.0 i2.0 m1.2 t4.2 m1.0', ['G7', 'Em']],
+    'blues-ss-fall-six': ['2027-01-01', 'r:4 t1.5 i1.2 t2.3 i2.0 t3.2 i3.0 | t2.0 i3.0 t4.2:8 r:4', ['G7', 'Em']],
+    'blues-mel-over-six': ['2027-01-01', 'r:4 i3.0 t4.7 i2.0 m1.0 i2.5 t5.0 | i2.5 m1.0 i2.0 t4.7 i3.0:8', ['G7', 'Em']],
+    'blues-s-four': ['2027-01-01', 't3.0 i2.0 t4.4 m1.0 t4.2 i2.0 t3.0 m1.0 | t3.2 i2.1 m1.2 t5.0 m1.0 t4.4 m1.0 i2.1', [['G7', 'Em'], ['Am', 'D7']]],
+    'blues-ss-four': ['2027-01-01', 't3.0 i3.4 t3.0 i4.4 t4.2 i3.0 t2.0 i3.0 | t3.2 i2.1 t3.2 i3.0 t4.4 i3.2 t4.0:4', [['G7', 'Em'], ['Am', 'D7']]],
+    'blues-mel-four': ['2027-01-01', 't5.0 m1.0 i2.0 t4.7 i3.0 t4.7 i2.0 m1.0 | t3.5 i2.5 m1.7 t5.0 i2.7 m1.0 t3.5 i2.0', [['G7', 'Em'], ['Am', 'D7']]]
 };
 
 test('played: the tabs with a date are the ones Kyle ticked, and each is still the tab he played', () => {
@@ -1287,6 +1324,10 @@ test('played: a tab that has been played is off its page’s list of what is not
     const starts = page => unsure(page).map(l => l.split(' ').slice(0, 4).join(' '));
     assert.deepStrictEqual(starts('scruggs'), ['The sound is a']);
     assert.deepStrictEqual(starts('single-string'), ['The two G scales', 'One fretting finger on', "Reno's account is taken", 'The thumb on every', 'On playback a fretted', 'The sound is a']);
+    // The blues page's list says the same of its shapes and its joined chorus as their own tabs do.
+    assert.deepStrictEqual(starts('blues').slice(0, 3), ['A chorus made with', 'The seventh and minor', 'Three stock phrases were']);
+    assert.ok(unsure('blues')[0].startsWith("A chorus made with the menus has not been checked on a banjo as a whole. Each part of it has. Where one part meets the next is checked only by the page's own code: "));
+    assert.ok(file('blues/app.js').includes("Where two of them meet is checked by this page\\'s rules, and not on a banjo."));
     assert.deepStrictEqual(starts('pentatonics'), ['Where the five notes', 'One fretting finger on', 'Four pieces of advice', 'The three melodic tabs', 'Above the bottom of', 'How minor-key songs are', 'The lowered fifth, one', 'Bent strings are not', 'The sound is a']);
 });
 
@@ -8026,18 +8067,10 @@ const PRACTICE_HTML = file('practice/index.html');
 const SHEETS = Object.keys(PAGES).map(page => at(page, 'licks.js'));
 const tabsOf = pages => pages.flatMap(page => PAGES[page].map(l => ({ lick: l, page: page === 'front' ? 'banjo' : page })));
 const TABS = tabsOf(Object.keys(PAGES));
-const BLUES_IDS = [
-    'blues-vamp', 'blues-vamp-six', 'blues-boogie', 'blues-boogie-turn', 'blues-roll', 'blues-roll-six', 'blues-vamp-e', 'blues-vamp-e-six',
-    'blues-s-slide', 'blues-ss-call', 'blues-mel-down', 'blues-s-answer', 'blues-s-climb', 'blues-ss-pairs', 'blues-mel-over', 'blues-s-rock',
-    'blues-ss-up-down', 'blues-mel-fall', 'blues-s-pull', 'blues-ss-scale', 'blues-mel-major-blue', 'blues-s-two-frets', 'blues-ss-two-frets', 'blues-mel-up-down',
-    'blues-s-walk-down', 'blues-s-fall', 'blues-ss-down-up', 'blues-mel-walk-down', 'blues-s-slide-c', 'blues-ss-call-c', 'blues-mel-down-c', 'blues-s-walk-six',
-    'blues-ss-fall-six', 'blues-mel-over-six', 'blues-s-four', 'blues-ss-four', 'blues-mel-four'
-];
 
 test('marks: a tab keeps the id its marks are kept under', () => {
     // A reader's marks are in their own browser, where nobody can move them to a new id. So none may be renamed or dropped.
-    // PLAYED and COPIES hold the other ids, each with more about its tab.
-    assert.deepStrictEqual(BLU.map(l => l.id), BLUES_IDS);
+    // PLAYED and COPIES hold every id, each with more about its tab.
     for (const id of [...Object.keys(PLAYED), ...Object.keys(COPIES), 'hub-pinch']) assert.ok(named(id), id);
     assert.match(file('lib/mine.js'), /KEY = 'banjo\.v1'/, 'a new key throws away every mark made under the old one');
     assert.ok(LICKS.every(l => /^[a-z0-9-]+$/.test(l.id)), 'an id that parse() would not read back');

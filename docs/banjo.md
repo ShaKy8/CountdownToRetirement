@@ -148,7 +148,7 @@ called, and build a break from a lick for every two bars.
   the page.
 - **Bar 8 as a minor chord on the 6 has no source.** The one that was read has a
   seventh chord there. He has not said which tune he knows it from.
-- The joined chorus has no date of its own, so it always says "Tab not yet checked".
+- The joined chorus has no date of its own, so it always says "Tab not yet checked", also now that every part of it has been.
 
 **Clawhammer** is acknowledged on the front page, after the three styles, and not
 taught. He asked for that too.
@@ -206,15 +206,15 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,318 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,323 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
   tab as Kyle played it.
 - `played.test.cjs` is red while a tab has no date, or while a page or script is
   missing from the deploy list, the version stamps or the sitemap. On December 31,
-  2026 Kyle chose to publish the blues page before playing its 37 tabs, so this
-  test, and with it GitHub's test run, stays red until they have their dates.
+  2026 Kyle chose to publish the blues page before playing its 37 tabs, so it was
+  red until January 1, 2027, when he had played them and said they are right as tabbed.
 - `banjo-audit.mjs` is the browser check of all eight pages. Its last part is the
   jam: every form in every key with every ready-made chorus, the chart lit beat by
   beat while the key, the form, a lick and then the whole chorus are changed,
