@@ -2,7 +2,7 @@
 
 The rulebook for working in this repository. It is short on purpose, so it is
 read in full every session. The long record of every decision is
-`docs/project-notes.md` (2,100 lines) plus one file per newer feature in
+`docs/project-notes.md` plus one file per newer feature in
 `docs/`: **read the section for the area you are about to change before you
 change it** (the table in section 10 says which).
 
@@ -117,8 +117,8 @@ scripts/          dev-server.mjs, sync-weather.sh, bake-home.mjs, stamp-assets.m
                   *-audit.mjs (browser gates), *-check.mjs (live checks),
                   fetch-sats.mjs, sats-cooldown.mjs, fetch-storms.mjs,
                   AWS setup scripts, lib/ (chromium.mjs, arcade-browser.mjs, sats-http.mjs, ...)
-tests.js          Main suite (628 tests)
-tests-server.js   Local server suite (131 tests)
+tests.js          Main suite
+tests-server.js   Local server suite
 tests/            node:test files (*.test.cjs, fetch-sats.test.mjs), fixtures/, and
                   elevator-browser.html + .js, a local-only harness that is never deployed
 server.js         Original static server with security headers (runs as a systemd service)
