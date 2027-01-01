@@ -177,10 +177,34 @@ for (const [label, path, settle] of PAGES) {
       out.push(nm(el)+' '+el.clientWidth+'<'+el.scrollWidth+' "'+el.textContent.trim().replace(/\\s+/g,' ').slice(0,24)+'"');});
     return [...new Set(out)];})()`);
 
+  /*
+   * The ring around the button that the keyboard is on. A group of buttons in
+   * the guitar tools cuts off what is outside its own box, and until January
+   * 2027 that was one to three of the ring's four sides. On a pressed button,
+   * which is filled, the ring also needs a colour that shows there.
+   */
+  let rings = null;
+  if (/^\/guitar\/./.test(label)) {
+    for (const type of ['keyDown', 'keyUp']) await S('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    rings = await E(`(()=>{const out={all:0,bad:[]};
+    const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+    document.querySelectorAll('.seg button').forEach(el=>{
+      el.focus({preventScroll:true});
+      const s=getComputedStyle(el), r=el.getBoundingClientRect(), seg=el.closest('.seg'), box=getComputedStyle(seg), q=seg.getBoundingClientRect();
+      const w=parseFloat(s.outlineOffset)+parseFloat(s.outlineWidth);
+      const cut=box.overflowX==='visible'?0:[q.left-r.left, q.top-r.top, r.right-q.right, r.bottom-q.bottom].filter(d=>d+w>0).length;
+      const ground=/, 0\\)$/.test(s.backgroundColor)?box.backgroundColor:s.backgroundColor;
+      const [hi,lo]=[lum(s.outlineColor),lum(ground)].sort((a,b)=>b-a), ratio=(hi+.05)/(lo+.05);
+      out.all++;
+      if(s.outlineStyle==='none'||cut||ratio<3)
+        out.bad.push(el.textContent.trim()+(s.outlineStyle==='none'?' has none':cut?' loses '+cut+' sides':' at '+ratio.toFixed(1)+':1'));});
+    return out;})()`);
+  }
+
   const errs = ev.filter(e => e.sessionId === tab.sessionId && e.method === 'Log.entryAdded' && e.params.entry.level === 'error')
     .map(e => e.params.entry.text).filter(t => !/favicon/.test(t));
 
-  rows.push({ label, overflow, small, clipped, errs });
+  rows.push({ label, overflow, small, clipped, rings, errs });
   } catch (err) {
     // A page that cannot answer is a failure with a name, not a hang.
     lg('STALLED', label, err.message);
@@ -199,12 +223,13 @@ for (const r of rows) {
     continue;
   }
   const bad = (r.overflow > 0 ? 1 : 0) + (r.small.length ? 1 : 0)
-    + (r.clipped.length ? 1 : 0) + (r.errs.length ? 1 : 0);
+    + (r.clipped.length ? 1 : 0) + (r.rings && (!r.rings.all || r.rings.bad.length) ? 1 : 0) + (r.errs.length ? 1 : 0);
   fails += bad;
   console.log(' ', bad ? 'FAIL' : 'PASS', r.label);
   console.log(`      horizontal overflow  ${r.overflow}px`);
   console.log(`      touch targets        ${r.small.length ? r.small.join(', ') : 'none'}`);
   console.log(`      hard-clipped text    ${r.clipped.length ? r.clipped.join(' | ') : 'none'}`);
+  if (r.rings) console.log(`      keyboard ring        ${r.rings.bad.length ? r.rings.bad.join(', ') : `whole on ${r.rings.all} buttons`}`);
   console.log(`      console errors       ${r.errs.length}${r.errs.length ? ' -> ' + r.errs[0].slice(0, 80) : ''}`);
 }
 console.log('\n ', fails ? `${fails} check(s) failing` : 'all pages clean');

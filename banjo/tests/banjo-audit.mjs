@@ -1006,6 +1006,33 @@ try {
   // A press there writes no new number, so a screen reader has nothing to speak.
   row(spent.join() === ',+,+,,−,−', 'and every + at 180 and every − at 30 says that it goes no further, and neither does one step before', spent.map(x => x || 'neither').join(', '));
 
+  const key = async (name, code, more = {}) => { for (const type of ['keyDown', 'keyUp']) await b.S('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...(type === 'keyDown' && name === 'Enter' ? { text: '\r' } : {}), ...more }); };
+  // The button that has the keyboard, read off the screen: the four sides of its ring, and the strongest ink in its sign, against the button's own ground.
+  const ringed = async () => {
+    const { data } = await b.S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    const s = await b.E(`(async () => {
+      const i = new Image(); i.src = 'data:image/png;base64,${data}'; await i.decode();
+      const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
+      const at = (x, y) => 'rgb(' + [...g.getImageData(x, y, 1, 1).data].slice(0, 3).join(', ') + ')', e = document.activeElement, css = getComputedStyle(e), r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, out = parseFloat(css.outlineOffset) + parseFloat(css.outlineWidth) / 2, sign = [];
+      for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) sign.push(at(x + i, y + j));
+      return { on: e.textContent, ground: at(r.left + 8, r.top + 8), ring: [at(r.left - out, y), at(x, r.top - out), at(r.right + out, y), at(x, r.bottom + out)], sign };
+    })()`), by = s.ring.map(c => contrast(c, s.ground));
+    return { on: s.on, sides: by.filter(x => x >= 3).length, whole: new Set(s.ring).size === 1 && by[0] >= 3, sign: Math.max(...s.sign.map(c => contrast(c, s.ground))) };
+  };
+  const modes = [];
+  for (const [what, name, value] of [['light', 'prefers-color-scheme', 'light'], ['dark', 'prefers-color-scheme', 'dark'], ['more contrast', 'prefers-contrast', 'more'], ['forced colours', 'forced-colors', 'active']]) {
+    await b.S('Emulation.setEmulatedMedia', { features: [{ name, value }] });
+    await tempo(178); await b.E(`document.querySelector('${beside} .speed button').focus(); true`);
+    await key('Tab', 9); const before = await ringed();
+    await key('Enter', 13); const end = await ringed();
+    await key('Tab', 9, { modifiers: 8 }); modes.push({ what, before, end, other: await ringed() });
+  }
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+  const looks = modes.flatMap(m => [m.before, m.end, m.other]);
+  row(looks.map(l => l.on).join('') === '++−'.repeat(4) && looks.every(l => l.whole), 'the ring around − or + shows on all four sides when the keyboard is on it, at least 3:1, at its end too', modes.map(m => `${m.what}: ${m.before.sides}, ${m.end.sides} and ${m.other.sides} sides`).join(' · '));
+  // The fade is for the eye only, so for a reader who asked for more contrast the sign is still at least 4.5:1.
+  row(modes.every((m, i) => m.end.sign < 0.75 * m.before.sign && m.end.sign >= (i < 2 ? 2 : 4.5)), 'and at its end its sign is fainter than one step before', modes.map(m => `${m.what}: ${m.before.sign.toFixed(1)} then ${m.end.sign.toFixed(1)}`).join(' · '));
+
   await guarded(true);
   console.log('--- Loop, over a tab or the measures pressed in it ---');
   // The buttons over a tab's measures, against the measures as the browser drew them.
@@ -1082,7 +1109,6 @@ try {
   row(anew.playing === TWO_DIGIT && anew.on === '' && anew.said === 'Press a measure in the tab to loop just that one.', 'and the measure chosen in the one before is left behind', `"${anew.said}"`);
 
   // By keyboard. Each measure here is in two rows, and the button over its second half is for a finger only.
-  const key = async (name, code, more = {}) => { for (const type of ['keyDown', 'keyUp']) await b.S('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...(type === 'keyDown' && name === 'Enter' ? { text: '\r' } : {}), ...more }); };
   const focused = () => b.E(`(() => { const e = document.activeElement; return (e.getAttribute('aria-label') || (e.closest('label') || e).textContent).trim(); })()`), order = [];
   await b.E(`BanjoSound.stop(); document.querySelector('${play(TWO_DIGIT)}').focus(); true`);
   await key('Tab', 9, { modifiers: 8 }); order.push(await focused());

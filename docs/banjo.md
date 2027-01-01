@@ -142,6 +142,14 @@ taught. He asked for that too.
   at a time because the songs page has 690 measures, too many to go through with
   the Tab key. From the keyboard, Play or Loop under a tab brings them. Another
   page starts at 60 with Loop off, but the blues page with Loop on.
+- **− at 30 and + at 180 are faded, and the keyboard's ring is inside the button**,
+  since January 1, 2027. The sign goes from 12.4:1 to 2.2:1 on the light page and from
+  13.3:1 to 3.3:1 on the dark one. For a reader who asked for more contrast it stops at
+  7.0:1, and with forced colours it takes the system's own colour for that. Only the sign is faded,
+  because `opacity` takes the ring with it. The rounded box around − and + cuts off what
+  is outside it, so the ring used to show on one side of four. The line that moves it
+  inside is in `guitar.css`, for the guitar tools have the same box. The browser check
+  reads the sign and all four sides off the screen in those four modes, beside one tab.
 - **The light.** The measure in play is tinted and the count in play is darker.
   Through the count-in there is an outline instead. The page follows the row in
   play, and leaves a reader who scrolls away alone until they scroll back. The

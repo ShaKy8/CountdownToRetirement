@@ -48,6 +48,10 @@
 /* The speed: − and + with the number between them, beside every Play button and in the bar. */
 .speed { flex: none; flex-wrap: nowrap; border-color: var(--ink); border-radius: 9px; }
 .speed button { font-size: 1.15rem; }
+/* At 30 and at 180 one of them goes no further. Only its sign is faded: opacity would fade the keyboard's ring too. */
+.speed button[aria-disabled="true"] { color: color-mix(in srgb, var(--ink) 40%, transparent); cursor: default; }
+@media (prefers-contrast: more) { .speed button[aria-disabled="true"] { color: var(--muted); } }
+@media (forced-colors: active) { .speed button[aria-disabled="true"] { color: GrayText; } }
 .speed b { align-self: center; min-width: 2.5em; text-align: center; font: 700 1.05rem var(--mono); }
 .btns { align-items: center; gap: 8px 14px; }
 .word { margin-right: -6px; }

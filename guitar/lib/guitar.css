@@ -170,7 +170,9 @@ select { border: 1px solid var(--line); border-radius: 8px; background: var(--su
 .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* The group cuts off what is outside it, so the ring around the button that has the keyboard is drawn inside. On a pressed one the accent would be too faint. */
+.seg button:focus-visible { outline-offset: -4px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); outline-color: var(--bg); }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn {
     border-radius: 9px; padding: 7px 14px; cursor: pointer;
