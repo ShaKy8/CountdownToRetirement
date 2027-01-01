@@ -58,8 +58,9 @@
         const f = freq(midi), out = new Float32Array(Math.floor(rate * 1.3));
         for (let k = 1; k <= 14 && f * k < 2600; k++) {
             const loud = Math.abs(Math.sin(Math.PI * k * 0.21)) / Math.pow(k, 0.55), fade = -6.9 * (1 + 0.4 * (k - 1)) / 1.5;
-            // The pull sharpens the string a little, and it settles in a twentieth of a second.
-            for (let i = 0; i < out.length; i++) { const t = i / rate; out[i] += loud * Math.exp(fade * t) * Math.sin(2 * Math.PI * k * f * (t - 0.0003 * Math.exp(-t / 0.05))); }
+            // The pull sharpens the string a little, and it settles in a twentieth of a second. An overtone that is 80 dB down is left off from
+            // there, which saves nearly half the work: a slow phone makes these notes while the music plays, and a beat came late.
+            for (let i = 0; i < out.length && fade * i / rate > -9.2; i++) { const t = i / rate; out[i] += loud * Math.exp(fade * t) * Math.sin(2 * Math.PI * k * f * (t - 0.0003 * Math.exp(-t / 0.05))); }
         }
         let peak = 0;
         // Five milliseconds to come in, because a sudden start is a click.

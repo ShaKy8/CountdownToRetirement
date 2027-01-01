@@ -70,11 +70,13 @@
         box.replaceChildren(...groups.values());
         box.dataset.form = now.form;
     }
+    // A screen reader may speak these two lines each time they are written, so the same words are not written again.
+    const say = (line, words) => { if (line.textContent !== words) line.textContent = words; };
     function show() {
         const { form, key, parts } = now, real = J.FORMS[form], e = key === 'E';
         $('form').value = form;
         $('key').value = key;
-        $('set-up').textContent = J.setUp(key);
+        say($('set-up'), J.setUp(key));
         $('chart-name').textContent = 'Key of ' + key + ' · ' + real.name.split(':')[0];
         menus.forEach((box, k) => {
             // Only for another form: a phone may still be putting away the list that was just used.
@@ -112,7 +114,7 @@
             box.classList.toggle('next', i === next && (beat < 0 || beat % 4 === 3));
             box.style.setProperty('--beat', beat % 4 + 1);
         });
-        turn.textContent = !set.trade ? '' : S.yours() ? 'Your turn' : 'The banjo’s turn';
+        say(turn, !set.trade ? '' : S.yours() ? 'Your turn' : 'The banjo’s turn');
     }
     S.onChange(id => {
         const on = id === jam.id;

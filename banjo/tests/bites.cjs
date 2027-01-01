@@ -3231,6 +3231,7 @@ const BREAKS = [
     ['Blues: the bass is an octave high', 'lib/pluck.js', 'const f = freq(midi), out', 'const f = 2 * freq(midi), out'],
     ['Blues: the bass starts with a click', 'lib/pluck.js', 'out[i] *= Math.min(1, i / (0.005 * rate));', ''],
     ['Blues: the bass rings on', 'lib/pluck.js', 'fade = -6.9 *', 'fade = -0.69 *'],
+    ['Blues: an overtone of the bass stops while it can still be heard', 'lib/pluck.js', '> -9.2;', '> -2.3;'],
     ['Blues: the chop rings on', 'lib/pluck.js', 'chop: { seconds: 0.3, t60: 0.13', 'chop: { seconds: 0.3, t60: 0.9'],
     ['Blues: the band is left off the clock', 'lib/sound.js', '.concat(lick.band || [])', ''],
     ['Blues: the band goes up with the capo, bass and all', 'lib/sound.js', '(up > 5 ? up - 12 : up)', 'up'],

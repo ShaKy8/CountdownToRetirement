@@ -68,6 +68,24 @@ called, and build a break from a lick for every two bars.
   chart keep to one line. While choruses are traded a long name ends in an ellipsis
   on a phone, and the menus above say the same. On two lines, the switch that was
   just pressed went down 22 px.
+- **The chart is no part of the reader's place.** It is always at the top, so a phone
+  turned by someone reading under it used to go back up to where the chart belongs.
+  Of 68 places down the jam's card, a phone of 390x844 turned and turned back had lost
+  14, by up to 3,719 px. Since December 31, 2026 `note()` in `page.js` leaves the chart
+  out, and it loses none. One turn can still put the line being read out of sight:
+  behind the chart when turned upright (10 of 33 places, by up to 149 px), 2 of 68 when
+  turned sideways (by up to 22 px), and 7 of 40 on a tablet of 768x1024.
+- **Two lines are spoken by a screen reader when they are written**: the sentence about
+  the key and whose turn it is. `app.js` writes them only when the words change.
+  Before, "The banjo's turn" was written again on every beat.
+- **A bass note is made when it is first due, while the music plays**, so it must be
+  quick to make. An overtone that is 80 dB down is left off from there, which took a
+  note from 13 ms to 7 on the main computer. Before, with the browser slowed six
+  times and the key, the form and the licks changed as the jam played, one beat came
+  33 ms late at 140 clicks and 43 ms at 180. After, none did in four runs. That the
+  cut cannot be heard is reckoned, not listened to: no sample moved by more than
+  3.1e-5, which is 90 dB down. The tests notice a cut at 20 dB and not one at 40, so
+  measure again before moving it.
 - **The jam's menus have 16 px type on a touch screen.** An iPhone zooms in on a text
   field with smaller type. Whether it does so for a menu was not found, and it was
   not tried on a phone. A menu may also be narrower than its longest line: at 320 px
@@ -125,8 +143,9 @@ node --test banjo/tests/banjo.test.cjs banjo/tests/played.test.cjs
 PORT=8137 node scripts/dev-server.mjs
 PORT=8238 node server.js              # sends the content policy, which the dev server does not
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
+node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,292 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,293 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
@@ -143,8 +162,14 @@ node banjo/tests/bites.cjs            # plants 3,292 mistakes, one at a time: ov
   mistakes planted in `app.js`, `page.js` and `banjo.css`, one at a time, and it
   caught every one: a row that also failed on an untouched copy in the same round
   did not count. Only `banjo.test.cjs` has such a runner in the repo.
+- That check records the sound in two places, with a script of its own that the
+  site's content policy refuses. So it puts the policy aside for those two pages.
+  Until it did, it stopped there on the live site, twice on December 31, 2026.
 - Run that check alone. With ten browsers at once the light was up to 77 ms late,
   and the rule is 45. Alone it was at most 21 ms.
+- Two rows for a turned phone could fail where type is wider than on the main computer.
+  Turned upright, their lines land 230 to 240 px down, and the jam's chart above them
+  can be 242 px tall.
 - On a phone the check lets the light be out of sight in one frame of ten, while the
   page glides to the next row. The worst in the whole check was 7 frames of 318. On
   shorter phones than the check tries there is less room, and it was more: 10% of
@@ -167,5 +192,6 @@ then delete the `banjo/` keys from the bucket and invalidate `/banjo/*`.
 - The light in step with the sound on wireless headphones. It trusts the delay
   the browser reports.
 - A physical phone, or any browser but headless Chromium.
+- A screen reader. What is counted is how often the page writes the lines it speaks.
 - The bass and the chop by ear. Their notes and times are measured, and nobody has
   said whether they sound like a band.

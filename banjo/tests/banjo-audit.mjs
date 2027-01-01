@@ -11,7 +11,8 @@
 // OUT_DIR gets the screenshots: give it a folder outside the repo. The third
 // address is optional: a server that sends the site's content policy, which the
 // dev server does not (PORT=8238 node server.js). With it, the pages are loaded
-// once more under the policy.
+// once more under the policy. To check the live site, give https://branyontech.com
+// as the first address and as the third.
 //
 // Rows marked "bite" break the page on purpose and require the same
 // measurement to fail, so a row that cannot fail is not counted as a pass.
@@ -641,11 +642,14 @@ try {
     [SONGS, [LONG, [LAST, 'h3'], ['sources', 'li:nth-child(8)']]],
     [PAGE, [['lick-kick-to-g', 'pre'], ['d-to-g', 'h2'], ['sources', 'li:nth-child(5)']]],
     [HUB, [['practice', 'ol > li:nth-child(6)'], ['pages', 'a:nth-child(5) h2'], ['lick-hub-hand-melodic', 'h3']]],
+    // An upright screen keeps this page's chart at its top, so what is read there starts under it: a menu, the tab's Play, the first of the notes after the tab.
+    [BLUES, [['places', 'label:nth-child(3) select', 0.3], ['lick-blues-jam', '.btns .btn', 0.3], ['jam', 'ul li', 0.3]]],
   ];
   const spot = ([id, what]) => b.E(`(() => {
     const named = /^measure/.test('${what}'), e = document.getElementById('${id}').querySelector(named ? 'pre' : '${what}'), r = e.getBoundingClientRect(), lines = e.textContent.split('\\n');
     const line = named ? lines.findIndex(l => l.includes('${what}')) : 0, top = Math.round(r.top + line * r.height / lines.length) + 0;
-    return { top, seen: line >= 0 && top > -5 && top < document.querySelector('.transport').getBoundingClientRect().top, y: Math.round(scrollY) + 0, wide: innerWidth, high: innerHeight };
+    const chart = document.querySelector('.chart-box'), under = chart && getComputedStyle(chart).position === 'sticky' ? Math.max(0, chart.getBoundingClientRect().bottom) : 0;
+    return { top, seen: line >= 0 && top > under - 5 && top < document.querySelector('.transport').getBoundingClientRect().top, y: Math.round(scrollY) + 0, wide: innerWidth, high: innerHeight };
   })()`);
   // A scroll and a change of size are each told to the page with the next frame it draws.
   const drawn = () => b.E('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
@@ -912,6 +916,10 @@ try {
   await b.S('Emulation.setEmulatedMedia', { features: [] });
 
   console.log('--- the speed, changed while a tab plays ---');
+  // The recorder below is a script of this check's own, and the site's content policy refuses it. So the policy is put aside for the
+  // pages it is used on, and the whole check can be run on the live site.
+  const guarded = on => b.S('Page.setBypassCSP', { enabled: !on });
+  await guarded(false);
   // The sound as the page sends it to the speaker, in pieces of 128 samples, each with its place on the audio clock. The places are counted
   // here: the browser's own count now and then stands still for one piece and then jumps two, which leaves a hole in the sound.
   const TAPE = `(() => {
@@ -968,6 +976,7 @@ try {
   for (const [from, end] of [[178, 'last'], [32, 'first']]) { await tempo(from); for (let i = 0; i < 2; i++) { await b.click(`${beside} .speed button:${end}-child`); stops.push((await dial()).all); } }
   row(stops.join() === '180,180,30,30', '+ stops at 180 and − at 30', stops.join(', '));
 
+  await guarded(true);
   console.log('--- Loop, over a tab or the measures pressed in it ---');
   // The buttons over a tab's measures, against the measures as the browser drew them.
   const laid = id => b.E(`(() => {
@@ -1323,6 +1332,16 @@ try {
   await b.click('#trade');
   let turns8 = await trades(6000);
   row(fair(turns8), 'while choruses are traded every second one is the reader’s: the words say so, the banjo is silent, only an outline goes along, the bass plays on, and the box of the one measure that goes round is the next one too', turnsOf(turns8));
+  // A screen reader may speak a line again each time it is written, the same words too. None is run here: this counts how often the page writes new words, and how often the same ones.
+  const writes = async (id, act) => {
+    await b.E(`(() => { const e = document.getElementById('${id}'), n = window.__writes = { fresh: 0, again: 0 }; let was = e.textContent; (n.eye = new MutationObserver(() => { n[e.textContent === was ? 'again' : 'fresh']++; was = e.textContent; })).observe(e, { childList: true, characterData: true, subtree: true }); return true; })()`);
+    await act();
+    return b.E('(() => { const { eye, fresh, again } = __writes; eye.disconnect(); return { fresh, again }; })()');
+  };
+  const spoken = [await writes('turn', () => wait(3000)), await writes('set-up', async () => { for (const what of ['melodic', 'scruggs', 'answer']) await push(`[data-preset="${what}"]`); await choose(KEY, 'A'); await choose(KEY, 'G'); })], tally = l => l.map(x => `${x.fresh} new, ${x.again} the same`).join(' · ');
+  row(spoken[0].fresh > 2 && spoken[1].fresh === 2 && spoken.every(x => !x.again), 'whose turn it is and the sentence about the key are written only when the words change, so that a screen reader has no cause to repeat them', tally(spoken));
+  const echoed = await writes('set-up', () => b.E(`(() => { const e = document.getElementById('set-up'); e.textContent = e.textContent; return true; })()`));
+  row(echoed.again === 1, 'bite: the same words written again are caught', tally([echoed]));
   await b.E('BanjoSound.stop(); BanjoSound.yours = () => false; true');
   turns8 = await trades(4000);
   row(!fair(turns8), 'bite: words that never change are caught', turnsOf(turns8));
@@ -1341,6 +1360,7 @@ try {
   await open(BASE, BLUES, 1280, 800);
   const inG = await keyed(); await choose(KEY, 'E'); const inE = await keyed(); await choose(KEY, 'G'); const again8 = await keyed();
   row(inE.off === '1'.repeat(14) && inE.said.startsWith('Key of E: no capo.') && !inE.open && inE.chords === 'E7 E7 E7 E7 A7 A7 E7 E7 B7' && inE.up === 0 && inG.off === '0'.repeat(14) && again8.off === inG.off && again8.parts === inG.parts, 'in E the menus and the buttons rest and the vamp has no open string, and back in G all is as it was', `${inE.chords}, "${inE.said.slice(0, 22)}"`);
+  await guarded(false);
   await open(BASE, BLUES, 1280, 800); await b.E(LIGHT); await b.E(TAPE); await tick('count-in', false); await tick('loop', false); await tempo(60);
   await b.E('__lit.starts.length = 0'); await b.click(play(LINE)); await wait(1900); const moved8 = await choose(KEY, 'A'); await wait(2300);
   const said = await b.E(`document.getElementById('set-up').textContent`);
@@ -1350,6 +1370,7 @@ try {
   row(said.startsWith('Key of A: capo at fret 2, and the 5th string up as far, to fret 7.') && before8.length > 3 && before8.every(good) && after8.length > 1 && after8.every(good) && ups.join() === '0,2', 'with the key changed to A as a lick plays, the page says where the capo goes, the notes from there on sound two frets up, and the vamp in E does not', `${before8.length} notes as written, then ${after8.length} two frets up, at most ${Math.max(...before8.concat(after8).map(n => Math.abs(n.off))).toFixed(1)} cents off, capo ${ups.join(' then ')}`);
   row(!written.filter(later).some(good), 'bite: measured against the notes as they are written, none after that is in tune', `${written.filter(later).filter(good).length} of ${after8.length}`);
 
+  await guarded(true);
   // The band and the shuffle in the sound itself.
   await open(BASE, BLUES, 1280, 800); await b.E(PROBES);
   const bassAt = (up, midi) => b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${JAM}'), 60, { banjo: false, up: ${up} }).then(r => { const p = ${P}.pitchOf(r.data, r.rate, ${P}.freq(${midi}), r.t0 + 0.06, 0.08); return { off: ${P}.cents(p.hz, ${P}.freq(${midi})), match: p.match }; })`);

@@ -164,10 +164,11 @@
         // Until the tabs are drawn for a new width, a scroll is the browser's own. So is one of less than two pixels.
         if (widths() !== drawnFor || Math.abs(window.scrollY - at) < 2) return;
         at = window.scrollY;
-        // Only the sections on this screen and the next: the longest page has 750 things to look through.
+        // Only the sections on this screen and the next: the longest page has 750 things to look through. And not the blues page's chart:
+        // stuck to the top of the screen, it is there wherever the reader is, and a turn would take them back to where it belongs.
         const near = [...document.querySelectorAll('main > :not(.transport)')]
             .filter(e => e.getBoundingClientRect().bottom > 0 && top(e) < 2 * window.innerHeight)
-            .flatMap(e => [...e.querySelectorAll('h2, h3, p, li, tr, .tab span')]).filter(e => top(e) > -4);
+            .flatMap(e => [...e.querySelectorAll('h2, h3, p, li, tr, .tab span')]).filter(e => top(e) > -4 && !e.closest('.chart-box'));
         const e = near.find(n => /^(H|SPAN)/.test(n.tagName) && top(n) < window.innerHeight / 2) || near[0];
         const tab = e && tabs.find(t => t.pre === e.parentNode);
         // The top of the page stays the top.
