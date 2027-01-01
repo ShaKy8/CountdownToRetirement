@@ -150,6 +150,8 @@ called, and build a break from a lick for every two bars.
   seventh chord there. He has not said which tune he knows it from.
 - Five tabs say which fingers fret them, or where the hand stays. Those are Kyle's own
   answers of January 1, 2027. No source was read for them, and no other tab names any.
+- Kyle listened to the bass and the chop on January 1, 2027: both sound right, and
+  neither is too loud beside the banjo. A change to their tone or level needs his ear again.
 - The joined chorus has no date of its own, so it always says "Tab not yet checked", also now that every part of it has been.
 
 **Clawhammer** is acknowledged on the front page, after the three styles, and not
@@ -208,7 +210,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,326 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,329 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
@@ -268,5 +270,3 @@ then delete the `banjo/` keys from the bucket and invalidate `/banjo/*`.
   the browser reports.
 - A physical phone, or any browser but headless Chromium.
 - A screen reader. What is counted is how often the page writes the lines it speaks.
-- The bass and the chop by ear. Their notes and times are measured, and nobody has
-  said whether they sound like a band.

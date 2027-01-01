@@ -3389,7 +3389,10 @@ const BREAKS = [
     ['Played: the joined chorus is said to be checked on a banjo', 'blues/index.html', 'has not been checked on a banjo as a whole', 'has been checked on a banjo as a whole'],
     ['Fingers: a blues tab gives a fret to another finger', 'blues/licks.js', 'The index takes fret 5, the middle finger fret 6', 'The middle finger takes fret 5, the index fret 6'],
     ['Fingers: a blues tab no longer says where the hand stays', 'blues/licks.js', ' Keep the hand at fret 5 when the line goes up to fret 8.', ''],
-    ['Fingers: a blues tab nobody was asked about names a finger', 'blues/licks.js', 'and a plain forward roll has turned into blues.', 'and a plain forward roll has turned into blues. The ring finger takes fret 3.']
+    ['Fingers: a blues tab nobody was asked about names a finger', 'blues/licks.js', 'and a plain forward roll has turned into blues.', 'and a plain forward roll has turned into blues. The ring finger takes fret 3.'],
+    ['Jams: the 6 minor in bar 8 is no longer said to lack a written source', 'blues/index.html', 'is heard at jams, but no written source for it was found.', 'is heard at jams.'],
+    ['Jams: the signals are said to match every jam', 'blues/index.html', 'They do match the jams this page\'s writer plays at.', 'They match every jam.'],
+    ['Jams: two tips are no longer said to lack a written source', 'blues/index.html', 'Two of the tips have no written source: checking', 'Two of the tips are from jams: checking']
 ];
 
 function run(dir) {

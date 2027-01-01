@@ -1369,6 +1369,14 @@ test('blues: five tabs say which fingers fret them or where the hand stays, as K
     for (const l of BLU) if (!(l.id.slice(6) in SAYS)) assert.doesNotMatch(l.use, /(little|ring) finger|(index|middle|middle finger) takes/, l.id);
 });
 
+test('blues: what Kyle knows from jams is said beside what no source confirms, and not in place of it', () => {
+    for (const line of [
+        'A minor chord on the 6 in bar 8 is heard at jams, but no written source for it was found. The one that was read has a seventh chord there. [4]',
+        "Nothing read says that the signals are the same at every jam. Two sources agree on three of them here, and each of the others is in one. They do match the jams this page's writer plays at.",
+        "Two of the tips have no written source: checking the 5th string against the 1st, and waiting for the 5 when you are lost. Both hold at the jams this page's writer plays at."
+    ]) assert.ok(unsure('blues').includes(line), line);
+});
+
 test('played: a page with no played tab says so, a page with some says how to tell which, and a page with every tab played says neither', () => {
     // The words a played tab carries under it, which the sentence on the page quotes.
     assert.ok(file('lib/page.js').includes("'Checked on a banjo, ' + lick.played"));
