@@ -28,7 +28,7 @@ links to things he built:
 | `/elevator/` | Elevator '86: a retro spy arcade game. |
 | `/postcards-in-sound/` | Six chord sketches with synthesised playback. |
 | `/guitar/` | Four guitar theory tools on one shared fretboard. |
-| `/banjo/` | Bluegrass banjo: seven pages on taking a break in Scruggs, single-string and melodic style, with 200 pieces of tab that play. |
+| `/banjo/` | Bluegrass banjo: eight pages on taking a break in Scruggs, single-string and melodic style, the last a twelve-bar blues to jam with, with 237 pieces of tab that play. |
 | `/mustang-micro-plus/` | Kyle's 70 amp presets: search, filters, favourites, notes. |
 | `/fish-hatchery/` | A before/after property showcase with 34 photographs. |
 
@@ -101,8 +101,9 @@ ironwing/ asteroids/ elevator/
 guitar/           index.html, lib/{theory.js (pure), board.js, synth.js, guitar.css},
                   pentatonic/ modes/ chord-modes/ caged/ (each index.html + app.js)
 banjo/            index.html, lib/{tab.js, pluck.js (both pure), sound.js, page.js, banjo.css},
-                  scruggs/ single-string/ melodic/ pentatonics/ breaks/ songs/ (each index.html),
-                  licks.js beside each page (the tabs), tests/ (never deployed).
+                  scruggs/ single-string/ melodic/ pentatonics/ breaks/ songs/ blues/ (each index.html),
+                  licks.js beside each page (the tabs), blues/{jam.js (pure), app.js},
+                  tests/ (never deployed).
                   Its pages load guitar/lib/guitar.css too
 postcards-in-sound/  index.html, app.js, content.json
 mustang-micro-plus/  index.html, app.js (the 70 presets live in it), styles.css
@@ -203,7 +204,7 @@ node scripts/ironwing-audit.mjs  http://localhost:8137 OUT_DIR
 node scripts/ironwing-circuit-audit.mjs http://localhost:8137 OUT_DIR   # flies a whole sortie in real time: minutes
 
 # The banjo pages' gate is beside them, and takes such a folder too.
-node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR   # six minutes
+node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR   # eight minutes
 ```
 
 Run the gates for the area you changed, not all seventeen. Run slow ones in

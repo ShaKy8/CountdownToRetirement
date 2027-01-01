@@ -1073,11 +1073,12 @@ async function runBanjoTests() {
     await stopServer();
     await startServer();
     await describe('SERVER TESTS - Bluegrass banjo', async () => {
-        const folders = ['', 'scruggs/', 'single-string/', 'melodic/', 'pentatonics/', 'breaks/', 'songs/'];
+        const folders = ['', 'scruggs/', 'single-string/', 'melodic/', 'pentatonics/', 'breaks/', 'songs/', 'blues/'];
         for (const [route, type] of [
             ...folders.flatMap(f => [['/banjo/' + f, 'text/html'], ['/banjo/' + f + 'index.html', 'text/html'], ['/banjo/' + f + 'licks.js', 'text/javascript']]),
             ['/banjo/lib/tab.js', 'text/javascript'], ['/banjo/lib/pluck.js', 'text/javascript'],
             ['/banjo/lib/sound.js', 'text/javascript'], ['/banjo/lib/page.js', 'text/javascript'],
+            ['/banjo/blues/jam.js', 'text/javascript'], ['/banjo/blues/app.js', 'text/javascript'],
             ['/banjo/lib/banjo.css', 'text/css']
         ]) await test(`Should serve ${route} with strict security headers`, async () => {
             const { res } = await makeRequest({ hostname: TEST_HOST, port: TEST_PORT, path: route, method: 'GET' });

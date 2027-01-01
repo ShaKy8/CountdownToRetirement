@@ -1,7 +1,9 @@
 // The banjo pages in a headless browser: layout at three sizes, the font, the
 // tempo bar, the sound's pitch and timing, Play in real time, the reader's place
 // when a phone is turned, the light that goes with the music, the speed changed
-// while a tab plays, and Loop over a tab or some of its measures.
+// while a tab plays, and Loop over a tab or some of its measures. On the blues
+// page the jam too: its chart and menus in every form and key, choices made
+// while it plays, trading, the capo, and the bass and the chop.
 //
 //     PORT=8137 node scripts/dev-server.mjs        (in another shell)
 //     node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR [http://localhost:8238]
@@ -37,8 +39,8 @@ const colours = () => b.E(`(() => {
 const readable = async scheme => { const c = await colours(); row(c.every(([, a, g]) => contrast(a, g) >= 4.5), `text is at least 4.5:1 on its ground (${scheme})`, c.map(([what, a, g]) => `${what} ${contrast(a, g).toFixed(1)}`).join(', ')); };
 
 // Every page that has licks, and the name its screenshots carry. The sound's pitch and timing are measured on the first.
-const PAGES = [['/banjo/scruggs/', 'scruggs'], ['/banjo/single-string/', 'single-string'], ['/banjo/melodic/', 'melodic'], ['/banjo/pentatonics/', 'pentatonics'], ['/banjo/breaks/', 'breaks'], ['/banjo/songs/', 'songs'], ['/banjo/', 'hub']];
-const PAGE = PAGES[0][0], SINGLE = PAGES[1][0], MELODIC = PAGES[2][0], PENT = PAGES[3][0], BRK = PAGES[4][0], SONGS = PAGES[5][0], HUB = PAGES[6][0];
+const PAGES = [['/banjo/scruggs/', 'scruggs'], ['/banjo/single-string/', 'single-string'], ['/banjo/melodic/', 'melodic'], ['/banjo/pentatonics/', 'pentatonics'], ['/banjo/breaks/', 'breaks'], ['/banjo/songs/', 'songs'], ['/banjo/', 'hub'], ['/banjo/blues/', 'blues']];
+const PAGE = PAGES[0][0], SINGLE = PAGES[1][0], MELODIC = PAGES[2][0], PENT = PAGES[3][0], BRK = PAGES[4][0], SONGS = PAGES[5][0], HUB = PAGES[6][0], BLUES = PAGES[7][0];
 // The fewest tabs a page may hold, where it is not 20. The page on building a break takes one tune a long way, in fewer and longer tabs.
 // The front page holds only the tabs its three sections open with.
 const FEWEST = { [BRK]: 21, [SONGS]: 60, [HUB]: 11 };
@@ -86,7 +88,7 @@ const measure = () => b.E(`(() => {
       return { all: all.length, line: line.length, ok: all.every(r => r.left >= card.left && r.right <= card.right) && line.every((r, i) => !i || r.left >= line[i - 1].right - 1) };
     }),
     // Those on the screen: Stop is only there while a tab plays, and is measured then.
-    targets: [...document.querySelectorAll('button, input[type=range], label.check, a.btn, a.back-link')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => ({ what: (e.id || e.textContent.trim() || e.tagName).slice(0, 12), w: Math.round(box(e).width), h: Math.round(box(e).height) })),
+    targets: [...document.querySelectorAll('button, select, input[type=range], label.check, a.btn, a.back-link')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => ({ what: (e.id || e.textContent.trim() || e.tagName).slice(0, 12), w: Math.round(box(e).width), h: Math.round(box(e).height) })),
     bar: { top: Math.round(box(bar).top), h: Math.round(box(bar).height), pad: getComputedStyle(document.body).paddingBottom }
   };
 })()`);
@@ -212,16 +214,16 @@ try {
     row(m.wide <= m.inner, 'the page does not scroll sideways', `${m.wide} of ${m.inner}`);
     row(m.tabs.every(t => t.sw <= t.cw), 'no tab is wider than its box', `widest ${Math.max(...m.tabs.map(t => t.sw - t.cw))} px over`);
     // On a phone a measure gets a row to itself, and a lick with a two-digit fret, whose counts are wider, gets half a measure.
-    // On a desktop a lick is on one row. Three pages have tabs that one row may not hold, and there a tab takes as many measures to a row
+    // On a desktop a lick is on one row. Four pages have tabs that one row may not hold, and there a tab takes as many measures to a row
     // as its box holds. Some must still be on one row: on the page on building a break each join, two measures read across their barline,
-    // and on the front page each version of the phrase, so that the measures of one sit under the measures of the next.
-    // The songs page has no tab that short.
-    const long = !phone && [BRK, SONGS, HUB].includes(path), narrow = path === HUB, oneRow = { [BRK]: 3, [HUB]: 4 }[path] || 0;
+    // on the front page each version of the phrase, so that the measures of one sit under the measures of the next, and on the blues page
+    // each tab for two bars. The songs page has no tab that short.
+    const long = !phone && [BRK, SONGS, HUB, BLUES].includes(path), narrow = [HUB, BLUES].includes(path), oneRow = { [BRK]: 3, [HUB]: 4, [BLUES]: 30 }[path] || 0;
     const want = t => (phone ? t.measures * (t.twoDigit ? 2 : 1) : long ? Math.ceil(t.measures / t.fits) : 1);
-    const whole = m.tabs.filter(t => t.id.startsWith(path === BRK ? 'brk-join-' : 'hub-phrase'));
-    // The tabs on the front page all stay below fret 10, so it has none to split into half measures.
+    const whole = m.tabs.filter(t => (path === BLUES ? t.measures === 2 : t.id.startsWith(path === BRK ? 'brk-join-' : 'hub-phrase')));
+    // The tabs on the front page and the blues page all stay below fret 10, so those have none to split into half measures.
     row(m.tabs.every(t => t.systems === want(t)) && m.tabs.some(t => t.twoDigit) === !narrow && (!long || (whole.length === oneRow && whole.every(t => t.systems === 1))),
-      phone ? 'each measure has its own row' + (narrow ? '' : ', and the two-digit lick is split into half measures') : !long ? 'every lick is on one row' : 'every tab has as many measures to a row as its box holds' + (oneRow ? ', and each ' + (path === BRK ? 'join' : 'version of the phrase') + ' is on one row' : ''),
+      phone ? 'each measure has its own row' + (narrow ? '' : ', and the two-digit lick is split into half measures') : !long ? 'every lick is on one row' : 'every tab has as many measures to a row as its box holds' + (oneRow ? ', and each ' + { [BRK]: 'join', [HUB]: 'version of the phrase', [BLUES]: 'tab for two bars' }[path] + ' is on one row' : ''),
       m.tabs.filter(t => t.systems !== want(t)).map(t => `${t.id} ${t.systems}, wanted ${want(t)}`).join(' · ') || (long ? m.tabs.filter(t => t.systems > 1) : m.tabs.filter(t => t.twoDigit || narrow)).map(t => `${t.id}: ${t.systems} rows`).join(', ') || 'every tab is on one row');
     row(m.tabs.every(t => t.named === (t.measures > 4 ? t.measures : 0)), 'a tab longer than four measures names each of its measures once, and no other tab names any', m.tabs.filter(t => t.named).map(t => `${t.id} ${t.named} of ${t.measures}`).join(', ') || 'no tab is that long');
     row(m.tabs.every(t => t.px === (w < 360 ? '13px' : '15px')), `the tab is set in ${w < 360 ? 13 : 15} px type`, [...new Set(m.tabs.map(t => t.px))].join(', '));
@@ -229,7 +231,7 @@ try {
     row(m.faces.includes('JetBrains Mono loaded'), 'the font file loaded', m.faces.join(', '));
     const drawn = await tabFonts();
     row(drawn.length === m.licks && drawn.every(oneFace), 'and it is the only font that drew any tab', faces(drawn));
-    row(m.style.mixed === [PENT, BRK, SONGS, HUB].includes(path) && m.style.wrong === 0 && m.style.labels === m.style.wanted && (m.style.labels > 0) === m.style.mixed, m.style.mixed ? 'the page holds more than one style, and every tab says which it is in' : 'the page is in one style, and no tab carries a style label', `${m.style.labels} labels on ${m.licks} tabs, ${m.style.wrong} wrong`);
+    row(m.style.mixed === [PENT, BRK, SONGS, HUB, BLUES].includes(path) && m.style.wrong === 0 && m.style.labels === m.style.wanted && (m.style.labels > 0) === m.style.mixed, m.style.mixed ? 'the page holds more than one style, and every tab says which it is in' : 'the page is in one style, and no tab carries a style label', `${m.style.labels} labels on ${m.licks} tabs, ${m.style.wrong} wrong`);
     const floor = m.coarse ? 44 : 24, small = m.targets.filter(t => t.w < floor || t.h < floor);
     row(m.targets.length > m.licks && !small.length, `all ${m.targets.length} controls are at least ${floor} px each way${m.coarse ? ' (touch)' : ''}`, small.map(t => `${t.what} ${t.w}x${t.h}`).join(', ') || `smallest ${Math.min(...m.targets.map(t => t.w))} wide, ${Math.min(...m.targets.map(t => t.h))} tall`);
     // On a 320 px phone Loop has a line of its own.
@@ -589,7 +591,7 @@ try {
   for (const [path, name] of PAGES) {
     row(await open(BASE, path, 390, 844) && await b.E(`matchMedia('(prefers-color-scheme: dark)').matches`), `${path} loaded in the dark scheme`);
     await readable('dark');
-    if ([PENT, BRK, SONGS].includes(path)) await inked('dark', { [PENT]: 3, [BRK]: 2, [SONGS]: 8 }[path]);
+    if ([PENT, BRK, SONGS, BLUES].includes(path)) await inked('dark', { [PENT]: 3, [BRK]: 2, [SONGS]: 8, [BLUES]: 1 }[path]);
     await b.screenshot(`${OUT}/${name}-390-dark-first-screen.png`);
     await shot(`${name}-390-dark`, 390, true);
   }
@@ -599,7 +601,7 @@ try {
   for (const [w, h] of [[320, 700], [1280, 800]]) {
     row(await open(BASE, HUB, w, h), `the page loaded and drew at ${w} wide`);
     const hub = await b.E(`Promise.all([...document.querySelectorAll('.hub a')].map(a => fetch(a.href).then(r => a.getAttribute('href') + ' ' + r.status))).then(links => ({ h1: document.querySelector('h1').textContent, inner: innerWidth, wide: document.documentElement.scrollWidth, links, small: [...document.querySelectorAll('.hub a, a.back-link')].filter(a => a.getBoundingClientRect().height < ${w < 600 ? 44 : 24}).map(a => a.textContent.trim().slice(0, 20) + ' ' + Math.round(a.getBoundingClientRect().height)), skip: Math.round(document.querySelector('.skip-link').getBoundingClientRect().height * 10) / 10 }))`);
-    row(hub.h1 === 'Bluegrass Banjo' && hub.links.length === PAGES.length - 1 && hub.links.every(l => l.endsWith(' 200')) && hub.small.length === 0, 'each of the other six pages is there behind its card, and every card is big enough to tap', hub.links.concat(hub.small).join(', ') + `, skip link ${hub.skip} px tall`);
+    row(hub.h1 === 'Bluegrass Banjo' && hub.links.length === PAGES.length - 1 && hub.links.every(l => l.endsWith(' 200')) && hub.small.length === 0, 'each of the other seven pages is there behind its card, and every card is big enough to tap', hub.links.concat(hub.small).join(', ') + `, skip link ${hub.skip} px tall`);
   }
   // Every link into a section of another page: that page must answer, and hold something with that id.
   const lands = () => b.E(`Promise.all([...document.querySelectorAll('main a[href*="/#"]')].map(a => fetch(a.href).then(r => r.text().then(t => ({ href: a.getAttribute('href'), ok: r.status === 200 && t.includes(' id="' + a.hash.slice(1) + '"') })))))`);
@@ -926,13 +928,13 @@ try {
       return connect.call(this, to, ...rest);
     };
     // Each note of a tab in it, played from the start: when it was due, how far off its own pitch it sounds, and how far off if the tape were run faster.
-    W.notes = (id, upTo, fast) => {
+    W.notes = (id, upTo, fast, up = 0) => {
       const from = W.pieces[0][0], data = new Float32Array(W.pieces[W.pieces.length - 1][0] + 128 - from), all = BanjoTab.voices(BanjoLicks.find(l => l.id === id));
       W.pieces.forEach(([frame, x]) => data.set(x, frame - from));
       // The meter looks 30 ms further than it is told to, and must not look into the next note.
       const pitch = (n, by) => { const hz = BanjoPluck.freq(n.midi), p = BanjoPluck.pitchOf(data, W.rate * by, hz, (n.at + 0.03 - from / W.rate) / by, Math.min(0.05, n.gap - 0.065) / by); return { off: BanjoPluck.cents(p.hz, hz), match: p.match }; };
       // Alone: on the string of the note before, which it ends, so that nothing loud rings over it.
-      return __lit.starts.map((at, k) => ({ at, gap: __lit.starts[k + 1] - at, midi: all[k].midi, alone: !k || all[k - 1].s === all[k].s })).filter(n => n.at + n.gap < upTo).map(n => ({ ...n, own: pitch(n, 1), fast: pitch(n, fast) }));
+      return __lit.starts.map((at, k) => ({ at, gap: __lit.starts[k + 1] - at, midi: all[k].midi + up, alone: !k || all[k - 1].s === all[k].s })).filter(n => n.at + n.gap < upTo).map(n => ({ ...n, own: pitch(n, 1), fast: pitch(n, fast) }));
     };
     return true;
   })()`;
@@ -1133,6 +1135,288 @@ try {
   row(smooth < 1, 'on a page that is busy for half a second as the phone is turned, no note comes late', `${smooth.toFixed(2)} ms at most`);
   row(rough > 20, 'bite: without the notes put on the clock before it, the same turn leaves a gap', `${rough.toFixed(0)} ms`);
   await b.E('BanjoSound.stop()');
+
+  console.log(`--- ${BLUES}: the jam, its chart and its menus ---`);
+  // The page's own script for the jam is tried here and nowhere else.
+  const JAM = 'blues-jam', FORM = `document.getElementById('form')`, KEY = `document.getElementById('key')`, menu = k => `document.querySelectorAll('#places select')[${k}]`;
+  // What a reader does with a menu, or with a button: the page hears of it the same way.
+  const choose = (menu, value) => b.E(`(() => { const e = ${menu}; e.value = '${value}'; e.dispatchEvent(new Event('change', { bubbles: true })); return BanjoSound.clock()?.time; })()`);
+  const push = what => b.E(`document.querySelector('${what}').click()`);
+  // Every form in every key with every ready-made chorus: what the chart has room for, and whether the chart, the menus, the buttons and the tab say one thing.
+  const jams = () => b.E(`(() => {
+    const z = e => e.getBoundingClientRect(), boxes = () => [...document.querySelectorAll('#chart li')].sort((p, q) => Math.round(z(p).top - z(q).top) || z(p).left - z(q).left), text = (e, s) => [...e.querySelectorAll(s)].map(x => x.textContent);
+    const menus = [...document.querySelectorAll('#places select')], slot = document.getElementById('lick-${JAM}'), pre = slot.querySelector('pre'), lick = BanjoLicks.find(l => l.id === '${JAM}'), card = document.getElementById('jam'), room = z(card).right - parseFloat(getComputedStyle(card).paddingRight), out = { ways: 0, cut: [], wide: 0, apart: [] };
+    const set = (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, NOTE = { C: 0, 'C♯': 1, 'D♭': 1, D: 2, 'E♭': 3, E: 4, F: 5, 'F♯': 6, G: 7, 'G♯': 8, 'A♭': 8, A: 9, 'B♭': 10, B: 11 }, UP = { G: 0, A: 2, 'B♭': 3, B: 4, C: 5, D: 7, E: 0 };
+    // A chord as a number and a kind, moved up by so many half steps. From the key's own note that number says what a jam calls the chord, and its box has a colour for it.
+    const moved = (c, up) => c.replace(/^[A-G][♯♭]?/, n => (NOTE[n] + up) % 12 + ' '), CALLED = { 0: '1', 2: '2m', 5: '4', 7: '5', 9: '6m' }, COLOUR = { 4: 'four', 5: 'five', '6m': 'six' };
+    for (const form of [...${FORM}.options]) for (const key of [...${KEY}.options]) for (const b of [...document.querySelectorAll('[data-preset]')]) {
+      set(${FORM}, form.value); set(${KEY}, key.value);
+      if (!b.disabled) b.click();
+      const what = [form.value, key.value, b.dataset.preset].join(' '), bars = lick.tab.split(' | '), all = boxes(), chords = lick.chords.map(c => [].concat(c)), calls = chords.map(c => c.map(x => CALLED[parseInt(moved(x, key.value === 'E' ? 8 : 5))])),
+        held = k => (b.dataset.preset === 'answer' ? !(k % 2) && 'vamp' : ['vamp', 'boogie', 'roll'].includes(b.dataset.preset) && b.dataset.preset);
+      out.ways++;
+      if (all.length !== 12 || new Set(all.map(e => Math.round(z(e).left))).size !== 4 || all.some(li => [...li.children].some(e => z(e).right > z(li).right - 1 || z(e).bottom > z(li).bottom || z(e).left < z(li).left))) out.cut.push(what);
+      if (document.documentElement.scrollWidth > innerWidth || [...card.querySelectorAll('select, button, input, .chart-box')].some(e => z(e).right > room)) out.wide++;
+      const off = {
+        chords: all.map(li => text(li, 'span')[0].split(' ').map(c => moved(c, 0)).join()).join('|') !== chords.map(c => c.map(x => moved(x, UP[key.value])).join()).join('|'),
+        numbers: all.map(li => text(li, 'b')[0]).join('|') !== calls.map(c => c.join(' ')).join('|') || all.some((li, i) => li.className !== (COLOUR[calls[i][calls[i].length - 1]] || '')),
+        leads: all.map(li => text(li, 'em')[0] || '').join() !== (b.disabled || b.dataset.preset !== 'answer' ? ','.repeat(11) : 'singer,singer,banjo,banjo,'.repeat(3).slice(0, -1)),
+        menus: bars.length !== 12 || !menus.every((m, k) => { const l = BanjoLicks.find(x => x.id === m.value); return b.disabled || (held(k) ? m.value === held(k) : !!l && l.tab === bars.slice(2 * k, 2 * k + 2).join(' | ')); }),
+        buttons: text(document, '[data-preset][aria-pressed="true"]').join() !== (b.disabled ? '' : b.textContent),
+        drawing: pre.textContent !== BanjoTab.draw(lick, Number(pre.dataset.rows)) || pre.scrollWidth > pre.clientWidth,
+        words: pre.getAttribute('aria-label') !== 'Tab. ' + BanjoTab.say(lick) || slot.querySelectorAll('.outside').length !== lick.outside.length || slot.querySelectorAll('.pill.style').length !== BanjoTab.styles(lick).length
+      };
+      Object.keys(off).forEach(k => { if (off[k]) out.apart.push(what + ': ' + k); });
+    }
+    set(${FORM}, 'plain'); set(${KEY}, 'G'); document.querySelector('[data-preset="answer"]').click();
+    return out;
+  })()`);
+  for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    row(await open(BASE, BLUES, w, h), `the page loaded and drew at ${w} wide`);
+    const all = await jams();
+    row(all.ways === 196 && !all.cut.length && !all.wide, 'in every form and key, with every ready-made chorus, the chart is twelve boxes, four to a line, with nothing cut off, and every menu and button ends inside the card', `${all.ways} choruses, ${all.cut.length} cut off ${all.cut[0] || ''}, ${all.wide} too wide`);
+    row(!all.apart.length, 'and the chart, the menus, the buttons, the drawing and the words with it say what is in the tab: its chords in that key, their numbers, who leads, the six licks', all.apart.slice(0, 3).join(', ') || 'all agree');
+  }
+  // This computer's type is not a phone's. With letters a fifth wider the menus must still end inside the card.
+  const broad = async on => { await b.E(`(() => { const s = document.createElement('style'); s.textContent = '#jam select { letter-spacing: 0.1em; ${on} }'; document.head.append(s); return true; })()`); return (await jams()).wide; };
+  await open(BASE, BLUES, 320, 700);
+  const kept8 = await broad(''), burst8 = await broad('} #jam .ctl { grid-template-columns: auto; min-width: auto;');
+  row(!kept8 && burst8 > 100, 'at 320 wide the menus end inside the card with wider letters too, and would not if they could not shrink', `${kept8} too wide, then ${burst8}`);
+  await open(BASE, BLUES, 1280, 800);
+  // Bite: boxes too narrow for what is in them, and menus that say another lick than the tab has, must be caught.
+  await b.E(`(() => { const s = document.createElement('style'); s.id = 'slim'; s.textContent = '.chart { grid-template-columns: repeat(4, 30px) !important; }'; document.head.append(s); return true; })()`);
+  let odd = await jams();
+  await b.E(`document.getElementById('slim').remove(); BanjoPage.change = () => false; true`);
+  const slim = odd; odd = await jams();
+  row(slim.cut.length > 100 && odd.apart.length > 100, 'bite: with boxes 30 px wide, and with a tab that is never changed, the same look catches most', `${slim.cut.length} cut off, ${odd.apart.length} that do not agree`);
+
+  row(await open(BASE, BLUES, 320, 700), 'the page loaded and drew at 320 wide');
+  tables = await facts();
+  row(tables.length === 1 && tables[0].rows === 8 && tables[0].right <= tables[0].room, 'the table of signals is whole and ends inside its card', tables.map(fit).join(', '));
+  const type8 = await b.E(`[...document.querySelectorAll('#jam select')].map(e => parseFloat(getComputedStyle(e).fontSize))`);
+  row(type8.length === 8 && type8.every(px => px >= 16), 'on a touch screen the type in the jam’s menus is 16 px, which a phone does not zoom in on', type8.join(', '));
+  await inked('light', 1);
+  // Every kind of box, unlit and lit, with the outline of the one that comes next and the line in the one that is heard; the words over the chart; the menus and the buttons.
+  const chartInk = () => b.E(`(() => {
+    const css = (e, p, of) => getComputedStyle(e, of)[p], ground = e => { while (css(e, 'backgroundColor') === 'rgba(0, 0, 0, 0)') e = e.parentElement; return css(e, 'backgroundColor'); }, out = [], turn = document.getElementById('turn');
+    for (const li of document.querySelectorAll('#chart li')) for (const on of ['', 'next', 'now']) {
+      li.classList.toggle('next', on === 'next'); li.classList.toggle('now', on === 'now');
+      for (const e of li.children) out.push([4.5, (li.className || 'one') + ' ' + e.tagName, css(e, 'color'), ground(e)]);
+      if (on === 'next') out.push([3, li.className + ' edge', css(li, 'outlineColor'), ground(li)]);
+      if (on === 'now') { out.push([3, li.className + ' line', css(li, 'backgroundColor', '::after'), ground(li)]); li.classList.remove('now'); }
+    }
+    turn.textContent = 'Your turn';
+    for (const s of ['#chart-name', '#turn', '#set-up', '.ctl > span', '#form', '#places span', '#places select', '[data-preset]:not(.on)', '[data-preset].on', '#go', '#shuffle']) { const e = document.querySelector(s).closest('label.check') || document.querySelector(s); out.push([4.5, s, css(e, 'color'), ground(e)]); }
+    turn.textContent = '';
+    return out;
+  })()`);
+  const inks = async () => { const all = (await chartInk()).map(([least, what, a, g]) => ({ what, by: contrast(a, g), least })); return { all, low: all.filter(x => x.by < x.least), worst: all.reduce((a, x) => (x.by / x.least < a.by / a.least ? x : a)) }; };
+  for (const scheme of ['light', 'dark']) {
+    await b.S('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+    await open(BASE, BLUES, 390, 844); await choose(FORM, 'turn'); await push('[data-preset="answer"]');
+    const ink = await inks();
+    row(ink.all.length > 100 && !ink.low.length, `every word in the jam’s card is at least 4.5:1 on its ground, lit or not, and the marks on the boxes 3:1 (${scheme})`, `${ink.all.length} looked at, the least is ${ink.worst.what} at ${ink.worst.by.toFixed(2)}` + ink.low.map(x => `, ${x.what} ${x.by.toFixed(2)}`).join(''));
+  }
+  await b.E(`document.querySelector('#chart .five').style.background = 'var(--accent-dark)'; true`);
+  const faint = await inks();
+  row(faint.low.length > 0 && faint.low.every(x => x.what.startsWith('five')), 'bite: a box as dark as its own number is caught', faint.low.map(x => `${x.what} ${x.by.toFixed(2)}`).join(', '));
+  await b.S('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+  await open(BASE, BLUES, 390, 844);
+  const forced = await b.E(`(() => { const li = document.querySelector('#chart li'), was = getComputedStyle(li).outlineStyle; li.classList.add('now'); return was + ' ' + getComputedStyle(li).outlineStyle; })()`);
+  row(forced === 'none solid', 'with forced colours the box that is heard has an outline', forced);
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+
+  // The jam as it plays. A note is known by its sound: the bass is made at half the rate, a string of the banjo rings for a second and a half, and a chop is short.
+  const JAMMING = `(() => {
+    const W = window.__jam = { notes: [] }, begin = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (at) { const x = this.buffer; if (x.duration > 0.1) W.notes.push([at, x.sampleRate < this.context.sampleRate ? 'bass' : x.duration > 1 ? 'banjo' : 'chop']); return begin.call(this, at); };
+    W.record = async ms => {
+      const pre = document.querySelector('#lick-${JAM} pre'), chart = document.querySelector('.chart-box'), z = e => e.getBoundingClientRect(), frames = [], from = performance.now();
+      let labels, text;
+      while (performance.now() - from < ms) {
+        // Looked at once the frame is drawn, when both of the page's scripts have seen to it.
+        await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+        // A chorus without a pinch has fewer lines of letters, and so lower rows.
+        if (pre.textContent !== text) { text = pre.textContent; labels = __lit.labels('${JAM}'); }
+        const l = __lit.look('${JAM}', labels), boxes = [...document.querySelectorAll('#chart li')].sort((p, q) => Math.round(z(p).top - z(q).top) || z(p).left - z(q).left), has = c => boxes.flatMap((e, i) => (e.matches(c) ? [i] : [])), now = has('.now'), line = now.length && getComputedStyle(boxes[now[0]], '::after'), light = document.querySelector('.lit.count')?.getBoundingClientRect(), over = z(chart);
+        frames.push({ ...l, x: __lit.x, ms: performance.now() - from, now, next: has('.next'), beat: line ? Math.round(4 * parseFloat(line.width) / (boxes[now[0]].clientWidth - 2 * parseFloat(line.left))) : 0,
+          turn: document.getElementById('turn').textContent, clear: !!light && l.seen && (light.top > over.bottom - 1 || light.bottom < over.top) });
+      }
+      return { frames, notes: W.notes.slice(), picks: [...new Set(BanjoTab.read(BanjoLicks.find(l => l.id === '${JAM}')).notes.filter(n => 'tim'.includes(n.by)).map(n => n.t))] };
+    };
+    return true;
+  })()`;
+  const jamming = async (w, h, at = 180) => { const ok = await open(BASE, BLUES, w, h); await b.E(LIGHT); await b.E(JAMMING); await tempo(at); return ok; };
+  const jam = ms => b.E(`__jam.record(${ms})`), from0 = () => b.E('__jam.notes.length = 0');
+  const who = (notes, name) => [...new Set(notes.filter(n => n[1] === name).map(n => n[0]))].sort((x, y) => x - y);
+  // At 180 clicks a minute a beat is a sixth of a second. The bass has a note on every beat, so it says where the music is.
+  const LINE = 'blues-ss-up-down', BEAT = 1 / 6, EVEN = [...Array(48)].map((x, i) => 2 * i);
+  // The short half of a beat is 55 ms in the shuffle, three pictures or four, so a picture that comes late can leave one out.
+  const heardIn = ({ frames, notes }) => {
+    const bass = who(notes, 'bass'), on = frames.filter(f => f.count.length === 1 && !f.wait), at = kept({ frames, starts: bass, counts: EVEN, total: 96 });
+    const wrong = on.filter(f => { const bar = Math.floor(f.count[0] / 8), beat = Math.floor(f.count[0] % 8 / 2) + 1; return f.now.join() !== String(bar) || f.beat !== beat || f.next.join() !== (beat === 4 ? String((bar + 1) % 12) : ''); });
+    return { bass, on, late: at.late, inTurn: at.turn.every((n, i) => !i || (n - at.turn[i - 1] + 96) % 96 < 3), wrong, clear: on.filter(f => f.clear).length, off: Math.max(...bass.slice(1).map((t, i) => Math.abs(t - bass[i] - BEAT) * 1000)) };
+  };
+  // When the banjo should pick after a time, from the tab as it is then: with the shuffle, the first half of a beat takes two thirds of it.
+  const should = ({ frames, notes, picks }, since) => {
+    const zero = who(notes, 'bass')[0], end = frames[frames.length - 1].x, due = [0, 1, 2].flatMap(k => picks.map(t => { const x = t % 4; return zero + BEAT * (48 * k + Math.floor(t / 4) + (x < 2 ? x / 3 : 2 / 3 + (x - 2) / 6)); })).filter(t => t > since && t < end), did = who(notes, 'banjo').filter(t => t > since && t < end);
+    return { ok: due.length > 6 && did.length === due.length && did.every((t, i) => Math.abs(t - due[i]) < 0.002), say: `${did.length} picks, ${due.length} in the tab` };
+  };
+  // The count-in is four seconds here, and looked at from before the click, because this browser can sleep through a good part of it.
+  await jamming(390, 844, 60);
+  const soon = jam(3600); await b.click('#go'); await lively();
+  const early8 = (await soon).frames.filter(f => f.wait);
+  row(early8.length > 2 && early8.every(f => !f.now.length && f.next.join() === '0'), 'through the count-in the first box is marked as the next one, and none is lit', `${early8.length} frames`);
+  for (const [w, h, length] of [[320, 700, 6600], [390, 844, 11400], [1280, 800, 6600]]) {
+    row(await jamming(w, h), `the page loaded and drew at ${w} wide`);
+    // As a reader finds it, with Loop on, from the Play beside the key.
+    await b.click('#go'); await lively();
+    let since;
+    const changed = (async () => { await wait(2600); await choose(KEY, 'A'); await wait(500); await choose(FORM, 'six'); await wait(500); await choose(menu(3), 'blues-mel-over-six'); await wait(500); await push('[data-preset="melodic"]'); since = await b.E('BanjoSound.clock().time'); })();
+    const got = await jam(length); await changed;
+    const h1 = heardIn(got), then = should(got, since + 0.3), go = await b.E(`document.getElementById('go').textContent + ' ' + BanjoSound.playing()`), over8 = await laid(JAM);
+    // The tab's light and the chart are moved by two scripts, a few thousandths of a second apart. So once in a while a beat falls between them, and the chart is one frame behind.
+    row(paced(got.frames) && h1.on.length > 200 && h1.wrong.length <= 0.01 * h1.on.length, `at ${w} x ${h} the box of the bar that is heard is lit, the line in it is a quarter longer on each beat, and the next one is marked a beat ahead`, `${h1.on.length} frames, ${h1.wrong.length} wrong${h1.wrong.slice(0, 2).map(f => ` (count ${f.count}: box ${f.now}, beat ${f.beat}, next ${f.next})`).join('')}, ${rate(got.frames)}`);
+    // On a phone the chart gets taller or lower with these changes, and has just room for two rows under it on the smallest. So as a row comes up, its edge can be behind the chart or the bar for a frame or three.
+    row(h1.inTurn && inTime(h1.late) && h1.late.length > 20 && h1.clear >= (w < 600 ? 0.9 : 1) * h1.on.length && go === '■ Stop ' + JAM, 'the light is on each beat as the bass plays it, clear of the chart over it and of the bar under it', `${ms(h1.late)} after ${h1.late.length} beats, ${h1.clear} of ${h1.on.length} frames clear, "${go}"`);
+    row(h1.off < 1 && h1.bass.length > (w === 390 ? 50 : 25) && then.ok, 'with the key, the form, a lick and then the whole chorus changed as it plays, the bass misses no beat and the banjo goes on with what the tab then says', `${h1.bass.length} beats, ${h1.off.toFixed(2)} ms off at most, ${then.say}`);
+    row(fits(over8, w < 600 ? 44 : 24), 'and the buttons over its measures lie over the new drawing', tells(over8));
+  }
+  // Bites, on the jam that still plays: the boxes in another order, a page held up for longer than the notes are ahead, and a tab changed without word to the player.
+  await b.E(`document.querySelector('#chart li').style.order = 1; true`);
+  let bad = heardIn(await jam(700));
+  row(bad.on.length > 20 && bad.wrong.length > 0.9 * bad.on.length, 'bite: with the first box moved to the end, the wrong box is caught', `${bad.wrong.length} of ${bad.on.length}`);
+  await from0(); await wait(400); await b.E('(() => { const t = performance.now(); while (performance.now() - t < 700); return true; })()'); bad = heardIn(await jam(700));
+  row(bad.off > 100, 'bite: a page held up for 0.7 s is caught missing beats', `${bad.off.toFixed(0)} ms off`);
+  await b.E('BanjoSound.stop(); BanjoSound.reread = () => {}; true'); await from0(); await b.click('#go'); await lively(); await wait(1500); await push('[data-preset="vamp"]');
+  const deaf = await b.E('BanjoSound.clock().time'), stale = should(await jam(2000), deaf + 0.3);
+  row(!stale.ok, 'bite: a player that is not told of the change is caught playing the old notes', stale.say);
+  // Bite: a chart that lies over the tab while the page does not know.
+  await jamming(390, 844); await b.E(`Object.assign(document.querySelector('.chart-box').style, { position: 'fixed', top: 0, left: '8px', right: '8px' }); true`);
+  await b.click('#go'); await lively(); bad = heardIn(await jam(3000));
+  row(bad.on.length > 50 && bad.clear < 0.8 * bad.on.length, 'bite: under a chart the page does not know of, the light is caught', `${bad.clear} of ${bad.on.length} frames clear`);
+  // On a phone held sideways there is no room for both, so the chart scrolls away and the light is followed as on any page.
+  await jamming(844, 390); await b.click('#go'); await lively(); bad = heardIn(await jam(4000));
+  row(bad.on.length > 80 && bad.clear > 0.85 * bad.on.length && bad.wrong.length <= 0.01 * bad.on.length, 'on a phone held sideways the chart scrolls away, and the light is followed', `${bad.clear} of ${bad.on.length} frames clear`);
+  await b.click('#go'); await wait(100);
+  const stilled = await b.E(`[BanjoSound.playing(), document.querySelectorAll('#chart .now, #chart .next').length, document.getElementById('go').textContent, document.getElementById('go').getAttribute('aria-label')].join()`);
+  row(stilled === ',0,▶ Play,Play the jam', 'the Play beside the key, pressed again, stops the jam, and no box is lit', stilled);
+
+  // Trading. One measure goes round here, so that a turn is two thirds of a second.
+  await jamming(1280, 800);
+  const boxes = () => b.E(`['banjo', 'loop', 'trade'].map(id => Number(document.getElementById(id).checked)).join('')`), seenBoxes = [];
+  await b.click('#banjo'); await tick('loop', false); seenBoxes.push(await boxes());
+  await b.click('#trade'); seenBoxes.push(await boxes());
+  await b.click('#banjo'); seenBoxes.push(await boxes());
+  await b.click('#trade'); await push(`#lick-${JAM} .btns .check input`); seenBoxes.push(await boxes());
+  row(seenBoxes.join() === '000,111,010,100', 'trading puts the banjo and Loop on, and ends when either is taken off', seenBoxes.join(', '));
+  const trades = async ms => {
+    await from0(); await b.click(play(JAM)); await b.click(`#lick-${JAM} .pad[data-measure="0"]`); await lively();
+    const { frames, notes } = await jam(ms), bass = who(notes, 'bass'), banjo = who(notes, 'banjo'), turns = [];
+    for (let i = 0; 4 * i + 4 < bass.length; i++) {
+      const [a, z] = [bass[4 * i], bass[4 * i + 4]], f = frames.filter(x => x.x > a + 0.05 && x.x < z - 0.05);
+      if (f.length > 10) turns.push({ picks: banjo.filter(t => t > a - 0.01 && t < z - 0.01).length, words: [...new Set(f.map(x => x.turn))].join(), wait: [...new Set(f.map(x => x.wait))].join(), round: f.every(x => x.now.join() === '0' && x.next.join() === (x.beat === 4 ? '0' : '')) });
+    }
+    return turns;
+  };
+  const fair = t => t.length > 5 && t.every((x, i) => x.round && (i % 2 ? !x.picks && x.words === 'Your turn' && x.wait === 'true' : x.picks > 1 && x.words === 'The banjo’s turn' && x.wait === 'false')), turnsOf = t => t.map(x => `${x.picks} ${x.words || 'nothing'}`).join(', ');
+  await b.click('#trade');
+  let turns8 = await trades(6000);
+  row(fair(turns8), 'while choruses are traded every second one is the reader’s: the words say so, the banjo is silent, only an outline goes along, the bass plays on, and the box of the one measure that goes round is the next one too', turnsOf(turns8));
+  await b.E('BanjoSound.stop(); BanjoSound.yours = () => false; true');
+  turns8 = await trades(4000);
+  row(!fair(turns8), 'bite: words that never change are caught', turnsOf(turns8));
+  await b.E('BanjoSound.stop(); true'); await b.click('#trade');
+
+  // The other three switches, by who is heard. A beat's second half is where the light stroke back up is.
+  const heardBy = async (id, after = 1200) => { await from0(); await b.click(play(id)); await wait(after); const notes = await b.E('__jam.notes.slice()'); await b.E('BanjoSound.stop()'); const [bass, chop, banjo] = ['bass', 'chop', 'banjo'].map(x => who(notes, x)); return { say: [bass, chop, banjo].map(x => Number(x.length > 0)).join(''), half: (chop[0] - bass[0]) / BEAT }; };
+  await jamming(1280, 800); await tick('count-in', false);
+  const full = await heardBy(JAM); await b.click('#shuffle'); const straight = await heardBy(JAM); await b.click('#shuffle');
+  await b.click('#banjo'); const noBanjo = await heardBy(JAM), alone1 = await heardBy('blues-ss-call'); await b.click('#banjo'); await b.click('#band'); const noBand = await heardBy(JAM);
+  row(full.say === '111' && noBanjo.say === '110' && noBand.say === '001' && alone1.say === '001', 'Banjo and Bass and chop each leave out their own, and a tab further down the page sounds with Banjo off too', [full, noBanjo, noBand, alone1].map(x => x.say).join(', '));
+  row(Math.abs(full.half - 2 / 3) < 0.01 && Math.abs(straight.half - 1 / 2) < 0.01, 'Shuffle puts the second half of a beat two thirds of the way through it, and without it the halves are even', `${full.half.toFixed(3)}, then ${straight.half.toFixed(3)}`);
+
+  // The key. In E there is one thing to play. In A a capo takes every tab two frets up but the two in E, and that is measured in the sound of a lick that plays while the key is changed.
+  const keyed = () => b.E(`({ off: [...document.querySelectorAll('#places select, [data-preset], #surprise')].map(e => Number(e.disabled)).join(''), said: document.getElementById('set-up').textContent, chords: [...document.querySelectorAll('#chart span')].slice(0, 9).map(e => e.textContent).join(' '), open: / [tim][1-5]\\.0/.test(' ' + BanjoLicks.find(l => l.id === '${JAM}').tab), parts: [...document.querySelectorAll('#places select')].map(e => e.value).join(), up: BanjoPage.set.up })`);
+  await open(BASE, BLUES, 1280, 800);
+  const inG = await keyed(); await choose(KEY, 'E'); const inE = await keyed(); await choose(KEY, 'G'); const again8 = await keyed();
+  row(inE.off === '1'.repeat(14) && inE.said.startsWith('Key of E: no capo.') && !inE.open && inE.chords === 'E7 E7 E7 E7 A7 A7 E7 E7 B7' && inE.up === 0 && inG.off === '0'.repeat(14) && again8.off === inG.off && again8.parts === inG.parts, 'in E the menus and the buttons rest and the vamp has no open string, and back in G all is as it was', `${inE.chords}, "${inE.said.slice(0, 22)}"`);
+  await open(BASE, BLUES, 1280, 800); await b.E(LIGHT); await b.E(TAPE); await tick('count-in', false); await tick('loop', false); await tempo(60);
+  await b.E('__lit.starts.length = 0'); await b.click(play(LINE)); await wait(1900); const moved8 = await choose(KEY, 'A'); await wait(2300);
+  const said = await b.E(`document.getElementById('set-up').textContent`);
+  // The notes are put on the clock a fifth of a second ahead, so those had gone out.
+  const [written, capoed] = await b.E(`[0, 2].map(up => __tape.notes('${LINE}', BanjoSound.clock().time - 0.05, 1, up).filter(n => n.alone).map(n => ({ at: n.at, ...n.own })))`), before8 = written.filter(n => n.at < moved8), later = n => n.at > moved8 + 0.25, after8 = capoed.filter(later);
+  await b.click(play('blues-vamp-e')); await wait(200); const ups = [await b.E('BanjoPage.set.up')]; await b.click(play(LINE)); await wait(200); ups.push(await b.E('BanjoPage.set.up')); await b.E('BanjoSound.stop()');
+  row(said.startsWith('Key of A: capo at fret 2, and the 5th string up as far, to fret 7.') && before8.length > 3 && before8.every(good) && after8.length > 1 && after8.every(good) && ups.join() === '0,2', 'with the key changed to A as a lick plays, the page says where the capo goes, the notes from there on sound two frets up, and the vamp in E does not', `${before8.length} notes as written, then ${after8.length} two frets up, at most ${Math.max(...before8.concat(after8).map(n => Math.abs(n.off))).toFixed(1)} cents off, capo ${ups.join(' then ')}`);
+  row(!written.filter(later).some(good), 'bite: measured against the notes as they are written, none after that is in tune', `${written.filter(later).filter(good).length} of ${after8.length}`);
+
+  // The band and the shuffle in the sound itself.
+  await open(BASE, BLUES, 1280, 800); await b.E(PROBES);
+  const bassAt = (up, midi) => b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${JAM}'), 60, { banjo: false, up: ${up} }).then(r => { const p = ${P}.pitchOf(r.data, r.rate, ${P}.freq(${midi}), r.t0 + 0.06, 0.08); return { off: ${P}.cents(p.hz, ${P}.freq(${midi})), match: p.match }; })`);
+  const roots = [await bassAt(0, 43), await bassAt(7, 38)], astrayBass = await bassAt(0, 45);
+  row(roots.every(good), 'the bass starts on G in G, and on the D under that in D', roots.map(show).join(' · '));
+  row(!good(astrayBass), 'bite: measured against A, the bass in G is out', show(astrayBass));
+  const swung = shuffle => b.E(`BanjoSound.render(BanjoLicks.find(l => l.id === '${LINE}'), 60, { swing: 2 }).then(r => [0, 1, 2, 3, 4, 5, 6, 7].map(k => 1000 * __m.onset(r.data, r.rate, r.t0 + 0.5 * (Math.floor(k / 2) + (k % 2) * ${shuffle}))))`);
+  const long8 = await swung('2 / 3'), even8 = await swung('1 / 2');
+  row(onTime(long8) && !onTime(even8), 'with the shuffle a lick’s eight notes start long and short, two to one, and looked for at even times they are not found', `each ${long8.map(x => x.toFixed(1)).join(' ')} ms late`);
+  await audible(38);
+  const loud = await b.E(`Promise.all([0, 7].map(up => BanjoSound.render(BanjoLicks.find(l => l.id === '${JAM}'), 180, { swing: 2, up }).then(r => __m.level(r.data, 0, r.data.length))))`);
+  row(loud.every(l => l.peak < 0.98 && l.db > -50), 'and at 180 clicks a minute the jam with its band, in G and in D, is nowhere near clipping', loud.map(l => `peak ${l.peak.toFixed(2)}, ${l.db.toFixed(0)} dB`).join(' · '));
+
+  // On a phone the chart is a line taller with some choices than with others. What is pressed under it must not move for that. Not every browser sees to it by itself, so that is off here.
+  await open(BASE, BLUES, 390, 844);
+  const nudge = () => b.E(`(() => {
+    const on = document.documentElement.style, out = [], stay = (e, act) => { e.scrollIntoView({ block: 'center' }); const was = e.getBoundingClientRect().top; act(e); out.push(Math.round(10 * (e.getBoundingClientRect().top - was)) / 10); };
+    on.overflowAnchor = 'none';
+    for (const p of ['vamp', 'answer', 'melodic']) stay(document.querySelector('[data-preset="' + p + '"]'), e => e.click());
+    stay(document.querySelectorAll('#places select')[4], e => { e.value = 'vamp'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    stay(document.getElementById('surprise'), e => e.click());
+    stay(${KEY}, e => { e.value = 'B♭'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    stay(${FORM}, e => { e.value = 'turn'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    on.overflowAnchor = '';
+    return out;
+  })()`);
+  const stood8 = await nudge();
+  await choose(FORM, 'plain'); await b.E('window.__by = window.scrollBy; window.scrollBy = () => {}; true'); const jumped8 = await nudge(); await b.E('window.scrollBy = window.__by; true');
+  row(stood8.every(y => Math.abs(y) <= 1), 'on a phone a button or a menu of the jam stays where it is under the finger', `moved ${stood8.join(', ')} px`);
+  row(jumped8.some(y => Math.abs(y) > 10), 'bite: were the page not moved along, one would jump away', `${jumped8.join(', ')} px`);
+  // Whose turn it is goes over the chart when trading starts. The switch for it must stay under the finger as well, and the name beside it is whole when nobody trades.
+  const tradedOn = () => b.E(`(async () => {
+    const $ = id => document.getElementById(id), frames = n => new Promise(done => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : done()); f(); }), set = (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, e = $('trade'), name = $('chart-name'), card = $('jam'), room = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight), out = { moved: [], cut: 0, wide: 0, said: [] };
+    document.documentElement.style.overflowAnchor = 'none';
+    set($('key'), 'B♭'); $('go').click();
+    for (const f of [...$('form').options]) {
+      set($('form'), f.value); await frames(4); if (name.scrollWidth > name.clientWidth + 1) out.cut++;
+      for (const on of [1, 0]) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); await frames(2); const was = e.getBoundingClientRect().top; e.click(); await frames(4); out.moved.push(Math.round(10 * (e.getBoundingClientRect().top - was)) / 10); if (on) out.said.push($('turn').textContent); if ($('chart').getBoundingClientRect().right > room || $('turn').getBoundingClientRect().right > room) out.wide++; }
+    }
+    $('go').click(); document.documentElement.style.overflowAnchor = '';
+    return out;
+  })()`);
+  for (const [w, h] of [[320, 700], [390, 844]]) {
+    await open(BASE, BLUES, w, h); const s = await tradedOn();
+    await b.E(`(() => { const s = document.createElement('style'); s.textContent = '.chart-box p { flex-wrap: wrap !important; } #chart-name { white-space: normal !important; }'; document.head.append(s); return true; })()`); const w8 = await tradedOn();
+    row(s.moved.length === 8 && s.moved.every(y => Math.abs(y) <= 1) && !s.cut && !s.wide && s.said.every(t => /turn$/.test(t)) && w8.moved.some(y => Math.abs(y) > 10), `at ${w} wide the switch for trading stays under the finger in every form, with the chart inside the card, and would not were the words over it to wrap`, `moved ${s.moved.join(', ')} px, ${s.wide} too wide, ${s.cut} names cut, then ${w8.moved.join(', ')} px`);
+  }
+  // What takes the focus from below stops under the chart, and not behind it. The chart is at the top of the screen then, and here it is the tallest that there is.
+  const behindIt = () => b.E(`(() => {
+    const chart = document.querySelector('.chart-box'), set = (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, ways = [];
+    document.querySelector('[data-preset="answer"]').click(); document.getElementById('turn').textContent = 'The banjo’s turn';
+    for (const f of [...${FORM}.options]) for (const k of [...${KEY}.options]) { set(${FORM}, f.value); set(${KEY}, k.value); ways.push([chart.offsetHeight, f.value, k.value]); }
+    const [px, f, k] = ways.reduce((a, b) => (b[0] > a[0] ? b : a)); set(${FORM}, f); set(${KEY}, k);
+    return new Promise(done => requestAnimationFrame(() => setTimeout(() => {
+      const all = [...document.querySelectorAll('.round :is(select, button, input)')], behind = () => all.filter(e => { scrollTo(0, document.getElementById('lick-${JAM}').getBoundingClientRect().bottom + scrollY); e.scrollIntoView({ block: 'nearest' }); return e.getBoundingClientRect().top < chart.getBoundingClientRect().bottom; }).length;
+      const out = { px, what: f + ' in ' + k, of: all.length, now: behind() }; all.forEach(e => { e.style.scrollMarginTop = '0px'; }); out.without = behind(); done(out);
+    })));
+  })()`);
+  for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    await open(BASE, BLUES, w, h); const s = await behindIt();
+    row(s.now === 0 && s.without > 10, `at ${w} wide what is scrolled just into view from below stops under the tallest chart, and without the room left for it would be behind it`, `${s.px} px with ${s.what}: ${s.now} of ${s.of} behind it, then ${s.without}`);
+  }
+  await open(BASE, BLUES, 390, 844);
+  const lucky = await b.E(`(() => { const lick = BanjoLicks.find(l => l.id === '${JAM}'), tabs = new Set(), said = []; for (let i = 0; i < 40; i++) { document.getElementById('surprise').click(); tabs.add(lick.tab); said.push(BanjoTab.check(lick).length || [...document.querySelectorAll('#places select')].some(e => !BanjoLicks.find(l => l.id === e.value))); } return { tabs: tabs.size, bad: said.filter(Boolean).length }; })()`);
+  row(lucky.tabs > 30 && !lucky.bad, 'Surprise me gives six licks each time, and hardly ever the same six', `${lucky.tabs} different of 40, ${lucky.bad} bad`);
+  const refused = await b.E(`(() => { const lick = BanjoLicks.find(l => l.id === '${JAM}'), all = () => [lick.tab, document.querySelector('#lick-${JAM} pre').textContent].join(), was = all(); return [BanjoPage.change(lick, { tab: lick.tab.replace(/^\\S+/, 't1.0 t1.0') }), all() === was].join(); })()`);
+  row(refused === 'false,true', 'a chorus that breaks a rule is refused, and the tab stays as it was', refused);
 
   row(b.errors.length === 0, 'no script error in the whole run', b.errors.map(e => e.exception?.description || e.text).join(' | ').slice(0, 400));
 

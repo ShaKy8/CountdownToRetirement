@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Twelve-bar blues on the 5-string banjo: a jam to play along with, patterns to play behind a singer, licks for every two bars in Scruggs, single-string and melodic style, the 6 minor, the keys and the signals.">
+  <meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15142a" media="(prefers-color-scheme: dark)">
+  <title>Twelve-Bar Blues — BranyonTech</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/guitar/lib/guitar.css?v=6ca4f487de">
+  <link rel="stylesheet" href="../lib/banjo.css?v=8cc51ab083">
+  <script src="../lib/tab.js?v=a9659062e0" defer></script>
+  <script src="../lib/pluck.js?v=c144fe73a0" defer></script>
+  <script src="licks.js?v=2bb6cdb13b" defer></script>
+  <script src="jam.js?v=b7a00026dd" defer></script>
+  <script src="../lib/sound.js?v=dfc02222e1" defer></script>
+  <script src="app.js?v=76360b6ef1" defer></script>
+  <script src="../lib/page.js?v=b93d31e62f" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the tab</a>
+  <div class="wrap">
+    <nav class="topbar" aria-label="Breadcrumb">
+      <a class="back-link" href="/banjo/"><span aria-hidden="true">←</span> Bluegrass banjo</a>
+      <p class="section-mark">BranyonTech · Banjo</p>
+    </nav>
+
+    <header class="intro">
+      <p class="eyebrow">g D G B D · open G</p>
+      <h1>Twelve-Bar Blues</h1>
+      <p class="lede">Twelve bars, three chords, and a singer who leaves gaps. This page is about what a banjo can do in them: stay behind the singer, answer, and take a break. A bass and a chop play along.</p>
+    </header>
+
+    <main id="main" class="stack">
+      <nav class="jump" aria-label="On this page">
+        <a class="btn" href="#jam">The jam</a>
+        <a class="btn" href="#behind">Behind the singer</a>
+        <a class="btn" href="#line-one">Line 1</a>
+        <a class="btn" href="#line-two">Line 2</a>
+        <a class="btn" href="#line-three">Line 3</a>
+        <a class="btn" href="#changes">Two changes</a>
+        <a class="btn" href="#keys">Keys</a>
+        <a class="btn" href="#tips">At the jam</a>
+        <a class="btn" href="#sources">Sources</a>
+      </nav>
+
+      <section class="card" id="jam" aria-labelledby="jam-title">
+        <h2 id="jam-title">The jam</h2>
+        <p class="small prose">Choose what the banjo does, press Play and follow the boxes. A box is a bar, which the tab calls a measure, and once through the twelve is a chorus.</p>
+        <div class="controls">
+          <label class="ctl"><span>Form</span><select id="form" autocomplete="off"></select></label>
+          <label class="ctl"><span>Key</span><select id="key" autocomplete="off"></select></label>
+          <button type="button" class="btn primary" id="go" aria-label="Play the jam">▶ Play</button>
+        </div>
+        <p class="small prose" id="set-up" aria-live="polite"></p>
+        <div class="round">
+          <div class="chart-box">
+            <p class="small"><span id="chart-name"></span> <b id="turn" aria-live="polite"></b></p>
+            <ol class="chart" id="chart" aria-label="The twelve bars"></ol>
+          </div>
+          <div class="controls">
+            <div class="ctl" role="group" aria-labelledby="back-label">
+              <span id="back-label">Behind the singer</span>
+              <div class="btns">
+                <button type="button" class="btn" data-preset="vamp">The vamp</button>
+                <button type="button" class="btn" data-preset="boogie">The boogie</button>
+                <button type="button" class="btn" data-preset="roll">The roll</button>
+                <button type="button" class="btn" data-preset="answer">Answer the singer</button>
+              </div>
+            </div>
+            <div class="ctl" role="group" aria-labelledby="break-label">
+              <span id="break-label">Taking a break</span>
+              <div class="btns">
+                <button type="button" class="btn" data-preset="scruggs">Scruggs</button>
+                <button type="button" class="btn" data-preset="single-string">Single-string</button>
+                <button type="button" class="btn" data-preset="melodic">Melodic</button>
+                <button type="button" class="btn" id="surprise">Surprise me</button>
+              </div>
+            </div>
+          </div>
+          <div class="btns">
+            <label class="check"><input type="checkbox" id="shuffle" autocomplete="off" checked> Shuffle</label>
+            <label class="check"><input type="checkbox" id="band" autocomplete="off" checked> Bass and chop</label>
+            <label class="check"><input type="checkbox" id="banjo" autocomplete="off" checked> Banjo</label>
+            <label class="check"><input type="checkbox" id="trade" autocomplete="off"> Trade choruses</label>
+          </div>
+          <p class="small prose">Trade choruses: the banjo takes one, then the next is yours, and so on. Shuffle makes the two halves of each beat long and short, two to one. [6] Without it they are even.</p>
+          <div class="places" id="places" role="group" aria-label="Build a break: what the banjo plays in every two bars"></div>
+          <p class="small prose">Build a break of your own with these six menus. Every choice leads into every other, and the licks alone fill the plain twelve bars in 1,296 ways.</p>
+          <div id="jam-tab"></div>
+        </div>
+        <ul class="plain prose">
+          <li>The key and the shuffle hold for every tab on this page. So do the speed and Loop, and Loop is on when the page opens, because a jam goes round. In E only the jam changes key.</li>
+          <li>A chord's number is its place in the key. In G the 1 is G7, the 4 is C7 and the 5 is D7. A blues generally has seventh chords all the way through. [1]</li>
+          <li>Twelve bars are three lines of four. The words often go the same way: a line, the same line again, and a third that answers them. [2]</li>
+          <li>A line of words need not fill its four bars. In “Gulf Coast Blues” the line that comes twice is sung in the first two, and what an instrument plays after the voice is the response to its call. [3]</li>
+          <li>A lot of blues guitar is played in open tunings. A banjo is in one already, so one teacher says it can easily imitate some of those licks and their feel. [7]</li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="read-title">
+        <h2 id="read-title">Reading the tab</h2>
+        <ul class="plain prose">
+          <li>Standard open G tuning. From the short 5th string to the 1st: <b class="mark">g D G B D</b>.</li>
+          <li>Five lines, one for each string. The top line is the 1st string, the D nearest the floor. The bottom line is the short 5th string, which is the highest note of the five.</li>
+          <li>A number is a fret, and <b class="mark">0</b> is the open string. Frets are counted along the whole neck. The 5th string starts at the 5th fret, so it has no frets 1 to 5: its first fretted note is written <b class="mark">6</b>.</li>
+          <li>Under the lines, the picking hand: <b class="mark">t</b> thumb, <b class="mark">i</b> index, <b class="mark">m</b> middle. Letters stacked under one count are a pinch: those strings together.</li>
+          <li>A letter between two numbers joins them: <b class="mark">s</b> slide, <b class="mark">h</b> hammer-on, <b class="mark">p</b> pull-off. Only the first number is picked.</li>
+          <li>Count <b class="mark">1 &amp; 2 &amp; 3 &amp; 4 &amp;</b>: eight notes fill a measure. Two numbers squeezed into one count, like <b class="mark">2s3</b>, share it.</li>
+          <li>A chord name above the counts marks where that chord starts.</li>
+          <li>The tempo is a metronome setting with four notes to a click, so the clicks fall on counts 1 and 3. Counted 1, 2, 3, 4, the way the tab is written, the tempo is twice that number.</li>
+          <li>The speed and Loop are under each tab and in the bar at the bottom of the screen. The speed can change while a tab plays, and the pitch stays the same. With Loop on, press a measure to go over just that one, and another to go from the one to the other.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="behind" aria-labelledby="behind-title">
+        <h2 id="behind-title">Behind the singer</h2>
+        <div data-lick="blues-vamp"></div>
+        <div data-lick="blues-boogie"></div>
+        <div data-lick="blues-boogie-turn"></div>
+        <div data-lick="blues-roll"></div>
+        <ul class="plain prose">
+          <li>The vamp is for staying out of the way and still helping the rhythm. One course teaches it for a jam, and for playing behind somebody's solo. [10]</li>
+          <li>The boogie and the roll fill more of each bar, so keep them for when nobody else does.</li>
+          <li>Fill-in licks go where the singer takes a breath or stops between two lines. [9] On this page those places are bars 3 and 4, bars 7 and 8, and bars 11 and 12. “Answer the singer” in the jam is the vamp with a lick in each of them.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="line-one" aria-labelledby="line-one-title">
+        <h2 id="line-one-title">Line 1: bars 1 to 4</h2>
+        <p class="eyebrow">Bars 1 and 2 · G7 G7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-slide"></div>
+          <div data-lick="blues-ss-call"></div>
+          <div data-lick="blues-mel-down"></div>
+        </div>
+        <p class="eyebrow">Bars 3 and 4 · G7 G7, on the way to C7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-answer"></div>
+          <div data-lick="blues-s-climb"></div>
+          <div data-lick="blues-ss-pairs"></div>
+          <div data-lick="blues-mel-over"></div>
+        </div>
+        <p class="prose">One teacher gets the sound of the blues on the banjo by lowering the third and the seventh of a major scale, and plays it with a swing and behind the beat. [7] In G those two notes are B♭ and F.</p>
+      </section>
+
+      <section class="card" id="line-two" aria-labelledby="line-two-title">
+        <h2 id="line-two-title">Line 2: bars 5 to 8</h2>
+        <p class="eyebrow">Bars 5 and 6 · C7 C7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-rock"></div>
+          <div data-lick="blues-ss-up-down"></div>
+          <div data-lick="blues-mel-fall"></div>
+        </div>
+        <p class="eyebrow">Bars 7 and 8 · G7 G7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-pull"></div>
+          <div data-lick="blues-ss-scale"></div>
+          <div data-lick="blues-mel-major-blue"></div>
+        </div>
+        <p class="prose">The note to aim for when C7 comes is not B but B♭. B is the third of G7, and one half step above the seventh of C7. No lick on this page plays a B over C7.</p>
+      </section>
+
+      <section class="card" id="line-three" aria-labelledby="line-three-title">
+        <h2 id="line-three-title">Line 3: bars 9 to 12</h2>
+        <p class="eyebrow">Bars 9 and 10 · D7 C7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-two-frets"></div>
+          <div data-lick="blues-ss-two-frets"></div>
+          <div data-lick="blues-mel-up-down"></div>
+        </div>
+        <p class="eyebrow">Bars 11 and 12, the turnaround · G7 D7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-walk-down"></div>
+          <div data-lick="blues-s-fall"></div>
+          <div data-lick="blues-ss-down-up"></div>
+          <div data-lick="blues-mel-walk-down"></div>
+        </div>
+        <p class="prose">The turnaround leads from the end of one chorus to the start of the next. [2] It is usually in bars 11 and 12, and it ends on the 5 chord. [4]</p>
+      </section>
+
+      <section class="card" id="changes" aria-labelledby="changes-title">
+        <h2 id="changes-title">Two changes to listen for</h2>
+        <p class="eyebrow">The quick change · C7 in bar 2</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-slide-c"></div>
+          <div data-lick="blues-ss-call-c"></div>
+          <div data-lick="blues-mel-down-c"></div>
+        </div>
+        <p class="eyebrow">The 6 minor behind the singer · Em, and Am with it</p>
+        <div data-lick="blues-vamp-six"></div>
+        <div data-lick="blues-roll-six"></div>
+        <p class="eyebrow">The 6 minor in bar 8 · G7 Em</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-walk-six"></div>
+          <div data-lick="blues-ss-fall-six"></div>
+          <div data-lick="blues-mel-over-six"></div>
+        </div>
+        <p class="eyebrow">The 6 minor in the turnaround · G7 Em Am D7</p>
+        <div class="licks pairs">
+          <div data-lick="blues-s-four"></div>
+          <div data-lick="blues-ss-four"></div>
+          <div data-lick="blues-mel-four"></div>
+        </div>
+        <ul class="plain prose">
+          <li>In the quick change, also called quick to four, the 4 chord comes in bar 2 and the 1 is back in bar 3. [1]</li>
+          <li>The 6 minor of G is Em. Two of its three notes, G and B, are in the G chord too, so a line can get there without going far.</li>
+          <li>In a turnaround it comes with the 2 minor: 1, 6 minor, 2 minor, 5. [5]</li>
+          <li>In bar 8, one source has a 6 chord that is a seventh chord, E7 in G, to pull toward the 2. [4] The 6 minor here is this page's own, and its licks are for Em, not for E7.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="keys" aria-labelledby="keys-title">
+        <h2 id="keys-title">The key they call</h2>
+        <div data-lick="blues-vamp-e"></div>
+        <div data-lick="blues-vamp-e-six"></div>
+        <ul class="plain prose">
+          <li>A blues can be in any key. Blues bands play in some keys a lot and in others very rarely, and the popular ones are the ones guitarists like. [12] E is a very common one. [13]</li>
+          <li>For A, B♭, B, C and D, put the capo on and play everything on this page as it is written. The key menu in the jam says which fret, for the capo and for the 5th string. How to hold the 5th string at its fret is on <a href="../breaks/#keys">the page on building a break</a>.</li>
+          <li>Both tabs above sound in E whatever key is chosen at the top. The vamp never plays the 5th string, so without a capo that string can stay as it is.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="tips" aria-labelledby="tips-title">
+        <h2 id="tips-title">At the jam</h2>
+        <ul class="plain prose">
+          <li>Before the count, listen for the song and the key. That is the least a leader should call. [14] A good leader also gives the feel, such as shuffle, swing or straight. [16] Anything unusual in the form should be said now too. [14]</li>
+          <li>Put the capo on before the count. The 5th string should then sound the same as the 1st string five frets above the capo.</li>
+          <li>The leader may start alone. The band comes in at the 4, or after one time around. [15]</li>
+          <li>Under a singer, play less. If you cannot hear the singer, pull back further. [14]</li>
+          <li>If somebody else is already filling the gaps, do not fill on top of them. [16]</li>
+          <li>When the solo is yours, one chorus can be plenty on a slow song, or two if you feel inspired. On a fast one, take four at most. [16] Another source gives two as usual. [15]</li>
+          <li>If you lose your place, wait for the 5. In every form on this page it comes first in bar 9.</li>
+          <li>When the last line is repeated at the end, it is played three times, starting from the 5. [15]</li>
+        </ul>
+        <div class="wide">
+          <table class="facts" id="signals">
+            <caption>Signals at a jam</caption>
+            <thead><tr><th scope="col">You see or hear</th><th scope="col">It means</th></tr></thead>
+            <tbody>
+              <tr><td>One, four or five fingers</td><td>The number of the chord [15]</td></tr>
+              <tr><td>“Quick change”</td><td>The 4 chord in bar 2 [15] [4]</td></tr>
+              <tr><td>A nod or a finger pointed at you</td><td>Your solo [14] [15]</td></tr>
+              <tr><td>A flat hand moving down</td><td>Play more quietly [14] [15]</td></tr>
+              <tr><td>A finger circling in the air</td><td>One more time around [14]</td></tr>
+              <tr><td>A flat hand tapping the top of the head</td><td>From the top [15]</td></tr>
+              <tr><td>A raised hand</td><td>Look out: the end or a break is coming [15]</td></tr>
+              <tr><td>A flat hand across the throat</td><td>End here [14]</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources, and what is not confirmed</h2>
+        <ol class="plain prose">
+          <li><a href="https://en.wikipedia.org/wiki/Twelve-bar_blues">Wikipedia, “Twelve-bar blues”</a></li>
+          <li><a href="https://www.pbs.org/theblues/classroom/essays12bar.html">“Understanding the 12-Bar Blues”</a>, PBS, <i>The Blues</i>, Blues Classroom</li>
+          <li><a href="https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.09%3A_Blues_Melodies_and_the_Blues_Scale">“Blues Melodies and the Blues Scale”</a>, in Mark Gotham and others, <i>Open Music Theory</i>, second edition, on LibreTexts</li>
+          <li><a href="https://www.premierguitar.com/style-guide-essential-blues-progressions">Mike Cramer, “Style Guide: Essential Blues Progressions”</a>, Premier Guitar, September 14, 2013</li>
+          <li><a href="https://en.wikipedia.org/wiki/Turnaround_(music)">Wikipedia, “Turnaround (music)”</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Swing_time">Wikipedia, “Swing time”</a></li>
+          <li>Peghead Nation, the description of a lesson by Danny Barnes: <a href="https://pegheadnation.com/string-school/courses/the-banjo-according-to-danny-barnes/blues-part-1-tonality-and-feel">“Blues, Part 1: Tonality and Feel”</a>. The lesson itself was not read.</li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/how-to-vamp-with-both-hands-on-the-bluegrass-banjo-143075">Bill Evans, “How to Vamp with Both Hands on the Bluegrass Banjo”</a>, Dummies.com, from his <i>Bluegrass Banjo For Dummies</i></li>
+          <li><a href="https://www.dummies.com/article/academics-the-arts/music/instruments/banjo/how-to-use-basic-roll-patterns-to-play-backup-bluegrass-banjo-143045">Bill Evans, “How to Use Basic Roll Patterns to Play Backup Bluegrass Banjo”</a>, Dummies.com, from the same book</li>
+          <li>Peghead Nation, the description of a lesson by Bill Evans: <a href="https://www.pegheadnation.com/string-school/courses/bluegrass-banjo/vamping-part-1-f-shape">“Vamping, Part 1: The F Shape”</a>. The lesson itself was not read.</li>
+          <li><a href="https://en.wikipedia.org/wiki/Blues_scale">Wikipedia, “Blues scale”</a></li>
+          <li><a href="https://www.learntheharmonica.com/post/what-key-harmonica-for-the-blues">Liam Ward, “What Key Harmonica for the Blues?”</a>, Learn The Harmonica, May 9, 2023. Written for harmonica players.</li>
+          <li>David Barrett, <a href="https://www.bluesharmonica.com/why_harmonica_most_common">a reply in the forum at BluesHarmonica.com</a>, September 13, 2021</li>
+          <li><a href="https://blog.artistworks.com/?p=8126">ArtistWorks, “How to Start and End a Song: Leading the Group with Confidence”</a>, May 7, 2026</li>
+          <li><a href="https://www.doggoneblues.nl/zzwu-communication-in-blues/">Doggone Blues, “Communication in blues”</a>, July 23, 2021</li>
+          <li><a href="https://www.premierguitar.com/articles/Goin_to_the_Blues_Jam">Pat Smith, “Goin' to the Blues Jam”</a>, Premier Guitar, January 14, 2010</li>
+        </ol>
+        <p class="prose"><b>Not confirmed</b></p>
+        <ul class="plain prose">
+          <li>No tab on this page has been played on a banjo. Each was worked out on paper and checked only against the rules in the page's own code.</li>
+          <li>A chorus made with the menus is checked the same way, where one part meets the next: no finger picks twice in a row too soon, none has to cross another, and no hand has to jump more than four frets inside a beat.</li>
+          <li>The seventh and minor chord shapes were worked out from the tuning. No source was read for a shape, or for which finger goes where.</li>
+          <li>Three stock phrases were written from memory, with no written source: the line that goes up to the flat 7th and back, the climb over D7 in bar 12, and the one that comes down from F to D in bar 11.</li>
+          <li>A minor chord on the 6 in bar 8 has no source here. The one that was read has a seventh chord there. [4]</li>
+          <li>How a banjo is usually set up for a blues in E was not found in a source.</li>
+          <li>The bass and the chop are this page's own. No source was read for their notes, and no bass or guitar was recorded.</li>
+          <li>Nothing read says that the signals are the same at every jam. Two sources agree on three of them here, and each of the others is in one.</li>
+          <li>Two of the tips have no source here: checking the 5th string against the 1st, and waiting for the 5 when you are lost.</li>
+          <li>Bent strings are not covered. This page's tab cannot draw one or play one.</li>
+          <li>The sound is a modelled plucked string, not a recording. Its pitch and timing are measured by a check. Its tone was chosen by ear.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <footer class="site-footer"><p>&copy; 2026 BranyonTech</p></footer>
+</body>
+</html>

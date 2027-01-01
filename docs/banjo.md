@@ -2,10 +2,10 @@
 
 `/banjo/` shows someone who already plays Scruggs style how to take a break on a
 bluegrass song in three styles: Scruggs (rolls), single-string (Reno) and
-melodic (Keith). Seven pages: the front page, one for each style, the pentatonic
-scales, building a break, and the songs (five songs and three fiddle tunes, each
-as its bare melody and then in all three styles). They hold 200 pieces of tab.
-Under each are Play, the speed and Loop. The bar at the bottom of the screen has
+melodic (Keith). Eight pages: the front page, one for each style, the pentatonic
+scales, building a break, the songs (five songs and three fiddle tunes, each as
+its bare melody and then in all three styles) and a twelve-bar blues to jam
+with. They hold 237 pieces of tab. Under each are Play, the speed and Loop. The bar at the bottom of the screen has
 the same speed and Loop again, a slider for the speed, and the count-in.
 
 Kyle asked for the homepage link on December 30, 2026: "Learn banjo", in the
@@ -25,15 +25,62 @@ Music group after the guitar, and on the 404 page too.
   clock only a fifth of a second ahead, and the page's speed, Loop and chosen
   measures are read again each time, so a change is heard on the next note. A
   page that is about to be busy (a turned phone draws every tab again) calls
-  `ahead()` first, which puts a whole second on the clock.
+  `ahead()` first, which puts a whole second on the clock. It can also play a tab
+  with a bass and a chop under it, in shuffle time, with a capo on, and leave the
+  banjo out of every other time round. Only the blues page asks for those.
 - `lib/page.js`: draws a tab wherever a page has `<div data-lick="id">`, puts the
   controls under it, builds the bar, lights the count in play, and puts the
   reader back in place when a phone is turned. A tab that breaks a rule is not
-  drawn or played: the page says what is wrong with it.
-- `lib/banjo.css`, on top of `/guitar/lib/guitar.css`. All seven pages load that
+  drawn or played: the page says what is wrong with it. `BanjoPage.change()` puts
+  other notes in a tab that is on the page, and refuses any that break a rule.
+- `lib/banjo.css`, on top of `/guitar/lib/guitar.css`. All eight pages load that
   one too, so a change to it changes them.
 - `licks.js`, one beside each `index.html`: the tabs, one record each. The front
   page's are copies, and a test holds them to the originals.
+
+## The blues page
+
+Kyle asked for it on December 31, 2026: a twelve-bar blues with the 1, the 4 and
+the 5, "with an occasional 6 minor", licks, and what a banjo can do at a jam. From
+a throwaway he chose three ideas: trade choruses with the banjo, pick the key they
+called, and build a break from a lick for every two bars.
+
+- `blues/jam.js`: the rules, with no page and no sound in it. The twelve bars in
+  four forms, the keys, which tabs fit which two bars, how six choices become one
+  tab of twelve measures, and the notes of the bass and the chop.
+- `blues/app.js`: the jam card. It makes one tab, `blues-jam`, out of the others
+  and adds it to the page's list, so it loads before `page.js`.
+- **Any choice goes on to any other.** The tests join every pair of neighbours in
+  every form, 948 of them, and hold each join to the rules for a tab. A new lick
+  is in those joins as soon as it is in `licks.js`. No blues tab goes above fret 9:
+  a fret with two digits makes the tab's columns wider, and then a choice could
+  change how many measures fit across the screen while it plays.
+- **The key.** The tab stays in G and the sound goes up with the capo. E would need
+  the capo at fret 9, so there the jam is the vamp in E: no capo, no open string,
+  and the choices are off. The two vamps in E sound in E whatever key is chosen.
+- **It opens with Loop and shuffle on.** Trading needs Loop and the banjo, so it
+  turns them on, and turning either off ends it.
+- **The chart stays at the top while the tab goes by under it, and it is not always
+  as tall**: from 179 to 242 px on a phone, depending on what is chosen. So nothing
+  may count on one height. `choose()` moves the page along by the difference, and
+  what was pressed stays under the finger. `app.js` measures the chart into
+  `--chart`, and what takes the focus from below stops under it. The words over the
+  chart keep to one line. While choruses are traded a long name ends in an ellipsis
+  on a phone, and the menus above say the same. On two lines, the switch that was
+  just pressed went down 22 px.
+- **The jam's menus have 16 px type on a touch screen.** An iPhone zooms in on a text
+  field with smaller type. Whether it does so for a menu was not found, and it was
+  not tried on a phone. A menu may also be narrower than its longest line: at 320 px
+  wide the first one had 1 px to spare, and another phone's type can be wider.
+- **The three stock patterns** (the vamp, the boogie, the walk-down in bar 11) are
+  his to allow, and he allowed them the same day. The other licks were written for
+  the page.
+- **Bar 8 as a minor chord on the 6 has no source.** The one that was read has a
+  seventh chord there. He has not said which tune he knows it from.
+- The joined chorus has no date of its own, so it always says "Not yet played".
+
+**Clawhammer** is acknowledged on the front page, after the three styles, and not
+taught. He asked for that too.
 
 ## Rules Kyle set
 
@@ -61,7 +108,7 @@ Music group after the guitar, and on the 404 page too.
   other tab does the same there, and the buttons move to it. They are over one tab
   at a time because the songs page has 690 measures, too many to go through with
   the Tab key. From the keyboard, Play or Loop under a tab brings them. Another
-  page starts at 60 with Loop off.
+  page starts at 60 with Loop off, but the blues page with Loop on.
 - **The light.** The measure in play is tinted and the count in play is darker.
   Through the count-in there is an outline instead. The page follows the row in
   play, and leaves a reader who scrolls away alone until they scroll back. The
@@ -77,16 +124,31 @@ node --test banjo/tests/banjo.test.cjs banjo/tests/played.test.cjs
 
 PORT=8137 node scripts/dev-server.mjs
 PORT=8238 node server.js              # sends the content policy, which the dev server does not
-node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # six minutes
+node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 
-node banjo/tests/bites.cjs            # plants 3,159 mistakes, one at a time: about three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,292 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
   tab as Kyle played it.
-- `played.test.cjs` is the gate on publishing. It is red while a tab has no date,
-  or while a page or script is missing from the deploy list, the version stamps
-  or the sitemap.
+- `played.test.cjs` is red while a tab has no date, or while a page or script is
+  missing from the deploy list, the version stamps or the sitemap. On December 31,
+  2026 Kyle chose to publish the blues page before playing its 37 tabs, so this
+  test, and with it GitHub's test run, stays red until they have their dates.
+- `banjo-audit.mjs` is the browser check of all eight pages. Its last part is the
+  jam: every form in every key with every ready-made chorus, the chart lit beat by
+  beat while the key, the form, a lick and then the whole chorus are changed,
+  trading, the switches, and the capo, the bass and the shuffle measured in the
+  sound. On December 31, 2026 that part was run on copies of the site with 48
+  mistakes planted in `app.js`, `page.js` and `banjo.css`, one at a time, and it
+  caught every one: a row that also failed on an untouched copy in the same round
+  did not count. Only `banjo.test.cjs` has such a runner in the repo.
+- Run that check alone. With ten browsers at once the light was up to 77 ms late,
+  and the rule is 45. Alone it was at most 21 ms.
+- On a phone the check lets the light be out of sight in one frame of ten, while the
+  page glides to the next row. The worst in the whole check was 7 frames of 318. On
+  shorter phones than the check tries there is less room, and it was more: 10% of
+  the frames at 320x568, 8% at 360x640 and 6% at 375x667.
 - `bites.cjs` breaks one thing at a time in a copy and requires `banjo.test.cjs`
   to fail. A new rule gets an entry there.
 - Change nothing under `banjo/` while the audit or `bites.cjs` is running.
@@ -105,3 +167,5 @@ then delete the `banjo/` keys from the bucket and invalidate `/banjo/*`.
 - The light in step with the sound on wireless headphones. It trusts the delay
   the browser reports.
 - A physical phone, or any browser but headless Chromium.
+- The bass and the chop by ear. Their notes and times are measured, and nobody has
+  said whether they sound like a band.

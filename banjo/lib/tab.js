@@ -14,6 +14,8 @@
  *   m1.0+t5.0  a pinch: strings picked together.
  *   :4         how long it lasts, in sixteenths. Left off, it is one count (2).
  *   r          a rest.
+ *   x          a rest with the strings stopped: the fretting fingers lift just
+ *              after the stroke before it, so that stroke is a short chop.
  *   ~          the note before it, held on over the barline. It opens a
  *              measure, and what it adds is in sixteenths as well: ~:8.
  *   |          a barline. Every measure has to add up to 16, so a pickup is
@@ -60,7 +62,10 @@
         'D major pentatonic': [2, 4, 6, 9, 11],
         'E minor pentatonic': [4, 7, 9, 11, 2],
         'A minor pentatonic': [9, 0, 2, 4, 7],
-        'G minor pentatonic': [7, 10, 0, 2, 5]
+        'G minor pentatonic': [7, 10, 0, 2, 5],
+        // A blues has no one scale: each of its chords is a seventh chord, and these are the notes of the three.
+        'G7, C7 and D7': [7, 9, 10, 11, 0, 2, 4, 5, 6],
+        'E7, A7 and B7': [4, 6, 7, 8, 9, 11, 1, 2, 3]
     };
     // The strings each finger plays in the rolls of a published method. A
     // lick that goes anywhere else has to say why, in its `reach`.
@@ -85,6 +90,15 @@
      */
     const sixteenth = click => 60 / click / 8;
 
+    /**
+     * Where a place in a tab falls once the beats are swung, and back again. The first count of a beat lasts `by` times as long as the
+     * second: 2 is a shuffle, where the second comes two thirds of the way through the beat. At 1 they are even and nothing moves.
+     */
+    const longer = by => QUARTER * by / (by + 1);
+    const stretch = (t, from, to) => { const beat = Math.floor(t / QUARTER) * QUARTER, x = t - beat; return beat + (x < from ? x * to / from : to + (x - from) * (QUARTER - to) / (QUARTER - from)); };
+    const swing = (t, by) => (by === 1 ? t : stretch(t, 2, longer(by)));
+    const unswing = (t, by) => (by === 1 ? t : stretch(t, longer(by), 2));
+
     /** The 5th string's nut is the 5th fret: fret 7 there is two above open, not seven. */
     const pitch = (s, f) => (s === 5 && f ? OPEN[5] + f - FIFTH_NUT : OPEN[s] + f);
 
@@ -108,6 +122,13 @@
                 if (halves.length > 2 || !Number.isInteger(len) || len < 1) { bad.push(here + 'the length after the colon must be a whole number of sixteenths'); return; }
                 at += len;
                 if (halves[0] === 'r') { rests.push({ t, len }); return; }
+                if (halves[0] === 'x') {
+                    const cut = notes.filter(n => picked(n) && n.len === 2 && n.t + 2 === t);
+                    if (!cut.length) { bad.push(here + 'x stops a stroke of one count just before it, and there is none'); return; }
+                    cut.forEach(n => { n.cut = true; });
+                    rests.push({ t, len, stop: cut.map(n => n.s) });
+                    return;
+                }
                 if (halves[0] === '~') {
                     const held = notes.filter(n => n.t + n.len === t);
                     if (t % measure || !held.length) { bad.push(here + 'only a note that lasts up to the barline can be held over it'); return; }
@@ -253,9 +274,10 @@
             STRINGS.forEach(s => { seg[s] = ''; });
             for (let k = from; k < to; k++) {
                 const t = m * r.measure + 2 * k, hand = [];
+                const stopped = r.rests.find(x => x.t === t && x.stop);
                 STRINGS.forEach(s => {
                     const a = at(s, t), b = a && a.len === 1 ? at(s, t + 1) : null;
-                    seg[s] += b ? ('' + a.f + b.by + b.f).padStart(cell, '-') : a ? (String(a.f).padStart(2, '-') + link(a)).padEnd(cell, '-') : '-'.repeat(cell);
+                    seg[s] += b ? ('' + a.f + b.by + b.f).padStart(cell, '-') : a ? (String(a.f).padStart(2, '-') + link(a)).padEnd(cell, '-') : (stopped && stopped.stop.includes(s) ? '-x' : '').padEnd(cell, '-');
                     // The letter sits under the last digit of the fret it picks.
                     const under = b ? cell - String(b.f).length - 2 : 1;
                     if (a && picked(a)) hand.push(' '.repeat(under) + a.by + ' '.repeat(cell - under - 1));
@@ -340,7 +362,7 @@
         starts.forEach(t => {
             const m = Math.floor(t / r.measure), rest = r.rests.find(x => x.t === t), group = r.notes.filter(n => n.t === t && picked(n));
             if (m !== measure) { out.push(called[m][0].toUpperCase() + called[m].slice(1) + '.'); measure = m; }
-            const what = rest ? 'rest' + held(rest.len).replace(', held', ' for') : (group.length > 1 ? 'pinch, ' : '') + group.map(one).join(', with ') + held(group[0].len);
+            const what = rest ? (rest.stop ? 'mute' : 'rest') + held(rest.len).replace(', held', ' for') : (group.length > 1 ? 'pinch, ' : '') + group.map(one).join(', with ') + held(group[0].len);
             out.push('Count ' + SPOKEN[Math.floor(t % r.measure / 2)] + ': ' + what + '.');
         });
         return out.join(' ');
@@ -348,19 +370,20 @@
 
     /**
      * The lick as the sound engine wants it: one entry for each picked note,
-     * carrying the slurs that follow it on its string as changes of pitch.
+     * carrying the slurs that follow it on its string as changes of pitch,
+     * and `cut` when the strings are stopped just after it.
      */
     function voices(lick) {
         const out = [], open = {};
         read(lick).notes.forEach(n => {
             const midi = pitch(n.s, n.f);
-            if (picked(n)) { open[n.s] = { s: n.s, t: n.t, midi, bends: [] }; out.push(open[n.s]); }
+            if (picked(n)) { open[n.s] = { s: n.s, t: n.t, midi, bends: [] }; if (n.cut) open[n.s].cut = true; out.push(open[n.s]); }
             else open[n.s].bends.push({ t: n.t, midi, kind: n.by });
         });
         return out;
     }
 
-    const api = { OPEN, LABEL, NAMES, SCALES, STYLES, USUAL, MEASURE, sixteenth, pitch, read, check, draw, spot, names, choose, longest, rows, styles, say, voices };
+    const api = { OPEN, LABEL, NAMES, SCALES, STYLES, USUAL, MEASURE, sixteenth, swing, unswing, pitch, read, check, draw, spot, names, choose, longest, rows, styles, say, voices };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.BanjoTab = api;

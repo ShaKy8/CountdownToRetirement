@@ -6,6 +6,10 @@
  * a tab plays, it lights the count in play and moves the page along. When a
  * phone is turned, it draws the tabs again and puts the reader back in place.
  *
+ * A page with settings of its own reaches this one through window.BanjoPage:
+ * `set` is what the player reads while a tab plays, and change() rewrites a
+ * tab that is on the page, as the jam on the blues page does.
+ *
  * A lick that fails its rules is never drawn or played: wrong tab is worse
  * than none. Every word goes in as text, never as markup.
  */
@@ -70,10 +74,6 @@
         head.appendChild(el('h3', '', lick.title));
         // The two labels stay together, beside the title or under it.
         const marks = mixed ? head.appendChild(el('span', 'marks')) : head;
-        // One label for each style in the order it is played, so a long run of them wraps on a phone and is not cut off.
-        const said = T.styles(lick).map(s => STYLE[s]);
-        if (mixed && said.every(Boolean)) said.forEach((name, i) => marks.appendChild(el('span', 'pill style', (i ? '→ ' : '') + name)));
-        if (!lick.played) marks.appendChild(el('span', 'pill unplayed', 'Not yet played'));
         slot.appendChild(head);
         slot.appendChild(el('p', '', lick.use));
         if (problems.length) {
@@ -83,10 +83,22 @@
             return;
         }
         const sheet = el('div', 'sheet'), pre = el('pre', 'tab'), row = el('div', 'btns'), play = el('button', 'btn', '▶ Play');
-        const hint = el('span', 'small hint'), t = { lick, pre, play, hint };
-        // The drawing is a picture to a screen reader, which would otherwise read out every dash.
+        const hint = el('span', 'small hint'), t = { lick, pre, play, hint, tell };
+        let odd = [];
+        // What is said of the notes. It is said again when they change.
+        function tell() {
+            marks.querySelectorAll('.pill').forEach(p => p.remove());
+            // One label for each style in the order it is played, so a long run of them wraps on a phone and is not cut off.
+            const said = T.styles(lick).map(s => STYLE[s]);
+            if (mixed && said.every(Boolean)) said.forEach((name, i) => marks.appendChild(el('span', 'pill style', (i ? '→ ' : '') + name)));
+            if (!lick.played) marks.appendChild(el('span', 'pill unplayed', 'Not yet played'));
+            // The drawing is a picture to a screen reader, which would otherwise read out every dash.
+            pre.setAttribute('aria-label', 'Tab. ' + T.say(lick));
+            odd.forEach(p => p.remove());
+            odd = (lick.outside || []).map(o => el('p', 'small outside', 'Outside ' + lick.scale + ': ' + T.NAMES[o.pc] + ', ' + o.why + '.'));
+            sheet.after(...odd);
+        }
         pre.setAttribute('role', 'img');
-        pre.setAttribute('aria-label', 'Tab. ' + T.say(lick));
         play.type = 'button';
         play.setAttribute('aria-label', 'Play ' + lick.title);
         play.addEventListener('click', () => { take(t); if (S.playing() === lick.id) S.stop(); else S.play(lick, () => set); });
@@ -104,7 +116,7 @@
             if (pad) pad.click();
         });
         slot.appendChild(sheet);
-        (lick.outside || []).forEach(o => slot.appendChild(el('p', 'small', 'Outside ' + lick.scale + ': ' + T.NAMES[o.pc] + ', ' + o.why + '.')));
+        tell();
         slot.appendChild(row);
         slot.appendChild(el('p', 'small', lick.played ? 'Played and checked on ' + lick.played + '.' : lick.from + (lick.ask ? ' ' + lick.ask : '')));
         tabs.push(t);
@@ -179,7 +191,10 @@
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), tint = el('i', 'lit'), light = el('i', 'lit count');
     let lit = null, shown = null, inPlay = null, along = true, asked = 0;
     const low = () => window.innerHeight - bar.offsetHeight;
-    const inView = e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < low(); };
+    // The blues page keeps its chart of the twelve bars at the top of the screen over the jam's tab, so there a row is read from under it.
+    // On a screen too short for both, the chart scrolls away.
+    const high = () => { const chart = lit && lit.pre.closest('.card').querySelector('.chart-box'); return chart && getComputedStyle(chart).position === 'sticky' ? chart.offsetHeight : 0; };
+    const inView = e => { const r = e.getBoundingClientRect(); return r.bottom > high() && r.top < low(); };
     function cover(box, row, [first, many]) {
         const lines = row.textContent.split('\n'), from = lines.findIndex(l => l.startsWith('1 D |')) - 1;
         const r = row.getBoundingClientRect(), each = r.width / T.longest(row.textContent), line = r.height / lines.length;
@@ -192,8 +207,8 @@
     // along. From out of sight, as back to the top of a loop, it jumps: the music is there already.
     function follow(row, next) {
         const r = row.getBoundingClientRect();
-        if (r.top >= 0 && next.getBoundingClientRect().bottom <= low()) return;
-        window.scrollBy({ top: Math.max(r.top - 12, r.bottom - low()), behavior: inView(row) && !calm.matches ? 'smooth' : 'instant' });
+        if (r.top >= high() && next.getBoundingClientRect().bottom <= low()) return;
+        window.scrollBy({ top: Math.max(r.top - high() - 12, r.bottom - low()), behavior: inView(row) && !calm.matches ? 'smooth' : 'instant' });
     }
     function step() {
         asked = requestAnimationFrame(step);
@@ -207,7 +222,8 @@
         tint.hidden = !spot || now < 0;
         if (!spot) return;
         const rows = lit.pre.querySelectorAll('span'), row = rows[spot.row];
-        light.classList.toggle('wait', now < 0);
+        // While choruses are traded it is an outline in the reader's too: no banjo plays there.
+        light.classList.toggle('wait', now < 0 || S.yours());
         // After the rows, which note() counts.
         lit.pre.append(tint, light);
         cover(tint, row, spot.measure);
@@ -290,19 +306,20 @@
     }
 
     // As many measures to a row as the measured width holds: four, two, one, or half of one.
+    function draw(t) {
+        const probe = el('span', '', '0'.repeat(50));
+        t.pre.textContent = '';
+        t.pre.appendChild(probe);
+        const each = probe.getBoundingClientRect().width / 50;
+        t.per = T.rows(t.lick, Math.floor(t.pre.clientWidth / each + 0.01));
+        t.pre.textContent = '';
+        // Each row is an element of its own, so that its place on the screen can be measured.
+        T.draw(t.lick, t.per).split('\n\n').forEach((row, i) => t.pre.append(i ? '\n\n' : '', el('span', '', row)));
+        t.pre.dataset.rows = t.per;
+    }
     function drawAll() {
         note();
-        tabs.forEach(t => {
-            const probe = el('span', '', '0'.repeat(50));
-            t.pre.textContent = '';
-            t.pre.appendChild(probe);
-            const each = probe.getBoundingClientRect().width / 50;
-            t.per = T.rows(t.lick, Math.floor(t.pre.clientWidth / each + 0.01));
-            t.pre.textContent = '';
-            // Each row is an element of its own, so that its place on the screen can be measured.
-            T.draw(t.lick, t.per).split('\n\n').forEach((row, i) => t.pre.append(i ? '\n\n' : '', el('span', '', row)));
-            t.pre.dataset.rows = t.per;
-        });
+        tabs.forEach(draw);
         drawnFor = widths();
         fitBar();
         keep();
@@ -310,6 +327,23 @@
         shown = null;
         pads();
     }
+
+    /** Give a tab other notes, on the page and in the sound. Notes that break a rule are refused: the tab stays as it was, and this says false. */
+    function change(lick, next) {
+        const t = tabs.find(x => x.lick === lick);
+        if (!t || T.check(Object.assign({}, lick, next)).length) return false;
+        Object.assign(lick, next);
+        t.tell();
+        draw(t);
+        shown = null;
+        pads();
+        S.reread();
+        // What marked the reader's place may be a line that has gone.
+        at = Infinity;
+        note();
+        return true;
+    }
+    window.BanjoPage = { set, change };
 
     drawAll();
     // Again once the font is in, because the fallback's characters may be a different width.

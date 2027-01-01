@@ -40,7 +40,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // in the STAMPED_PAGES list in tests.js, which checks the same thing.
 const PAGES = ['index.html', '404.html', 'countdown/index.html', 'game/index.html', 'slingshot/index.html', 'elevator/index.html', 'asteroids/index.html', 'ironwing/index.html', 'postcards-in-sound/index.html', 'fish-hatchery/index.html', 'year/index.html',
   'mustang-micro-plus/index.html', 'guitar/index.html', 'guitar/pentatonic/index.html', 'guitar/modes/index.html', 'guitar/chord-modes/index.html', 'guitar/caged/index.html',
-  'banjo/index.html', 'banjo/scruggs/index.html', 'banjo/single-string/index.html', 'banjo/melodic/index.html', 'banjo/pentatonics/index.html', 'banjo/breaks/index.html', 'banjo/songs/index.html'];
+  'banjo/index.html', 'banjo/scruggs/index.html', 'banjo/single-string/index.html', 'banjo/melodic/index.html', 'banjo/pentatonics/index.html', 'banjo/breaks/index.html', 'banjo/songs/index.html', 'banjo/blues/index.html'];
 
 // This site's files only: a relative name, or a root-absolute one such as
 // /shared/daily.js, which both games load and which has to move in step with

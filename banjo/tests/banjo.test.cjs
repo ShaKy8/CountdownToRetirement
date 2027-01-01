@@ -22,7 +22,7 @@ const vm = require('vm');
 const T = require('../lib/tab.js');
 const P = require('../lib/pluck.js');
 // One file of licks for each page, keyed by the style the page teaches. The front page sits at the top of banjo/, in no folder of its own.
-const PAGES = { scruggs: require('../scruggs/licks.js'), 'single-string': require('../single-string/licks.js'), melodic: require('../melodic/licks.js'), pentatonics: require('../pentatonics/licks.js'), breaks: require('../breaks/licks.js'), songs: require('../songs/licks.js'), front: require('../licks.js') };
+const PAGES = { scruggs: require('../scruggs/licks.js'), 'single-string': require('../single-string/licks.js'), melodic: require('../melodic/licks.js'), pentatonics: require('../pentatonics/licks.js'), breaks: require('../breaks/licks.js'), songs: require('../songs/licks.js'), blues: require('../blues/licks.js'), front: require('../licks.js') };
 const LICKS = Object.values(PAGES).flat();
 
 const ROOT = path.join(__dirname, '..');
@@ -428,6 +428,54 @@ test('loop: a measure is called what is drawn above it, or by its place where no
     assert.ok(drawn > 700, drawn + ' names are drawn');
 });
 
+test('a stopped stroke: x is a rest that stops the strings of the stroke before it, and is drawn, said and sounded as that', () => {
+    const chop = lick('t4.0:4 m1.0+i2.0+t3.0 x t4.0:4 m1.0+i2.0+t3.0 x'), r = T.read(chop);
+    passes(chop);
+    assert.deepStrictEqual(r.rests, [{ t: 6, len: 2, stop: [1, 2, 3] }, { t: 14, len: 2, stop: [1, 2, 3] }], 'the three strings that were pinched, and not the 4th');
+    assert.strictEqual(T.draw(chop, 1), [
+        '      G',
+        '      1  &  2  &  3  &  4  &',
+        '1 D |-------0--x--------0--x-|',
+        '2 B |-------0--x--------0--x-|',
+        '3 G |-------0--x--------0--x-|',
+        '4 D |-0-----------0----------|',
+        '5 g |------------------------|',
+        '      t     m     t     m',
+        '            i           i',
+        '            t           t'
+    ].join('\n'));
+    assert.match(T.say(chop), /Count 2: pinch, middle on the 1st string, open, with index on the 2nd string, open, with thumb on the 3rd string, open\. Count and: mute\. Count 3: /);
+    assert.deepStrictEqual(T.voices(chop).map(v => Boolean(v.cut)), [false, true, true, true, false, true, true, true]);
+    assert.ok(T.voices(chop).every(v => v.cut || !('cut' in v)), 'a note that rings on carries nothing new');
+    // It stops a stroke of one count that ends where it stands, and nothing else.
+    for (const tab of ['x t3.0 i2.0 m1.0 t5.0 m1.0 i2.0 t3.0', 't3.0 r x i2.0 m1.0 t5.0 m1.0 i2.0', 't3.0:4 x i2.0 m1.0 t5.0 m1.0 i2.0', 't3.2s3 x i2.0 m1.0 t5.0 m1.0 i2.0 t3.0', 't3.0 x x i2.0 m1.0 t5.0 m1.0 i2.0']) refuses(lick(tab, BLUE), 'x stops a stroke of one count just before it, and there is none');
+    // Over a barline too.
+    passes(lick('t3.0 i2.0 m1.0 t5.0 m1.0 i2.0 t3.0 m1.0 | x:4 t3.0 i2.0 m1.0 t5.0 m1.0 i2.0'));
+});
+
+test('swing: of the two counts in a beat the first grows and the second waits, every beat still starts in its place, and the way back is exact', () => {
+    // Two to one: the "and" of a beat comes two thirds of the way through it.
+    const thirds = [0, 4 / 3, 8 / 3, 10 / 3, 4, 16 / 3, 20 / 3, 22 / 3, 8];
+    thirds.forEach((want, t) => assert.ok(near(T.swing(t, 2), want), t + ' is moved to ' + T.swing(t, 2)));
+    // Through a count-in too, where the places are below zero.
+    assert.ok(near(T.swing(-4, 2), -4) && near(T.swing(-2, 2), -4 / 3) && near(T.swing(-8, 2), -8));
+    for (let t = -16; t < 40; t += 0.37) {
+        assert.strictEqual(T.swing(t, 1), t, 'even counts are left alone, to the last digit');
+        assert.strictEqual(T.unswing(t, 1), t);
+        assert.ok(near(T.unswing(T.swing(t, 2), 2), t) && near(T.unswing(T.swing(t, 1.5), 1.5), t), 'there and back from ' + t);
+        assert.ok(T.swing(t + 0.01, 2) > T.swing(t, 2), 'no place overtakes another');
+    }
+});
+
+test('scales: a blues has the notes of its three seventh chords, in G and in E', () => {
+    const seventh = root => [0, 4, 7, 10].map(n => (root + n) % 12), all = roots => [...new Set(roots.flatMap(seventh))].sort((a, b) => a - b), scale = name => T.SCALES[name].slice().sort((a, b) => a - b);
+    assert.deepStrictEqual(scale('G7, C7 and D7'), all([7, 0, 2]));
+    assert.deepStrictEqual(scale('E7, A7 and B7'), all([4, 9, 11]));
+    // The minor chords that turn up in one, the 6 and the 2, bring no new note.
+    const minor = root => [0, 3, 7].map(n => (root + n) % 12);
+    for (const [name, roots] of [['G7, C7 and D7', [4, 9]], ['E7, A7 and B7', [1, 6]]]) assert.ok(roots.flatMap(minor).every(n => scale(name).includes(n)), name);
+});
+
 test('sound: one voice for each picked note, and a slur moves its pitch', () => {
     const v = T.voices(lick(G_LICK, BLUE));
     assert.strictEqual(v.length, 8, 'eight picks, ten notes');
@@ -441,16 +489,24 @@ test('sound: one voice for each picked note, and a slur moves its pitch', () => 
 // the clock for and the time it was put there.
 function soundOnAClock() {
     const any = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : any), set: () => true, apply: () => any });
-    const own = { currentTime: 0, outputLatency: 0, sampleRate: 8000, state: 'running' }, timers = [], notes = [], clicks = [];
+    const own = { currentTime: 0, outputLatency: 0, sampleRate: 8000, state: 'running' }, timers = [], notes = [], clicks = [], band = [], hushed = [], slides = [];
     const part = known => new Proxy({}, { get: (_, key) => (key in known ? known[key] : any), set: () => true });
     // A string is tuned as it is picked, once, and only moved after that. The noise of the pick has no tuning.
+    // The band's notes have their tuning set outright, and each part of it is known by the thousands its stand-in string adds.
     own.createBufferSource = () => {
-        let picked = false;
-        return part({ playbackRate: { setValueAtTime: (midi, at) => { if (!picked) notes.push({ midi, at, put: own.currentTime }); picked = true; }, exponentialRampToValueAtTime: () => {} } });
+        let picked = false, struck = null;
+        return part({
+            playbackRate: {
+                set value(midi) { struck = { midi: midi % 1000, part: ['bass', 'chop', 'up'][Math.floor(midi / 1000)] }; band.push(struck); },
+                setValueAtTime: (midi, at) => { if (!picked) notes.push({ midi, at, put: own.currentTime }); picked = true; }, exponentialRampToValueAtTime: rate => slides.push(rate)
+            },
+            start: at => { if (struck) Object.assign(struck, { at, put: own.currentTime }); }
+        });
     };
+    own.createGain = () => part({ gain: part({ setTargetAtTime: (to, at) => hushed.push(at) }) });
     own.createOscillator = () => part({ start: at => clicks.push(at) });
     const window = {
-        BanjoTab: T, BanjoPluck: { STRING: {}, string: (rate, midi) => ({ data: [], tune: midi }) },
+        BanjoTab: T, BanjoPluck: { STRING: {}, DAMPED: { chop: { mark: 1000 }, up: { mark: 2000 } }, string: (rate, midi, o) => ({ data: [], tune: midi + (o.mark || 0) }), bass: (rate, midi) => ({ data: [], tune: midi }) },
         AudioContext: function () { return new Proxy(own, { get: (o, key) => (key in o ? o[key] : any) }); }
     };
     const setTimeout = (fn, ms) => { const timer = { fn, at: own.currentTime + ms / 1000 }; timers.push(timer); return timer; };
@@ -469,7 +525,7 @@ function soundOnAClock() {
         // To a thousandth of a sixteenth: the clock counts in fractions a computer cannot write exactly.
         return at === null ? null : Math.round(at * 1000) / 1000 + 0;
     };
-    return { sound: window.BanjoSound, own, go, notes, clicks };
+    return { sound: window.BanjoSound, own, go, notes, clicks, band, hushed, slides };
 }
 /** The picked notes of measures `from` to `to` of a lick, in the order they sound, each with its place in sixteenths. */
 const tuneOf = (l, from = 0, to = 99) => T.voices(l).filter(n => n.t >= from * T.read(l).measure && n.t < (to + 1) * T.read(l).measure);
@@ -752,6 +808,225 @@ test('sound: a loop that starts on a slur from the measure before picks that not
     assert.deepStrictEqual([slurred, silent], [3, 2]);
 });
 
+// A tab with a band under it, two measures of it: what the jam on the blues page is made of. The first measure's 3rd string is slid up on its second count.
+const BAND = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(beat => [{ t: 4 * beat, midi: 43 + beat, part: 'bass' }, { t: 4 * beat + 2, midi: 72, part: 'up' }]
+    .concat(beat % 2 ? [{ t: 4 * beat, midi: 65, part: 'chop' }, { t: 4 * beat, midi: 71, part: 'chop', late: 0.005 }] : []));
+const JAM = { id: 'jam', title: 'Jam', style: 'scruggs', scale: 'G major', chords: ['G', 'G'], tab: 't3.2 s3.4 m1.0 t5.0 i2.0 m1.0 t3.0 m1.0 | ' + ROLL, band: BAND };
+const jamming = (more, l = JAM) => { const all = soundOnAClock(), set = Object.assign({ tempo: 60, loop: true, countIn: false, trade: false, band: true, banjo: true, swing: 1, up: 0 }, more); all.sound.play(l, () => set); return { ...all, set }; };
+
+test('sound: a swung tab has every note where swing puts it, and what is heard is still told as it is written', () => {
+    for (const tempo of [60, 180]) for (const swing of [1, 2]) {
+        const { go, notes, band } = jamming({ tempo, swing, loop: false }), six = T.sixteenth(tempo);
+        for (const [t, late] of [[2, 8 / 3], [6, 20 / 3], [16, 16]]) assert.ok(near(go(0.08 + (swing === 2 ? late : t) * six), t, 0.002), 'count ' + t + ' at ' + tempo);
+        go(60);
+        const tune = tuneOf(JAM);
+        assert.deepStrictEqual(notes.map(n => n.midi), tune.map(n => n.midi));
+        notes.forEach((n, i) => assert.ok(near(n.at, 0.08 + T.swing(tune[i].t, swing) * six, 1e-6) && n.at >= n.put));
+        BAND.forEach(b => assert.ok(band.some(x => x.midi === b.midi && x.part === b.part && near(x.at, 0.08 + T.swing(b.t, swing) * six + (b.late || 0), 1e-6)), 'the ' + b.part + ' at ' + b.t));
+        assert.strictEqual(band.length, BAND.length);
+    }
+});
+
+test('sound: shuffle put on or taken off while a tab plays is heard on the next note, with none lost, doubled or out of turn', () => {
+    const l = named('brk-red-river-break'), tune = tuneOf(l), { go, notes, set } = jamming({ loop: false }, l);
+    let last = -1;
+    for (let at = 0.1; at < 60; at += 0.05) {
+        // On and off every second and a bit, so that it falls on every part of a beat.
+        set.swing = Math.floor(at / 1.13) % 2 ? 2 : 1;
+        const place = go(at);
+        if (place === null) break;
+        assert.ok(place >= last - 0.001 && (last < 0 || place < last + 0.8), 'at ' + at.toFixed(2) + ' s the music goes from ' + last + ' to ' + place);
+        last = place;
+    }
+    assert.deepStrictEqual(notes.map(n => n.midi), tune.map(n => n.midi));
+    assert.ok(notes.every((n, i) => n.at >= n.put && (!i || n.at >= notes[i - 1].at)));
+    // Put on once, it holds from there to the end.
+    const on = jamming({ loop: false }, l);
+    on.go(4);
+    on.set.swing = 2;
+    on.go(60);
+    on.notes.forEach((n, i) => { if (i && on.notes[i - 1].at > 4.24) assert.ok(near(n.at - on.notes[i - 1].at, (T.swing(tune[i].t, 2) - T.swing(tune[i - 1].t, 2)) / 8, 1e-6), 'note ' + (i + 1) + ' is not swung'); });
+});
+
+test('sound: a stopped stroke is as short at any speed, and stops every string the hand is holding', () => {
+    const chop = lick('t4.0:4 m1.0+i2.0+t3.0 x t4.0:4 m1.0+i2.0+t3.0 x', { id: 'chop' });
+    for (const tempo of [30, 180]) {
+        const { go, hushed } = jamming({ tempo, loop: false }, chop), six = T.sixteenth(tempo);
+        go(0.08 + 16 * six);
+        // Four strings each time: the three of the pinch, and the 4th that was still ringing under it.
+        const want = [4, 12].flatMap(t => Array(4).fill(0.08 + t * six + 0.11));
+        assert.strictEqual(hushed.length, want.length, tempo + ' clicks a minute');
+        hushed.forEach((at, i) => assert.ok(near(at, want[i], 1e-6), 'string ' + i + ' stops at ' + at));
+    }
+    // A tab with no x in it stops none.
+    const plain = jamming({ loop: false }, named('roll-forward'));
+    plain.go(2);
+    assert.deepStrictEqual(plain.hushed, []);
+});
+
+test('sound: the band plays each of its notes once every time round, and the band and the banjo can each be left out', () => {
+    const rounds = 3, end = 0.08 + rounds * 4 - 0.21, count = list => list.filter(n => n.at < 0.08 + rounds * 4 - 0.01).length;
+    const both = jamming();
+    both.go(end);
+    assert.deepStrictEqual([count(both.band), count(both.notes)], [rounds * BAND.length, rounds * tuneOf(JAM).length]);
+    both.band.forEach((n, i) => {
+        const b = BAND.slice().sort((x, y) => x.t - y.t)[i % BAND.length], round = Math.floor(i / BAND.length);
+        assert.ok(n.midi === b.midi && n.part === b.part && near(n.at, 0.08 + 4 * round + b.t / 8 + (b.late || 0), 1e-6), 'the band’s note ' + (i + 1));
+    });
+    const alone = jamming({ band: false }), backing = jamming({ banjo: false });
+    alone.go(end); backing.go(end);
+    assert.deepStrictEqual([count(alone.band), count(alone.notes)], [0, rounds * tuneOf(JAM).length]);
+    assert.deepStrictEqual([count(backing.band), count(backing.notes)], [rounds * BAND.length, 0]);
+    // A tab with no band under it is all there is to hear, so it plays whatever the jam's switches say.
+    const lone = jamming({ banjo: false, band: false, trade: true }, named('roll-forward'));
+    lone.go(end);
+    assert.strictEqual(count(lone.notes), 6 * 8);
+    assert.strictEqual(lone.sound.yours(), false);
+    // Switched while it plays, it is heard on the next note.
+    const turned = jamming({ banjo: false });
+    turned.go(4.2);
+    turned.set.banjo = true;
+    turned.go(8);
+    assert.ok(turned.notes.length > 12 && turned.notes[0].at > 4.2 && turned.notes[0].at < 4.8, 'it comes in at ' + turned.notes[0].at);
+});
+
+test('sound: in another key the banjo goes up as a capo takes it, and the band goes the shorter way', () => {
+    for (const [up, band] of [[0, 0], [2, 2], [5, 5], [7, -5]]) {
+        const all = jamming({ up, loop: false });
+        all.go(20);
+        assert.deepStrictEqual(all.notes.map(n => n.midi), tuneOf(JAM).map(n => n.midi + up));
+        assert.deepStrictEqual(all.band.map(n => n.midi), BAND.slice().sort((x, y) => x.t - y.t).map(n => n.midi + band), 'up ' + up);
+    }
+    // The key changed between a note and its slide: the note rings where it was picked, so it slides by its two frets and no further.
+    const { go, slides, set } = jamming();
+    go(3.95);
+    set.up = 2;
+    go(5);
+    assert.deepStrictEqual(slides.map(rate => Math.round(12 * Math.log2(rate / 57) * 1000) / 1000), [2, 2]);
+});
+
+test('sound: trading, the banjo has the first time round and every second one after it, the band plays on, and it says whose turn is heard', () => {
+    for (const part of [null, [1, 1]]) {
+        const { sound, go, notes, band } = jamming({ trade: true, part }), long = part ? 2 : 4, turns = [];
+        for (let round = 0; round < 5; round++) { go(0.08 + long * round + 0.02); turns.push(sound.yours()); go(0.08 + long * (round + 1) - 0.02); turns.push(sound.yours()); }
+        assert.deepStrictEqual(turns, [false, false, true, true, false, false, true, true, false, false], 'part ' + part);
+        const inRound = (list, round) => list.filter(n => n.at > 0.07 + long * round && n.at < 0.07 + long * (round + 1)).length, all = part ? tuneOf(JAM, 1, 1).length : tuneOf(JAM).length;
+        assert.deepStrictEqual([0, 1, 2, 3, 4].map(round => inRound(notes, round)), [all, 0, all, 0, all]);
+        assert.deepStrictEqual([0, 1, 2, 3, 4].map(round => inRound(band, round)), Array(5).fill(part ? BAND.length / 2 : BAND.length));
+    }
+    // The turn is the ear's: headphones a third of a second behind still hear the banjo's when the clock has gone on.
+    const late = jamming({ trade: true });
+    late.own.outputLatency = 0.35;
+    late.go(4.2);
+    assert.strictEqual(late.sound.yours(), false);
+    late.go(4.5);
+    assert.strictEqual(late.sound.yours(), true);
+});
+
+test('sound: trading put on in the middle leaves the turn in hand to the banjo, and taken off in the reader’s turn brings the banjo straight back', () => {
+    const { sound, go, notes, set } = jamming();
+    go(9);
+    set.trade = true;
+    go(12);
+    assert.ok(notes.filter(n => n.at > 9.3 && n.at < 12.07).length > 8 && !sound.yours(), 'the third time round is still the banjo’s');
+    go(13);
+    assert.ok(sound.yours() && !notes.some(n => n.at > 12.07));
+    set.trade = false;
+    assert.strictEqual(sound.yours(), false);
+    go(14);
+    assert.ok(notes.some(n => n.at > 13 && n.at < 13.6), 'it is not back within half a second');
+    go(20.08);
+    assert.strictEqual(notes.filter(n => n.at > 16.07 && n.at < 20.07).length, tuneOf(JAM).length, 'and it stays');
+});
+
+test('sound: a slur from a note that was not sounded is picked', () => {
+    // The 3rd string is picked at the start and slid a count later. The banjo is left out between the two, and comes in between them a time round after.
+    const { go, notes, set } = jamming();
+    // What is on the clock a fifth of a second ahead stays there, so this is after the pick, at 4.08, and before the slide, at 4.33.
+    go(3.95);
+    set.banjo = false;
+    go(7.95);
+    set.banjo = true;
+    go(9);
+    const after = notes.filter(n => n.at > 4.1), first = after[0];
+    assert.ok(first.midi === 59 && near(first.at, 8.33, 1e-6), 'the first note is ' + first.midi + ' at ' + first.at);
+    // A tab changed between the two has the same: the note its slide was written from was never sounded.
+    const l = { ...JAM, tab: 'm1.0 i2.0 t3.0 m1.0 t5.0 i2.0 m1.0 t4.0 | ' + ROLL }, changed = jamming({}, l);
+    changed.go(3.95);
+    l.tab = JAM.tab;
+    changed.sound.reread();
+    changed.go(5);
+    const slid = changed.notes.filter(n => n.at > 4.1)[0];
+    assert.ok(slid.midi === 59 && near(slid.at, 4.33, 1e-6), 'the first note is ' + slid.midi + ' at ' + slid.at);
+});
+
+test('sound: a tab that changes while it plays goes on in the new writing from what is not yet on the clock, with nothing lost or doubled', () => {
+    const other = { tab: 't3.0 i2.0 m1.0 t4.4 i2.0 m1.0 t4.2 m1.0 | t4.0 i2.1 m1.0 t5.0 i2.1 m1.0 t4.4 m1.0', band: BAND.map(b => ({ ...b, midi: b.midi + 1 })) };
+    // At 74 no note falls on the very moment the clock is full up to, where rounding would settle which writing it comes from.
+    const tempo = 74, six = T.sixteenth(tempo), long = 32 * six, end = 3 * long, places = list => [0, 1, 2].flatMap(round => list.map(n => ({ midi: n.midi, part: n.part, late: n.late || 0, at: 0.08 + round * long + n.t * six })));
+    const told = list => list.filter(n => n.at < end).map(n => (n.part || 'banjo') + ' ' + n.midi + ' at ' + n.at.toFixed(5)).sort();
+    let turns = 0;
+    // At every fiftieth of a second of the second time round, up to its end and past it: as the page goes along, and after it has put a second on the clock.
+    for (let turn = long; turn < 2 * long + 0.3; turn += 0.02) for (const busy of [false, true]) {
+        const l = { ...JAM }, { sound, go, notes, band } = jamming({ tempo }, l);
+        go(turn);
+        if (busy) sound.ahead();
+        // The player looks at the clock every 30 ms and fills it a fifth of a second ahead.
+        const full = busy ? turn + 1 : Math.floor(turn / 0.03 + 1e-6) * 0.03 + 0.2;
+        Object.assign(l, other);
+        sound.reread();
+        go(end);
+        const want = [[tuneOf(JAM), tuneOf(l)], [BAND, l.band]].flatMap(([was, will]) => places(was).filter(n => n.at < full).concat(places(will).filter(n => n.at >= full)));
+        assert.ok(!want.some(n => near(n.at, full, 1e-6)));
+        assert.deepStrictEqual(told(notes.concat(band)), told(want.map(n => ({ ...n, at: n.at + n.late }))), 'changed at ' + turn.toFixed(2) + (busy ? ', after a second was put on the clock' : ''));
+        turns++;
+    }
+    assert.ok(turns > 300, turns + ' changes');
+});
+
+test('sound: a tab that changes while it is counted in keeps its count, and a change never turns the turn', () => {
+    const l = { ...JAM }, { sound, go, notes, clicks } = jamming({ countIn: true }, l);
+    go(1.5);
+    Object.assign(l, { tab: ROLL + ' | ' + ROLL });
+    sound.reread();
+    go(5);
+    assert.deepStrictEqual([clicks.length, notes[0].midi, Math.round(notes[0].at * 100) / 100], [4, 55, 4.08]);
+    assert.strictEqual(notes.filter(n => n.at < 5).length, 4);
+    // In each turn, and in the last moment before each.
+    const trade = jamming({ trade: true }), turns = [];
+    for (let at = 0.5; at < 16; at += 0.25) { trade.go(at); trade.sound.reread(); trade.go(at + 0.01); turns.push(Number(trade.sound.yours())); }
+    assert.match(turns.join(''), /^0{14,16}1{15,17}0{15,17}1{14,16}$/);
+    // With nothing playing there is nothing to read again.
+    const none = soundOnAClock();
+    none.sound.reread();
+    assert.strictEqual(none.sound.playing(), null);
+    // After the last note of a tab that does not go round, a change brings nothing back.
+    const over = jamming({ loop: false }), end = over.go(4.3) && over.notes.length;
+    over.sound.reread();
+    over.go(6);
+    assert.strictEqual(over.notes.length, end);
+    assert.strictEqual(over.sound.playing(), null);
+});
+
+test('the band’s bass is in tune, starts and ends without a click, and dies away', () => {
+    for (const midi of [33, 36, 43, 53]) for (const rate of [22050, 24000]) {
+        const s = P.bass(rate, midi), peak = Math.max(...s.data.map(Math.abs));
+        assert.ok(near(peak, 1, 1e-6) && s.tune === 1);
+        const heard = P.pitchOf(s.data, rate, P.freq(midi), 0.25, 0.2).hz;
+        assert.ok(Math.abs(P.cents(heard, P.freq(midi))) < 5, 'midi ' + midi + ' at ' + rate + ' is ' + P.cents(heard, P.freq(midi)).toFixed(2) + ' cents out');
+        // A tone an octave up fits the same period twice over. This one does not repeat in half of it.
+        assert.ok(P.pitchOf(s.data, rate, 2 * P.freq(midi), 0.25, 0.2).match < 0.9, 'midi ' + midi + ' sounds an octave up');
+        const level = from => Math.max(...s.data.slice(from * rate, (from + 0.05) * rate).map(Math.abs));
+        assert.ok(Math.abs(s.data[0]) < 0.001 && Math.abs(s.data[1]) < 0.05 && level(1.2) < level(0.05) / 10, 'midi ' + midi);
+        assert.ok(s.data.length < 1.5 * rate);
+    }
+    // The chop's strings are the banjo's own model, damped: gone in a sixth of a second and a tenth.
+    for (const [part, gone] of [['chop', 0.17], ['up', 0.1]]) {
+        const s = P.string(48000, 65, P.DAMPED[part]), level = from => Math.max(...s.data.slice(from * 48000, (from + 0.02) * 48000).map(Math.abs));
+        assert.ok(level(gone) < level(0) / 50, part + ' still sounds: ' + level(gone) / level(0));
+    }
+});
+
 test('the modelled string is in tune and dies away', () => {
     for (const midi of [50, 55, 59, 62, 67, 74]) {
         const s = P.string(48000, midi, P.STRING);
@@ -766,7 +1041,7 @@ test('the modelled string is in tune and dies away', () => {
 
 // ---- Each page's own licks --------------------------------------------------------
 
-const JOBS = ['roll', 'exercise', 'position', 'melody', 'kickoff', 'fill', 'to-c', 'd-to-g', 'tag', 'ending', 'break'];
+const JOBS = ['roll', 'exercise', 'position', 'melody', 'kickoff', 'fill', 'to-c', 'd-to-g', 'tag', 'ending', 'break', 'backup', 'turnaround'];
 // The page on building a break is one tune taken a long way, so it holds fewer, longer tabs than a page of licks.
 // The front page holds only the tabs its three sections open with, each one a copy from another page.
 const FEWEST = { breaks: 21, songs: 60, front: 11 };
@@ -788,15 +1063,15 @@ test('every lick is filed: an id no other lick has, a title, a job, its page’s
         assert.match(l.id, /^[a-z0-9-]+$/, l.id);
         assert.ok(l.title && l.use && l.from, l.id + ' needs a title, a use and a from');
         assert.ok(JOBS.includes(l.job), l.id + ' has job ' + l.job);
-        // The pentatonics page is about a scale, not a style, and the songs page and the front page set the three styles side by side: each lick on those three keeps the style it is played in.
-        if (['pentatonics', 'songs', 'front'].includes(page)) assert.ok(T.STYLES.includes(l.style), l.id + ' has style ' + l.style);
+        // The pentatonics page is about a scale and the blues page about twelve bars, not a style, and the songs page and the front page set the three styles side by side: each lick on those four keeps the style it is played in.
+        if (['pentatonics', 'songs', 'blues', 'front'].includes(page)) assert.ok(T.STYLES.includes(l.style), l.id + ' has style ' + l.style);
         // The page on building a break plays one tune in all three styles, and one break changes style as it goes.
         else if (page !== 'breaks') assert.strictEqual(l.style, page, l.id);
         // A date Kyle played it and said it is right, or nothing.
         assert.match(l.played, /^(\d{4}-\d{2}-\d{2})?$/, l.id);
         assert.strictEqual(typeof l.ask, 'string', l.id);
     }
-    for (const page of ['pentatonics', 'songs', 'front']) assert.deepStrictEqual([...new Set(PAGES[page].map(l => l.style))].sort(), T.STYLES.slice().sort(), page + ' leaves a style out');
+    for (const page of ['pentatonics', 'songs', 'blues', 'front']) assert.deepStrictEqual([...new Set(PAGES[page].map(l => l.style))].sort(), T.STYLES.slice().sort(), page + ' leaves a style out');
     // Only the break in three styles and its joins change style. Every other tab anywhere is in one.
     assert.deepStrictEqual(LICKS.filter(l => Array.isArray(l.style)).map(l => l.id), ['brk-whole', 'brk-join-1', 'brk-join-2', 'brk-join-3']);
 });
@@ -1056,8 +1331,8 @@ test('every lick fits a 320 px phone: half a measure is at most 22 characters, a
         const wide = T.read(l).notes.some(n => n.f > 9);
         assert.strictEqual(T.longest(T.draw(l, 1)) <= 30, !wide, l.id);
     }
-    // The tabs on the songs page and the front page all stay below fret 10. Their wide layout is the same code, and is looked at on the other five pages.
-    for (const [page, licks] of Object.entries(PAGES)) if (page !== 'songs' && page !== 'front') assert.ok(licks.some(l => T.read(l).notes.some(n => n.f > 9)), page + ' needs one two-digit lick, or the wide layout is never looked at');
+    // The tabs on the songs page, the blues page and the front page all stay below fret 10. Their wide layout is the same code, and is looked at on the other five pages.
+    for (const [page, licks] of Object.entries(PAGES)) if (!['songs', 'blues', 'front'].includes(page)) assert.ok(licks.some(l => T.read(l).notes.some(n => n.f > 9)), page + ' needs one two-digit lick, or the wide layout is never looked at');
 });
 
 test('each page places every one of its licks once, and asks for none that does not exist', () => {
@@ -1094,6 +1369,9 @@ test('every page explains the tab in the same words, and the front page links ea
         assert.ok(file(page + '/index.html').includes('<a class="back-link" href="/banjo/">'), page + ' has no way back');
     }
     assert.ok(file('index.html').includes('<a class="back-link" href="/">'), 'the front page has no way back to the rest of the site');
+    // A link in a sentence is not enough: each page has its own card, in one order.
+    const cards = /<div class="hub" id="pages">([\s\S]*?)\n {6}<\/div>/.exec(file('index.html'))[1];
+    assert.deepStrictEqual([...cards.matchAll(/^ {8}<a href="([a-z-]+)\/">/gm)].map(m => m[1]), Object.keys(PAGES).filter(p => p !== 'front'));
 });
 
 test('two quick presses on − or +, or on a measure, do not zoom the page on a phone', () => {
@@ -1101,7 +1379,7 @@ test('two quick presses on − or +, or on a measure, do not zoom the page on a 
 });
 
 test('every page says where the speed and Loop are and how to loop one measure, and the practice steps use it', () => {
-    // The same words are on all seven pages: the test above holds them together.
+    // The same words are on every page: the test above holds them together.
     const said = /<li>The speed and Loop are [^<]*<\/li>/.exec(file('scruggs/index.html'));
     assert.ok(said, 'the reading section says nothing of the speed and Loop');
     for (const words of ['under each tab and in the bar at the bottom of the screen', 'while a tab plays, and the pitch stays the same', 'With Loop on, press a measure to go over just that one']) assert.ok(said[0].includes(words), words);
@@ -2150,18 +2428,19 @@ test('a tab longer than four measures names its measures, drawn and spoken, and 
     assert.deepStrictEqual([...T.draw(named('brk-whole'), 1).matchAll(/^ {6}(pickup|measure \d+)$/gm)].map(m => m[1]), ['pickup', ...Array.from({ length: 16 }, (_, i) => 'measure ' + (i + 1))]);
 });
 
-test('breaks and songs: every section that teaches opens with tab, and every link lands on a section that exists', () => {
+test('breaks, songs and blues: every section that teaches opens with tab, and every link lands on a section that exists', () => {
     const SECTIONS = {
         breaks: ['find', 'styles', 'second', 'licks', 'switch', 'joins', 'keys', 'c-and-d', 'minor', 'listen', 'sources'],
-        songs: ['songs', ...['song-break', 'susanna-break', 'ringlets-break', 'wayfaring-break', 'circle-break', 'dream-break', 'arkansas-break', 'hornpipe-break'].flatMap(id => [id, id + '-single', id + '-melodic']), 'sources']
+        songs: ['songs', ...['song-break', 'susanna-break', 'ringlets-break', 'wayfaring-break', 'circle-break', 'dream-break', 'arkansas-break', 'hornpipe-break'].flatMap(id => [id, id + '-single', id + '-melodic']), 'sources'],
+        blues: ['jam', 'behind', 'line-one', 'line-two', 'line-three', 'changes', 'keys', 'tips', 'sources']
     };
     for (const [page, ids] of Object.entries(SECTIONS)) {
         const all = file(page + '/index.html'), sections = [...all.matchAll(/<section class="card" id="([a-z-]+)"[\s\S]*?<\/section>/g)].map(m => [m[1], m[0]]);
         assert.deepStrictEqual(sections.map(s => s[0]), ids, page);
         for (const [id, html] of sections) {
             const tab = html.indexOf('data-lick='), text = html.search(/<ul|<table|<p class="prose"/);
-            // The listening list and the sources are lists, with nothing to play.
-            if (id !== 'listen' && id !== 'sources') assert.ok(tab > 0 && tab < text, page + ': ' + id + ' explains before it plays');
+            // The listening list, the tips for a jam and the sources are lists, with nothing to play. The jam's own tab is put in by its script.
+            if (!['listen', 'tips', 'sources', 'jam'].includes(id)) assert.ok(tab > 0 && tab < text, page + ': ' + id + ' explains before it plays');
         }
         for (const m of all.matchAll(/href="#([a-z-]+)"/g)) assert.ok(all.includes(' id="' + m[1] + '"'), page + ': ' + m[0]);
         for (const m of all.matchAll(/href="\.\.\/([a-z-]+)\/(?:#([a-z-]+))?"/g)) assert.ok(m[1] in PAGES && (!m[2] || file(m[1] + '/index.html').includes(' id="' + m[2] + '"')), page + ': ' + m[0]);
@@ -4795,16 +5074,16 @@ test('fourth song, melodic: what it says of its two hands, its ending and runnin
     for (const l of [first, second]) assert.doesNotMatch([l.use, l.from, l.ask].join(' '), /stock|from memory/, l.id);
 });
 
+// The hand lies thumb, index, middle from the 5th string down. An eighth apart, the thumb on the 2nd string and then the index on the 3rd
+// is a knot. In single-string style the thumb and index take turns on any string, so there it is no fault.
+const ORDER = { t: 0, i: 1, m: 2 }, crossed = l => {
+    const r = T.read(l), notes = r.notes.filter(n => n.by in ORDER);
+    return notes.filter((n, i) => {
+        const was = notes[i - 1], style = Array.isArray(l.style) ? l.style[Math.floor(n.t / r.measure)] : l.style;
+        return was && style !== 'single-string' && n.t > was.t && n.t - was.t <= 2 && (ORDER[n.by] - ORDER[was.by]) * (was.s - n.s) < 0;
+    }).map(n => l.id + ', string ' + n.s + ' fret ' + n.f + ' at ' + n.t);
+};
 test('no finger crosses the one before it in Scruggs or melodic style', () => {
-    // The hand lies thumb, index, middle from the 5th string down. An eighth apart, the thumb on the 2nd string and then the index on the 3rd
-    // is a knot. In single-string style the thumb and index take turns on any string, so there it is no fault.
-    const ORDER = { t: 0, i: 1, m: 2 }, crossed = l => {
-        const r = T.read(l), notes = r.notes.filter(n => n.by in ORDER);
-        return notes.filter((n, i) => {
-            const was = notes[i - 1], style = Array.isArray(l.style) ? l.style[Math.floor(n.t / r.measure)] : l.style;
-            return was && style !== 'single-string' && n.t > was.t && n.t - was.t <= 2 && (ORDER[n.by] - ORDER[was.by]) * (was.s - n.s) < 0;
-        }).map(n => l.id + ', string ' + n.s + ' fret ' + n.f + ' at ' + n.t);
-    };
     assert.deepStrictEqual(LICKS.flatMap(crossed), []);
     // The notes of measure 1 of the fourth song's second tab, fingered both ways.
     const three = tab => lick(tab, { beats: 3 });
@@ -7160,6 +7439,381 @@ test('a lick with beats: 3 has six counts to a measure adding up to 12, and is r
         'Measure 2. Count 1: thumb on the 4th string, open, held 4 counts. Count 3: thumb on the 4th string, open, held 2 counts.');
 });
 
+// ---- The blues page ---------------------------------------------------------------
+
+const J = require('../blues/jam.js');
+const BLU = PAGES.blues, FORM_IDS = Object.keys(J.FORMS), PLACES = [0, 1, 2, 3, 4, 5], PATTERNS = ['vamp', 'boogie', 'roll'];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** The notes of a chord, by its name: G7 is G, B, D and F. */
+const spell = name => { const [, root, kind] = /^([A-G][♯♭]?)(m|7)$/.exec(name); return (kind === 'm' ? [0, 3, 7] : [0, 4, 7, 10]).map(x => (pc(root) + x) % 12); };
+/** The chord a place in a tab is over. A measure with two of them changes on count 3. */
+const chordUnder = (chords, t) => { const c = [].concat(chords[Math.floor(t / T.MEASURE)]); return c[Math.floor(t % T.MEASURE / (T.MEASURE / c.length))]; };
+
+test('blues: the four forms are the twelve bars as the sources give them, with a seventh chord in every bar but where the minor ones come in', () => {
+    const bars = s => s.split(' ').map(n => ({ 1: 'G7', 4: 'C7', 5: 'D7' })[n]);
+    assert.deepStrictEqual(J.FORMS.plain.chords, bars('1 1 1 1 4 4 1 1 5 4 1 5'));
+    // The quick change is the 4 in bar 2, and nothing else.
+    assert.deepStrictEqual(J.FORMS.quick.chords, bars('1 4 1 1 4 4 1 1 5 4 1 5'));
+    assert.deepStrictEqual(J.FORMS.six.chords, [...bars('1 1 1 1 4 4 1'), 'Em', ...bars('5 4 1 5')]);
+    assert.deepStrictEqual(J.FORMS.turn.chords, [...bars('1 1 1 1 4 4 1 1 5 4'), ['G7', 'Em'], ['Am', 'D7']]);
+    // Each chord’s number is its root’s place in the G scale, with an m for a minor one.
+    const used = [...new Set(FORM_IDS.flatMap(f => J.FORMS[f].chords.flat()))];
+    assert.deepStrictEqual(Object.keys(J.NUMBER).sort(), used.sort());
+    for (const c of used) assert.strictEqual(J.NUMBER[c], (T.SCALES['G major'].indexOf(spell(c)[0]) + 1) + (c.endsWith('m') ? 'm' : ''), c);
+});
+
+test('blues: each lick is for two bars of the twelve, says which before anything else, and goes over the chords some form has there', () => {
+    assert.deepStrictEqual([BLU.filter(l => !l.part).length, BLU.filter(l => l.part).length], [29, 8]);
+    for (const l of BLU.filter(x => x.bar)) {
+        assert.ok(l.bar % 2 && l.bar < 12 && T.read(l).measures === 2, l.id);
+        assert.ok(l.use.startsWith('Bars ' + l.bar + ' and ' + (l.bar + 1)), l.id);
+        const forms = FORM_IDS.filter(f => same(J.FORMS[f].chords.slice(l.bar - 1, l.bar + 1), l.chords));
+        assert.ok(forms.length, l.id + ' fits no form');
+        if (!forms.includes('plain')) assert.match(l.use, { quick: / with the quick change\. /, six: / when bar 8 is Em\. /, turn: / with four chords in them, two beats each: G7, Em, Am and D7\. / }[forms[0]], l.id);
+    }
+    // A pattern that goes behind the singer is not for two bars alone, but for the boogie’s turn at the end.
+    assert.deepStrictEqual(BLU.filter(l => l.part && l.bar).map(l => [l.id, l.bar]), [['blues-boogie-turn', 11]]);
+    assert.ok(BLU.every(l => (l.job === 'backup') === Boolean(l.part)), 'a pattern is filed as a lick, or a lick as a pattern');
+    assert.ok(BLU.filter(l => !l.part).every(l => (l.job === 'turnaround') === (l.bar === 11)));
+});
+
+test('blues: for every two bars of every form there are the three patterns behind the singer and a lick in each style', () => {
+    for (const form of FORM_IDS) for (const k of PLACES) {
+        const menu = J.menu(BLU, form, k), chords = J.FORMS[form].chords.slice(2 * k, 2 * k + 2);
+        assert.deepStrictEqual(menu.filter(o => o.back).map(o => o.id), PATTERNS);
+        assert.deepStrictEqual([...new Set(menu.filter(o => !o.back).map(o => o.style))].sort(), T.STYLES.slice().sort(), form + ', bars ' + (2 * k + 1));
+        for (const o of menu) {
+            assert.strictEqual(o.bars.length, 2, o.id);
+            const l = BLU.find(x => (o.back ? x.part : x.id) === o.id);
+            assert.strictEqual(o.title, l.title);
+            if (!o.back) assert.ok(same([l.chords, l.tab, l.style], [chords, o.bars.join(' | '), o.style]), o.id);
+        }
+    }
+});
+
+test('blues: any choice for two bars goes on to any choice for the next two, in every form, and from bar 12 back to bar 1', () => {
+    let joins = 0;
+    for (const form of FORM_IDS) {
+        const chords = J.FORMS[form].chords;
+        for (const k of PLACES) for (const a of J.menu(BLU, form, k)) for (const b of J.menu(BLU, form, (k + 1) % 6)) {
+            const next = 2 * ((k + 1) % 6), l = { id: form + ', bars ' + (2 * k + 1) + ' on: ' + a.id + ', then ' + b.id, style: [a.style, a.style, b.style, b.style], scale: 'G7, C7 and D7',
+                chords: [...chords.slice(2 * k, 2 * k + 2), ...chords.slice(next, next + 2)], tab: [...a.bars, ...b.bars].join(' | ') };
+            passes(Object.assign(l, { outside: J.outside(BLU, l) }), l.id);
+            assert.deepStrictEqual(crossed(l), [], l.id);
+            // Two fretted notes more than four frets apart need a quarter note between them, for the hand to move.
+            const held = T.read(l).notes.filter(n => n.f && n.t >= 24 && n.t < 40);
+            held.forEach((n, i) => { const was = held[i - 1]; if (was && n.t > was.t && n.t - was.t < 4) assert.ok(Math.abs(n.f - was.f) <= 4, l.id + ': fret ' + was.f + ' to ' + n.f); });
+            joins++;
+        }
+    }
+    // Six choices for most places, and seven for bars 3 and 4 and for the plain turnaround: 240 joins in each of three forms and 228 in the fourth.
+    assert.strictEqual(joins, 3 * 240 + 228);
+});
+
+test('blues: a pattern behind the singer has every bar over its own chord, and a chord it has no bar for is left to the roll', () => {
+    const bars = part => BLU.filter(l => l.part === part).flatMap(l => l.tab.split(' | ').map((tab, i) => ({ tab, chord: l.chords[i] })));
+    let left = 0;
+    for (const form of FORM_IDS) for (const k of PLACES) for (const o of J.menu(BLU, form, k).filter(x => x.back)) o.bars.forEach((tab, i) => {
+        const chord = J.FORMS[form].chords[2 * k + i], own = bars(o.id).filter(b => same(b.chord, chord));
+        if (own.length) assert.ok(own.some(b => b.tab === tab), o.id + ' over ' + chord);
+        else { left++; assert.ok(o.id === 'boogie' && bars('roll').some(b => b.tab === tab && same(b.chord, chord)), o.id + ' over ' + chord); }
+    });
+    // The boogie has no minor chord: Em in bar 8, and both bars at the end of the form with four chords there.
+    assert.strictEqual(left, 3);
+});
+
+test('blues: over G7 the vamp and the boogie do something else in the bar before the chord changes, and the boogie has a turnaround of its own', () => {
+    for (const form of FORM_IDS) J.FORMS[form].chords.forEach((chord, b, all) => {
+        if (chord !== 'G7') return;
+        const bar = part => J.menu(BLU, form, b >> 1).find(o => o.id === part).bars[b % 2], changes = all[b + 1] !== 'G7', where = form + ', bar ' + (b + 1);
+        // The vamp’s thumb goes down to F, and the boogie ends on its hammer-on.
+        assert.strictEqual(bar('vamp').includes('t4.3'), changes, where);
+        assert.strictEqual(bar('boogie').includes('t3.3h4'), changes && b !== 10, where);
+        if (b === 10) assert.strictEqual(J.menu(BLU, form, 5).find(o => o.id === 'boogie').bars.join(' | '), named('blues-boogie-turn').tab, where);
+    });
+});
+
+test('blues: a chorus is one lick of twelve measures that keeps every rule, and is the choices in their order', () => {
+    for (const form of FORM_IDS) for (const name of [...PATTERNS, 'answer', ...T.STYLES]) {
+        const parts = J.preset(BLU, form, name), c = J.chorus(BLU, form, parts, 'G');
+        passes(c, form + ', ' + name);
+        assert.deepStrictEqual(crossed(Object.assign({ id: name }, c)), []);
+        assert.deepStrictEqual([c.chords, T.read(c).measures], [J.FORMS[form].chords, 12]);
+        const chosen = parts.map((id, k) => J.menu(BLU, form, k).find(o => o.id === id));
+        assert.strictEqual(c.tab, chosen.flatMap(o => o.bars).join(' | '));
+        assert.deepStrictEqual(c.style, chosen.flatMap(o => [o.style, o.style]));
+        // The boxes say whose bar it is only where the banjo backs some bars and leads others.
+        assert.deepStrictEqual(c.lead, name === 'answer' ? chosen.flatMap(o => [!o.back, !o.back]) : null, name);
+    }
+    // The notes outside the three chords are those of the licks that are in it, with their reasons.
+    const single = J.chorus(BLU, 'plain', J.preset(BLU, 'plain', 'single-string'), 'G'), rolled = J.chorus(BLU, 'plain', J.preset(BLU, 'plain', 'scruggs'), 'G');
+    assert.deepStrictEqual([single.outside.map(o => o.pc), rolled.outside.map(o => o.pc)], [[1], [3]]);
+    assert.ok([single, rolled].every(c => c.outside.every(o => BLU.some(l => (l.outside || []).includes(o)))));
+});
+
+test('blues: the ready-made choruses, what stays when the form changes, and Surprise me with its numbers handed in', () => {
+    const style = id => BLU.find(l => l.id === id).style;
+    for (const form of FORM_IDS) {
+        for (const part of PATTERNS) assert.deepStrictEqual(J.preset(BLU, form, part), Array(6).fill(part));
+        // The singer has the first two bars of each line, and the banjo answers in the other two.
+        const answer = J.preset(BLU, form, 'answer');
+        assert.deepStrictEqual([0, 2, 4].map(k => answer[k]), ['vamp', 'vamp', 'vamp']);
+        assert.ok([1, 3, 5].every(k => style(answer[k]) === 'scruggs'));
+        for (const s of T.STYLES) assert.deepStrictEqual(J.preset(BLU, form, s).map(style), Array(6).fill(s));
+        // Every choice a new form still has is kept, and one it has not gives way to a lick in the same style.
+        for (const from of FORM_IDS) for (const name of ['answer', ...T.STYLES]) {
+            const before = J.preset(BLU, from, name), after = J.fit(BLU, form, before);
+            after.forEach((id, k) => {
+                const ids = J.menu(BLU, form, k).map(o => o.id);
+                assert.ok(ids.includes(id));
+                if (ids.includes(before[k])) assert.strictEqual(id, before[k]); else assert.strictEqual(style(id), style(before[k]));
+            });
+        }
+        // Chance picks among the licks and never a pattern: the lowest number the first of them, the highest the last.
+        const licks = k => J.menu(BLU, form, k).filter(o => !o.back).map(o => o.id);
+        assert.deepStrictEqual(J.surprise(BLU, form, () => 0), PLACES.map(k => licks(k)[0]));
+        assert.deepStrictEqual(J.surprise(BLU, form, () => 1 - 1e-12), PLACES.map(k => licks(k).pop()));
+    }
+});
+
+test('blues: in each key the chords keep their numbers, and the capo and the 5th string are where the page on building a break has them', () => {
+    const rows = table('capo-table', BRK_HTML);
+    assert.deepStrictEqual(Object.keys(J.KEYS), ['G', ...rows.map(r => r[0]), 'E']);
+    for (const [key, capo, fifth, sounds] of rows) {
+        assert.strictEqual(J.capo(key), Number(capo), key);
+        assert.deepStrictEqual(['G7', 'C7', 'D7'].map(c => J.inKey(c, key)), sounds.split(' ').map(c => c + '7'));
+        assert.ok(J.setUp(key).startsWith('Key of ' + key + ': capo at fret ' + capo + ', and the 5th string up as far, to fret ' + fifth + '. '), J.setUp(key));
+    }
+    for (const key of Object.keys(J.KEYS)) for (const c of Object.keys(J.NUMBER)) {
+        const up = (pc(key) - pc('G') + 12) % 12;
+        assert.deepStrictEqual(spell(J.inKey(c, key)), spell(c).map(x => (x + up) % 12), c + ' in ' + key);
+    }
+    assert.deepStrictEqual(['G7', 'C7', 'D7', 'Em', 'Am'].map(c => J.inKey(c, 'E')), ['E7', 'A7', 'B7', 'C♯m', 'F♯m']);
+    // In G and in E there is no capo.
+    assert.deepStrictEqual([J.capo('G'), J.capo('E')], [0, 0]);
+    for (const key of ['G', 'E']) assert.ok(J.setUp(key).startsWith('Key of ' + key + ': no capo. '), J.setUp(key));
+    // Most of the licks have open strings, which only a capo can raise: nine frets of it for E.
+    assert.ok(J.setUp('E').includes(' Most licks on this page have open strings in them, and it would take a capo at fret ' + J.KEYS.E + ' '), J.setUp('E'));
+    assert.deepStrictEqual(BLU.filter(l => !l.part && T.read(l).notes.every(n => n.f)).map(l => l.id), ['blues-ss-call', 'blues-s-two-frets', 'blues-ss-two-frets', 'blues-ss-call-c']);
+});
+
+test('blues: in E the chorus is the closed vamp, with no open string in it, over E’s own chords and with the band moved to them', () => {
+    const parts = J.preset(BLU, 'plain', 'melodic');
+    for (const form of FORM_IDS) {
+        const c = J.chorus(BLU, form, parts, 'E'), real = J.FORMS[form].chords;
+        passes(c, form);
+        assert.deepStrictEqual(c.chords, real.map(x => (Array.isArray(x) ? x.map(y => J.inKey(y, 'E')) : J.inKey(x, 'E'))));
+        assert.deepStrictEqual([c.lead, c.outside, [...new Set(c.style)]], [null, [], ['scruggs']]);
+        const own = BLU.filter(l => l.part === 'vamp-e').flatMap(l => l.tab.split(' | '));
+        assert.ok(c.tab.split(' | ').every(bar => own.includes(bar)), form);
+        assert.ok(T.read(c).notes.every(n => n.f > 4 && n.f < 10), form);
+        assert.deepStrictEqual(c.band, J.band(real).map(m => ({ ...m, midi: m.midi - 3 })));
+    }
+    // It is the vamp in G, chord for chord, on shapes that can move.
+    assert.deepStrictEqual(picks('blues-vamp-e').map(n => [n.by, n.s, n.t]), picks('blues-vamp').map(n => [n.by, n.s, n.t]));
+});
+
+test('blues: the bass is on the root when a chord comes in, comes to it from no more than two frets away, and plays every beat', () => {
+    for (const form of FORM_IDS) {
+        const { chords } = J.FORMS[form], bass = J.band(chords).filter(m => m.part === 'bass');
+        assert.deepStrictEqual(bass.map(m => m.t), Array.from({ length: 48 }, (_, i) => 4 * i));
+        bass.forEach((m, i) => {
+            const was = bass[(i + 47) % 48], chord = chordUnder(chords, m.t);
+            // A bass string sounds from the low E to about the G two octaves and a bit up.
+            assert.ok(m.midi >= 36 && m.midi <= 55, m.midi);
+            if (chord === chordUnder(chords, was.t)) return;
+            assert.strictEqual(m.midi % 12, spell(chord)[0], form + ', beat ' + (i + 1));
+            assert.ok(Math.abs(m.midi - was.midi) <= 2, form + ', beat ' + (i + 1) + ' comes from ' + was.midi);
+        });
+        // Where a chord stays, the line goes up in its first bar and comes down in the next.
+        let run = 0;
+        chords.forEach((c, b) => {
+            run = same(c, chords[b - 1]) ? run + 1 : 0;
+            if (!run && !same(c, chords[b + 1])) return;
+            const line = bass.slice(4 * b, 4 * b + 4).map(m => m.midi), way = run % 2 ? -1 : 1;
+            assert.ok(line.every((x, i) => !i || (x - line[i - 1]) * way > 0), form + ', bar ' + (b + 1) + ': ' + line.join(' '));
+        });
+    }
+});
+
+test('blues: the chop is on 2 and 4 with a light stroke between the beats, in the chord, and has a seventh chord’s third and seventh', () => {
+    for (const form of FORM_IDS) {
+        const { chords } = J.FORMS[form], band = J.band(chords), part = name => band.filter(m => m.part === name), times = name => [...new Set(part(name).map(m => m.t))].sort((a, b) => a - b);
+        assert.deepStrictEqual(times('chop'), Array.from({ length: 24 }, (_, i) => 8 * i + 4));
+        assert.deepStrictEqual(times('up'), Array.from({ length: 48 }, (_, i) => 4 * i + 2));
+        for (const t of times('chop')) {
+            const chord = chordUnder(chords, t), notes = part('chop').filter(m => m.t === t), has = notes.map(m => m.midi % 12);
+            assert.ok(has.every(x => spell(chord).includes(x)) && (chord.endsWith('m') || [1, 3].every(i => has.includes(spell(chord)[i]))), chord);
+            // The strings are struck one after the other, low to high, in a hundredth of a second.
+            assert.deepStrictEqual(notes.map(m => m.late), [0, 0.005, 0.01]);
+            assert.ok(notes[0].midi < notes[1].midi && notes[1].midi < notes[2].midi);
+        }
+        for (const t of times('up')) {
+            const notes = part('up').filter(m => m.t === t), chop = part('chop').filter(m => chordUnder(chords, m.t) === chordUnder(chords, t)).map(m => m.midi);
+            assert.ok(notes.length === 2 && notes[0].midi > notes[1].midi && notes.every(m => chop.includes(m.midi)), 'at ' + t);
+        }
+        assert.strictEqual(band.length, 48 + 24 * 3 + 48 * 2);
+    }
+});
+
+test('blues: counts 1 and 3 come to a note of the chord, but for the blue third over G7 and one step of the walk down', () => {
+    const odd = [];
+    for (const l of BLU.filter(x => !x.part)) for (const v of T.voices(l).filter(x => x.t % 8 === 0)) {
+        // A slide or a hammer-on counts for the note it goes to.
+        const to = v.bends.filter(b => b.t < v.t + 2).pop() || v, chord = chordUnder(l.chords, v.t);
+        if (!spell(chord).includes(to.midi % 12)) odd.push([l.id, T.NAMES[to.midi % 12], chord].join(' '));
+    }
+    assert.deepStrictEqual([...new Set(odd.filter(x => !/ B♭ G7$/.test(x)))], ['blues-s-walk-down E G7', 'blues-mel-walk-down E G7']);
+    assert.ok(odd.length > 4);
+});
+
+test('blues: no lick has B over C7, and F♯ over G7 comes only between G and E, on the way to the 6 minor', () => {
+    for (const l of BLU.filter(x => x.scale === 'G7, C7 and D7')) for (const n of sounded(l.id)) assert.ok(!(n.midi % 12 === pc('B') && chordUnder(l.chords, n.t) === 'C7'), l.id);
+    const seen = [];
+    for (const l of BLU.filter(x => !x.part)) {
+        // In a roll the line is the thumb’s, and in the other two styles it is every note.
+        const line = T.read(l).notes.filter(n => l.style !== 'scruggs' || n.by === 't');
+        line.forEach((n, i) => {
+            if (T.pitch(n.s, n.f) % 12 !== pc('F♯') || chordUnder(l.chords, n.t) !== 'G7') return;
+            assert.deepStrictEqual([line[i - 1], line[i + 1]].map(x => T.pitch(x.s, x.f) % 12), [pc('G'), pc('E')], l.id);
+            seen.push(l.id);
+        });
+    }
+    assert.deepStrictEqual(seen, ['blues-s-walk-six', 'blues-s-four', 'blues-ss-four']);
+});
+
+test('blues: its single-string licks stay on a string and its melodic ones cross over, as on those two styles’ own pages', () => {
+    const higher = (a, b) => (T.pitch(b.s, b.f) - T.pitch(a.s, a.f)) * (T.OPEN[b.s] - T.OPEN[a.s]) < 0;
+    for (const [style, holds] of [['single-string', (a, b) => a.s === b.s], ['melodic', higher]]) {
+        const licks = BLU.filter(l => l.style === style);
+        assert.strictEqual(licks.length, 9);
+        for (const l of licks) assert.ok(picks(l.id).some((n, i, all) => i && all[i - 1].t < n.t && holds(all[i - 1], n)), l.id + ' is not in ' + style + ' style');
+    }
+});
+
+test('blues: every tab stays below fret 10, so no choice changes how many measures of a chorus fit across a screen', () => {
+    for (const l of BLU) assert.ok(T.read(l).notes.every(n => n.f < 10), l.id);
+});
+
+test('blues: every chord shape the page spells out is the chord it is named for', () => {
+    const text = BLU.map(l => l.use).join('\n'), shapes = [...text.matchAll(/([A-G][♯♭]?(?:7|m)) is (\d+) (\d+) (\d+) (\d+)/g)];
+    for (const [said, name, ...frets] of shapes) {
+        const has = new Set(frets.map((f, i) => T.pitch(4 - i, Number(f)) % 12)), chord = spell(name);
+        // The 5th of the chord may be left out. The root, the third and the seventh may not.
+        assert.ok([...has].every(x => chord.includes(x)) && chord.every((x, i) => i === 2 || has.has(x)), said);
+    }
+    assert.ok(new Set(shapes.map(m => m[1])).size >= 10, 'only ' + shapes.length + ' shapes were read');
+    // What the vamps hold is those shapes: under each chord, the four strings at the frets the words give.
+    for (const l of BLU.filter(x => /^vamp/.test(x.part))) for (const t of T.read(l).notes.filter(n => n.t % 8 === 4).map(n => n.t)) {
+        const chord = chordUnder(l.chords, t), shape = shapes.find(m => m[1] === chord), held = T.read(l).notes.filter(n => n.t === t || n.t === t - 4 && chordUnder(l.chords, t - 4) === chord);
+        assert.ok(shape, chord + ' has no shape in the words');
+        // The bass is off the shape once: F under G7, going on to E or F♯.
+        for (const n of held) assert.ok(String(n.f) === shape[6 - n.s] || (chord === 'G7' && n.s === 4 && n.f === 3), l.id + ': ' + chord + ' string ' + n.s + ' fret ' + n.f);
+    }
+});
+
+test('blues: every list of notes in a lick’s words is in its tab in that order, and in a single line with nothing between', () => {
+    let lists = 0;
+    for (const l of BLU) for (const m of l.use.matchAll(/(?<![\p{L}\p{N}])((?:[A-G][♯♭]?, )*[A-G][♯♭]? and [A-G][♯♭]?)(?![\p{L}\p{N}])/gu)) {
+        const want = m[1].split(/, | and /).map(pc), has = sounded(l.id).map(n => n.midi % 12);
+        let i = 0;
+        for (const x of has) if (x === want[i]) i++;
+        assert.strictEqual(i, want.length, l.id + ' does not play ' + m[1]);
+        // A roll puts other strings between the notes of a line, and the walk down on the scale has the open 5th.
+        if (l.style !== 'scruggs' && !l.use.includes('ringing between')) {
+            const run = has.filter((x, k) => x !== has[k - 1]).join(' ') + ' ';
+            assert.ok((' ' + run).includes(' ' + want.join(' ') + ' '), l.id + ' has something between ' + m[1]);
+        }
+        lists++;
+    }
+    assert.ok(lists >= 40, 'only ' + lists + ' lists were read');
+});
+
+test('blues: where the page and its licks say a note sits is what the tab plays', () => saysWhatIsPlayed('blues', BLU, 24, 0));
+
+test('blues: the lines the words pick out are on the beats, strings and fingers they say', () => {
+    const at4 = (id, by) => picks(id).filter(n => n.by === by && n.t % 4 === 0), name = n => T.NAMES[T.pitch(n.s, n.f) % 12], thumb = id => picks(id).filter(n => n.by === 't').map(name).join(' ');
+    // The vamp: the thumb on the 4th string on 1 and 3, the pinch on 2 and 4, and the strings stopped straight after.
+    for (const l of BLU.filter(x => /^vamp/.test(x.part))) {
+        const r = T.read(l);
+        for (let t = 0; t < 16 * r.measures; t += 8) {
+            assert.deepStrictEqual(r.notes.filter(n => n.t === t).map(n => n.by + n.s), ['t4'], l.id);
+            assert.deepStrictEqual(r.notes.filter(n => n.t === t + 4).map(n => n.by + n.s), ['m1', 'i2', 't3'], l.id);
+            assert.deepStrictEqual(r.rests.find(x => x.t === t + 6).stop, [1, 2, 3], l.id);
+        }
+    }
+    // The boogie: the root under every beat, and over it the fifth, the sixth, the flat seventh and the sixth.
+    const boogie = named('blues-boogie');
+    boogie.chords.forEach((chord, m) => [0, 4, 8, 12].forEach((beat, i) => {
+        const has = T.read(boogie).notes.filter(n => n.t === 16 * m + beat && 'tim'.includes(n.by)).map(n => T.pitch(n.s, n.f)).sort((a, b) => a - b), [root, , fifth, seventh] = spell(chord);
+        // The last beat of all is the hammer-on that ends it.
+        if (m === 3 && i === 3) { assert.deepStrictEqual(has.map(x => T.NAMES[x % 12]), ['B♭']); return; }
+        assert.deepStrictEqual(has.map(x => x % 12), [root, [fifth, (root + 9) % 12, seventh, (root + 9) % 12][i]], chord + ' beat ' + (i + 1));
+    }));
+    // The walk down: a fret at a time and one to a beat, from count 2 of bar 11 to count 1 of bar 12.
+    for (const [id, s, places] of [['blues-s-walk-down', 1, [3, 2, 1, 0]], ['blues-mel-walk-down', 2, [6, 5, 4]]]) assert.deepStrictEqual(picks(id).filter(n => n.s === s && n.t >= 4 && n.t <= 16 && n.t % 4 === 0).map(n => [n.t, n.f]), places.map((f, i) => [4 * i + 4, f]), id);
+    assert.deepStrictEqual(picks('blues-mel-walk-down').filter(n => n.t === 16).map(n => n.s + '.' + n.f), ['1.0']);
+    assert.deepStrictEqual(picks('blues-boogie-turn').filter(n => n.s === 1 && n.t < 16).map(n => [n.t, n.f]), [[0, 3], [4, 2], [8, 1], [12, 0]]);
+    // The thumb’s own lines in the rolls.
+    assert.deepStrictEqual(at4('blues-s-rock', 't').map(name), ['E', 'G', 'B♭', 'A', 'G', 'E']);
+    assert.deepStrictEqual(at4('blues-s-climb', 't').filter(n => n.t >= 16).map(n => n.s + ' ' + name(n)), ['3 G', '3 A', '3 B♭', '3 B']);
+    assert.deepStrictEqual([thumb('blues-s-walk-six').startsWith('G G F♯ E'), thumb('blues-s-four').startsWith('G F♯ E'), thumb('blues-s-four').endsWith('F♯')], [true, true, true]);
+    // Nine and ten: one shape and the same line, two frets down, picked alike.
+    for (const [id, from, to] of [['blues-s-two-frets', 7, 7], ['blues-ss-two-frets', 5, 5]]) {
+        const [a, b] = [0, 16].map(t => picks(id).filter(n => n.t >= t && n.t < t + 16).map(n => [n.by, n.s, n.f]));
+        assert.deepStrictEqual(b.slice(0, to), a.slice(0, from).map(([by, s, f]) => [by, s, f - 2]), id);
+    }
+    // A lick that says it starts after a rest leaves count 1 empty, and one for the end of a line of the song does.
+    for (const l of BLU.filter(x => !x.part)) {
+        const rests = T.read(l).rests.some(x => x.t === 0);
+        assert.strictEqual(rests, /After a rest|A rest on count 1|starts after half a beat of rest/.test(l.use), l.id);
+        if ([3, 7].includes(l.bar)) assert.ok(rests, l.id + ' plays over the end of the singer’s line');
+    }
+    // The low slide is open strings and B♭ and F, but for the note its slide goes to.
+    assert.deepStrictEqual([...new Set(T.read(named('blues-s-slide')).notes.filter(n => n.f && n.by !== 's').map(name))].sort(), ['B♭', 'F']);
+    // Each chord’s last note is a step from the next one’s first.
+    const four = picks('blues-ss-four'), step = t => { const i = four.findIndex(n => n.t === t); return [four[i - 1], four[i]].map(name).join(' to '); };
+    assert.deepStrictEqual([8, 16, 24].map(step), ['F♯ to E', 'G to A', 'G to F♯']);
+});
+
+const BLU_HTML = file('blues/index.html');
+
+test('blues: what the page says of its menus, its forms and its capo is what the rules give', () => {
+    const ways = PLACES.reduce((n, k) => n * J.menu(BLU, 'plain', k).filter(o => !o.back).length, 1);
+    assert.ok(BLU_HTML.includes('the licks alone fill the plain twelve bars in ' + ways.toLocaleString('en-US') + ' ways'), 'there are ' + ways + ' ways');
+    // Lost in the form, wait for the 5: it comes nowhere before bar 9.
+    for (const id of FORM_IDS) assert.strictEqual(J.FORMS[id].chords.findIndex(c => [].concat(c).includes('D7')), 8, id);
+    assert.match(BLU_HTML, /wait for the 5\. In every form on this page it comes first in bar 9\.</);
+    const capos = Object.keys(J.KEYS).filter(key => J.capo(key));
+    assert.ok(BLU_HTML.includes('For ' + capos.join(', ').replace(/, (?=[^,]*$)/, ' and ') + ', put the capo on'), capos.join());
+    // The check of the 5th string: the 1st is the same note five frets above the capo, at any fret the capo goes on.
+    for (const key of capos) assert.strictEqual(T.pitch(5, 5 + J.capo(key)), T.pitch(1, J.capo(key) + 5), key);
+    assert.match(BLU_HTML, /The 5th string should then sound the same as the 1st string five frets above the capo\./);
+    const vamps = BLU.filter(l => /^vamp/.test(l.part));
+    assert.ok(vamps.length === 4 && vamps.every(l => T.read(l).notes.every(n => n.s !== 5)) && /The vamp never plays the 5th string/.test(BLU_HTML));
+    // How many of the signals have two sources is what the table shows.
+    const cited = [.../<table class="facts" id="signals">[\s\S]*?<\/table>/.exec(BLU_HTML)[0].matchAll(/<td>[^<]*?((?: \[\d+\])+)<\/td><\/tr>/g)].map(m => m[1].match(/\d+/g).length), WORDS = ['none', 'one', 'two', 'three', 'four', 'five'];
+    assert.strictEqual(cited.length, 8);
+    assert.ok(cited.every(n => n < 3) && BLU_HTML.includes('Two sources agree on ' + WORDS[cited.filter(n => n === 2).length] + ' of them here, and each of the others is in one.'), 'two sources: ' + cited.join(' '));
+    // What is said of the 6 minor: two of its notes are the G chord's.
+    assert.deepStrictEqual(spell('Em').filter(n => spell('G7').includes(n)).map(n => T.NAMES[n]), ['G', 'B']);
+    assert.match(BLU_HTML, /Two of its three notes, G and B, are in the G chord too/);
+});
+
+test('blues: the jam’s script finds every part of the page it asks for, there is a button for each ready-made chorus, and it runs before the tabs are drawn', () => {
+    const app = file('blues/app.js'), asked = new Set([...app.matchAll(/\$\('([a-z-]+)'\)/g)].map(m => m[1]));
+    assert.ok(asked.size > 10, 'only ' + asked.size + ' were read');
+    // Loop is the one that page.js makes.
+    for (const id of asked) assert.ok(id === 'loop' || BLU_HTML.includes(' id="' + id + '"'), 'the page has no ' + id);
+    assert.match(file('lib/page.js'), /add\('loop', /);
+    // Its four switches are read by name.
+    for (const id of ['shuffle', 'band', 'banjo', 'trade']) assert.match(BLU_HTML, new RegExp('<input type="checkbox" id="' + id + '" autocomplete="off"( checked)?>'), id);
+    const buttons = [...BLU_HTML.matchAll(/data-preset="([a-z-]+)"/g)].map(m => m[1]);
+    assert.deepStrictEqual(buttons, [...J.PATTERNS, 'answer', 'scruggs', 'single-string', 'melodic']);
+    for (const what of buttons) for (const form of FORM_IDS) assert.strictEqual(J.preset(BLU, form, what).length, 6, what);
+    assert.deepStrictEqual([...BLU_HTML.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]), ['../lib/tab.js', '../lib/pluck.js', 'licks.js', 'jam.js', '../lib/sound.js', 'app.js', '../lib/page.js']);
+});
+
 // ---- The front page ---------------------------------------------------------------
 
 const HUB = PAGES.front, HUB_HTML = file('index.html');
@@ -7283,14 +7937,14 @@ test('front page: every section that teaches opens with tab, the card that expla
     for (const m of HUB_HTML.matchAll(/<a\b[^>]*href="([^"]*)"/g)) assert.match(m[1], /^(#[a-z-]+|[a-z-]+\/(#[a-z-]+)?|\/|https:\/\/[^"]+)$/, m[0]);
 });
 
-test('front page: the practice order goes through all six pages in the order it gives, and names each place in a break in all three styles', () => {
+test('front page: the practice order goes through every other page in the order it gives, and names each place in a break in all three styles', () => {
     const practice = /<section class="card" id="practice"[\s\S]*?<\/section>/.exec(HUB_HTML)[0], order = /<ol class="plain prose">([\s\S]*)<\/ol>/.exec(practice)[1];
-    assert.strictEqual(order.match(/^ {10}<li><b>/gm).length, 7);
+    assert.strictEqual(order.match(/^ {10}<li><b>/gm).length, 8);
     // The front page gives no number of pages, so there is none to go out of date.
-    assert.deepStrictEqual([Object.keys(PAGES).length - 1, HUB_HTML.match(/(?:two|three|four|five|six|seven) pages/g)], [6, null]);
+    assert.deepStrictEqual([Object.keys(PAGES).length - 1, HUB_HTML.match(/(?:two|three|four|five|six|seven|eight) pages/g)], [7, null]);
     for (const page of Object.keys(PAGES)) if (page !== 'front') assert.ok(order.includes('href="' + page + '/'), 'the practice order never reaches ' + page);
-    // Right hands, scales, the phrase, licks, the five notes, one tune, five songs: the first link of each step, in that order.
-    const steps = ['single-string/#right-hand', 'single-string/#positions', 'scruggs/#melody', 'scruggs/#kickoffs', 'pentatonics/', 'breaks/#find', 'breaks/#styles', 'breaks/#joins', 'breaks/#switch', 'breaks/#keys', 'songs/'];
+    // Right hands, scales, the phrase, licks, the five notes, one tune, five songs, a blues: the first link of each step, in that order.
+    const steps = ['single-string/#right-hand', 'single-string/#positions', 'scruggs/#melody', 'scruggs/#kickoffs', 'pentatonics/', 'breaks/#find', 'breaks/#styles', 'breaks/#joins', 'breaks/#switch', 'breaks/#keys', 'songs/', 'blues/'];
     const found = steps.map(href => order.indexOf('href="' + href + '"'));
     assert.ok(found.every((at5, i) => at5 > (i ? found[i - 1] : -1)), 'the steps are out of order: ' + found.join(' '));
     // A place in a break is called what its section is called on each of the three pages, and links to that section on each.
@@ -7308,6 +7962,20 @@ test('front page: the practice order goes through all six pages in the order it 
     assert.strictEqual(routine.match(/<li>/g).length, 4);
     for (const word of ['Loop', 'Count-in']) assert.ok(bar.includes("'" + word + "'"), 'the tempo bar has no ' + word);
     assert.match(routine, /Set the tempo[\s\S]*turn Loop on[\s\S]*raise the tempo a few clicks[\s\S]*turn Loop off[\s\S]*from the count-in/);
+});
+
+test('front page: it says that clawhammer exists, with a source for each thing it says of it, and that these pages leave it out', () => {
+    const styles = /<section class="card" id="styles"[\s\S]*?<\/section>/.exec(HUB_HTML)[0], sources = sourcesOf(HUB_HTML);
+    const note = /<p class="prose">There is another way to play\. In <b>clawhammer<\/b>, also called frailing, [^<]*<\/p>/.exec(styles);
+    // After the three styles, because it is not one of them.
+    assert.ok(note && note.index > styles.lastIndexOf('</ul>'), 'the note is not after the list of styles');
+    assert.match(note[0], /strikes down on the strings with the back of its nail, and the thumb catches the short 5th string on the way\. \[5\] It is older than bluegrass picking \[6\] and a common part of old-time music\. \[5\] It is a style of its own, and these pages do not cover it\.<\/p>$/);
+    assert.deepStrictEqual(sources.map(s => /Clawhammer/.test(s)), [false, false, false, false, true, true]);
+});
+
+test('front page and breaks: both say that backup playing is here for a blues only, and send the reader to it', () => {
+    assert.match(HUB_HTML, /<li>Backup playing, what the banjo does behind a singer or behind someone else's break, is here only for a twelve-bar blues, on <a href="blues\/#behind">the blues page<\/a>\.<\/li>/);
+    assert.match(BRK_HTML, /<li>Backup playing is not covered here\. For a blues it is on <a href="\.\.\/blues\/#behind">the blues page<\/a>\. No tuning but open G is covered\.<\/li>/);
 });
 
 test('front page: where the page and its tabs say a note sits is what the tab plays', () => saysWhatIsPlayed('front', HUB, 3, 0));
@@ -7338,8 +8006,8 @@ test('no page still says it is a draft, or stays out of search engines', () => {
 });
 
 test('the rules files know nothing of the page, the network or storage, and no banjo file stores anything', () => {
-    for (const name of ['lib/tab.js', 'lib/pluck.js', ...Object.keys(PAGES).map(p => at(p, 'licks.js'))]) {
+    for (const name of ['lib/tab.js', 'lib/pluck.js', 'blues/jam.js', ...Object.keys(PAGES).map(p => at(p, 'licks.js'))]) {
         assert.doesNotMatch(file(name), /document\.|localStorage|sessionStorage|fetch\(|AudioContext|setTimeout|Math\.random|Date\./, name);
     }
-    for (const name of ['lib/sound.js', 'lib/page.js']) assert.doesNotMatch(file(name), /localStorage|sessionStorage|fetch\(|innerHTML/, name);
+    for (const name of ['lib/sound.js', 'lib/page.js', 'blues/app.js']) assert.doesNotMatch(file(name), /localStorage|sessionStorage|fetch\(|innerHTML/, name);
 });

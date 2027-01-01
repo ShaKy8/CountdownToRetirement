@@ -91,8 +91,50 @@ ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 /* A row's name stays on one line, and so do a key's five notes: "E G A B" over "D" reads as two things. */
 .facts td:first-child, #minor-table td:nth-child(2) { white-space: nowrap; }
 /* The breaks page's list of tunes: a title may wrap on a phone, a key may not. */
-#minor-tunes td:first-child { white-space: normal; }
+#minor-tunes td:first-child, #signals td:first-child { white-space: normal; }
 #minor-tunes td:nth-child(2) { white-space: nowrap; }
+
+/* The blues page's jam: the chart of the twelve bars, four to a line as they are sung, the six menus and the tab. The chart stays at the
+   top of the screen while the tab goes by under it, on a screen tall enough for both. The three are in a plain block, because a sticky
+   grid item is held inside its own cell. */
+.round > * + * { margin-top: 14px; }
+.chart-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+@media (min-height: 480px) {
+    .chart-box { position: sticky; top: 0; z-index: 5; }
+    /* What takes the focus under the chart stops below it. blues/app.js measures the chart into --chart. */
+    .round :is(select, button, input) { scroll-margin-top: calc(var(--chart, 0px) + 8px); }
+}
+/* One line, with a turn over the chart or without: a second one would push down the switch that was just pressed. On a phone the name gives way,
+   and the two menus over it say the same. */
+.chart-box p { display: flex; justify-content: space-between; gap: 12px; }
+#chart-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#turn { flex: none; color: var(--accent-dark); }
+.chart { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.chart li { position: relative; display: flex; align-items: baseline; gap: 4px 8px; min-height: 46px; padding: 7px 10px 10px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--sunk); }
+.chart b { font: 700 1.35rem/1.2 var(--sans); }
+.chart span { font: 600 0.92rem/1.2 var(--mono); }
+.chart em { margin-left: auto; font: 600 0.75rem/1.2 var(--sans); color: var(--muted); }
+.chart .four { background: var(--major-soft); } .chart .four b { color: var(--major); }
+.chart .five { background: var(--dim-soft); } .chart .five b { color: var(--accent-dark); }
+.chart .six { background: var(--minor-soft); } .chart .six b { color: var(--minor); }
+.chart .next { outline: 2px dashed var(--accent-dark); outline-offset: -2px; }
+/* The bar that is heard, and in it a line, one quarter longer on each beat. */
+.chart .now, .chart .now b, .chart .now em { background: var(--ink); color: var(--bg); }
+.chart .now::after { content: ''; position: absolute; left: 8px; bottom: 4px; height: 3px; width: calc((100% - 16px) * var(--beat, 1) / 4); border-radius: 2px; background: var(--bg); }
+@media (max-width: 480px) {
+    .chart li { flex-wrap: wrap; gap: 0 6px; min-height: 40px; padding: 4px 6px 8px; }
+    .chart b { font-size: 1.15rem; }
+    .chart span { font-size: 0.82rem; }
+}
+@media (forced-colors: active) { .chart .now { outline: 3px solid Highlight; outline-offset: -3px; } .chart .now::after { background: Highlight; } }
+/* Two to a line on a phone, so each menu is under the two boxes it fills. */
+.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* A menu may be narrower than its longest line: another phone's type can be wider than the one this was measured with. */
+#jam .ctl { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+#jam select { text-overflow: ellipsis; }
+/* A phone may zoom in on a field with smaller type than this when it is pressed, and stay there. That was read, not seen on a phone. */
+@media (pointer: coarse) { #jam select { font-size: 1rem; } }
+@media (min-width: 900px) { .places { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 /* The tempo bar is fixed to the bottom, in reach from any lick on a long page.
    Fixed, not sticky: .wrap and .stack are grids, and a sticky grid item is held
