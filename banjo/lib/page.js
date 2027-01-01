@@ -40,6 +40,8 @@
         // A screen reader says the bar's number after − and +. The slider says its own.
         number.setAttribute('aria-live', document.activeElement === range ? 'off' : 'polite');
         document.querySelectorAll('.speed b').forEach(b => say(b, String(set.tempo)));
+        // At its end a press writes no new number, so the button itself says that it goes no further. It stays in reach of the keyboard.
+        document.querySelectorAll('.speed button').forEach(b => b.setAttribute('aria-disabled', String(range.value === (b.textContent === '+' ? range.max : range.min))));
         document.querySelectorAll('.check.loop input').forEach(box => { box.checked = set.loop; });
         rest.textContent = ' · four notes to a click · ' + set.tempo * 2 + ' as written';
         range.setAttribute('aria-valuetext', set.tempo + ' clicks a minute');

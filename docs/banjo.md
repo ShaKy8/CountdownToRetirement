@@ -86,8 +86,13 @@ called, and build a break from a lick for every two bars.
   the key and whose turn it is, from `app.js`, and on every page with tabs the tempo in
   the bar and the words under the tab in hand, from `page.js`. They are written only when
   the words change. Before, "The banjo's turn" was written again on every beat, and the
-  tempo and the words under the tab at every Play and Stop. The browser check counts
-  every line on the blues page that has `aria-live`, so a fifth would be noticed.
+  tempo and the words under the tab at every Play and Stop. One more press on + at 180,
+  or on − at 30, changes no number, so nothing is written there either. Since January 1,
+  2027 the button itself says that it goes no further (`aria-disabled`, which leaves the
+  keyboard on it). The browser check watches every line on the blues page that has
+  `aria-live`, but only while it changes the chorus, the key and the speed, presses a
+  measure, and stops and starts the jam. A fifth line that is written at another time
+  only, by Follow for one, would not be noticed.
 - **A bass note is made when it is first due, while the music plays**, so it must be
   quick to make. An overtone that is 80 dB down is left off from there, which took a
   note from 13 ms to 7 on the main computer. Before, with the browser slowed six

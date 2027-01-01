@@ -973,7 +973,7 @@ try {
   })()`;
   // A quick tune with nearly every note on the string of the one before.
   const QUICK = 'brk-devils-dream-a-single', beside = `#lick-${QUICK} .btns`;
-  const dial = () => b.E(`(() => { const all = [...document.querySelectorAll('.speed b')].map(e => e.textContent), t = document.getElementById('tempo'); return { places: all.length, all: [...new Set([...all, t.value, t.getAttribute('aria-valuetext').replace(' clicks a minute', '')])].join(' and ') }; })()`);
+  const dial = () => b.E(`(() => { const all = [...document.querySelectorAll('.speed b')].map(e => e.textContent), t = document.getElementById('tempo'); return { places: all.length, all: [...new Set([...all, t.value, t.getAttribute('aria-valuetext').replace(' clicks a minute', '')])].join(' and '), spent: [...new Set([...document.querySelectorAll('.speed')].map(e => [...e.querySelectorAll('[aria-disabled="true"]')].map(x => x.textContent).join('')))].join(' and ') }; })()`);
   row(await open(BASE, SONGS, 1280, 800), 'the songs page loaded and drew at 1280 wide');
   await b.E(LIGHT); await b.E(TAPE); await tick('count-in', false);
   await b.click(`${beside} .speed button:last-child`);
@@ -997,9 +997,14 @@ try {
   const alone = sang.filter(n => n.alone), worst = notes => `at most ${Math.max(...notes.map(n => Math.abs(n.own.off))).toFixed(1)} cents off, match ${Math.min(...notes.map(n => n.own.match)).toFixed(2)}`;
   row(alone.length > 35 && new Set(alone.map(n => n.midi)).size > 5 && alone.every(n => good(n.own)), 'and the pitch stays the same: in the sound the page makes, every note that is heard alone is in tune at all four speeds', stretches.map(x => `${x.v}: ${worst(x.notes.filter(n => n.alone))}`).join(' · '));
   row(alone.every(n => !good(n.fast)), 'bite: run faster the way a tape is, by as much as one press on +, no note of it passes', `${alone.filter(n => good(n.fast)).length} of ${alone.length}`);
-  const stops = [];
-  for (const [from, end] of [[178, 'last'], [32, 'first']]) { await tempo(from); for (let i = 0; i < 2; i++) { await b.click(`${beside} .speed button:${end}-child`); stops.push((await dial()).all); } }
+  const stops = [], spent = [];
+  for (const [from, end] of [[178, 'last'], [32, 'first']]) {
+    await tempo(from); spent.push((await dial()).spent);
+    for (let i = 0; i < 2; i++) { await b.click(`${beside} .speed button:${end}-child`); const d = await dial(); stops.push(d.all); spent.push(d.spent); }
+  }
   row(stops.join() === '180,180,30,30', '+ stops at 180 and − at 30', stops.join(', '));
+  // A press there writes no new number, so a screen reader has nothing to speak.
+  row(spent.join() === ',+,+,,−,−', 'and every + at 180 and every − at 30 says that it goes no further, and neither does one step before', spent.map(x => x || 'neither').join(', '));
 
   await guarded(true);
   console.log('--- Loop, over a tab or the measures pressed in it ---');
