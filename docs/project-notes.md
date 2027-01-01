@@ -1401,8 +1401,8 @@ logged no forecast failure.
 - **20:28, on `7586351`, with the fix from `043564c`.** Nothing else was
   running: 0 browsers and nothing on 8137 before it started. It exited 0 with
   "all gates green", 15 of 15 in 151 s. The drift row passed, and no
-  `errors:` line came back. CLAUDE.md's pinch entry has the session that
-  found the fix.
+  `errors:` line came back. The pinch story at the end of this
+  section has the session that found the fix.
 
 On November 22, on commit `40c5729`, the laptop ran `transport-audit.mjs`
 against its dev server, with nothing else running. It exited 1 in 135 s on
@@ -1544,6 +1544,147 @@ its two lines sized itself to its widest line, so `max-width: 100%` on the
 children measured against 118px instead of the 92px on offer and `.loc`
 hard-clipped the lot. The same shape of bug as `#app`'s implicit `auto`
 column: **an intermediate box that was never told it could shrink.**
+
+**Moved from `CLAUDE.md`, word for word:** the November full run and fixes, the
+phone gate at a desktop size, one failed forecast request, a label check with
+no labels, and the pinch gate reading the map while its view was sliding in.
+
+**All seventeen gates pass on Kyle's main machine as of November 23, 2026**
+(all twenty runs in one pass, on `a68b032`, against one fresh dev server, at
+the sizes above, in 22 minutes; the results are in the notes under "The
+whole site on a phone"). The full pass before that was on November 14. So a
+gate that fails there now is news: suspect your change first.
+Two failed on November 13 and were fixed: Elevator '86's title wrapped at
+320px wide (`docs/elevator-86.md`), and the Ironwing bank check timed itself
+by the wall clock (`docs/ironwing.md`). On November 14 `site-audit.mjs` gained
+Elevator, Starfall, Ironwing, the Mustang page and Postcards, and the touch
+targets it found were fixed: Elevator's back link (11px tall), Ironwing's
+top-bar back link and "?" button, and the Mustang page's search box and genre
+chips (now 12px apart). The same day, Elevator's title row was hidden visually
+on phones 600px tall or less so the thumb controls fit at 320x568; no gate
+tests that size, so it was measured by hand. The arcade gates play in real
+time, and a headless browser there runs a game at about 75-85% of real speed;
+a wait in a gate should read the game's own clock from `snapshot()`.
+
+All seventeen gates exit non-zero when any check fails (`mobile-audit.mjs`
+always exited 0 until November 14, 2026). At a desktop size some of
+`mobile-audit.mjs`'s rows are expected to fail, so a desktop run of it exits 1
+by design: judge it by which rows fail. At 1440x900 on Kyle's main machine
+and on the laptop (November 14, 2026) the two touch-target rows (main view
+and STORMS) and the scrubber touch-action row fail, and the font-size rows
+pass. The render-tier row can go either way there: wider than 820px the
+console picks its tier from the measured frame rate (`perf.js`), so it passed
+on both machines on November 14, failed, reading 3, on the main machine on
+November 16, and passed there again, reading 2, on November 17. So it has
+gone both ways on one machine. The laptop also read 2 and passed on
+November 17, read 0 and passed on November 18, and read 3 and failed three
+times on November 19, so it has gone both ways there too.
+
+**One failed forecast request leaves a console page load with no location and
+no radar, and the gates report that as a site failure.** On November 20, 2026,
+Node's `fetch` to `api.open-meteo.com` sometimes failed on both machines. A
+scratch probe on the laptop got `ECONNRESET` once in three fresh processes and
+once in ten requests from one process; `curl` never failed there. The dev
+server logs it as `[soft] forecast: TypeError fetch failed`: 13 times in the
+laptop's 54-minute sweep, and once in three shorter runs on the main machine.
+When the bundle has no forecast, `refresh()` in `weather/js/state.js` throws
+"Forecast unavailable" before it saves the location or asks for radar frames.
+Three gates were misled by it that day:
+
+- `transport-audit.mjs` on the main machine, in the run with the one failure,
+  read "the radar has frames" as 0 on desktop and phone, failed 4 rows and
+  skipped 6. The next run had no forecast failure and passed every row, with
+  13 frames.
+- `mobile-audit.mjs` on the laptop at 390x844 failed "storms: panel opened"
+  with the sample archive present, then passed 15 of 15 on a rerun with no
+  failure. The first run's log had no timestamps, so the forecast is the
+  likely cause, not a measured one.
+- `label-audit.mjs` passed with empty charts: see the next paragraph.
+
+`mobile-audit.mjs`'s and `transport-audit.mjs`'s "console errors" rows do not
+catch it, because they count browser log entries (and uncaught exceptions),
+not `console.error`. Before you call a console gate's failure, look for
+`[soft] forecast` in the dev server's output. If it is there, run the gate
+again.
+
+**`label-audit.mjs` passes when it has no labels to check.** It prints
+`TOTAL 0 overlapping label pairs` whether it measured 30 labels or none. On
+November 20, 2026, on the laptop at 390x844, a run passed with `deck/d-meteo`
+at 0 labels. Its dev server had logged a forecast failure 5 s after the gate
+started, and another session's gate shared the laptop with it. At 1440x900
+the main machine counted 30 labels there. Run it with `CENSUS=1` to print each
+chart's label count, and do not count a pass whose charts are empty. The same
+day at 1440x900, the laptop failed it once with one overlap, "66°" over "NOW"
+by 3x6px on `deck/d-meteo`, with all 30 labels drawn. It passed on the rerun
+with 30 labels and no overlaps, and the main machine passed it too. On
+November 21, on `a7a176b`, with `CENSUS=1`, the laptop passed 390x844 with 0
+overlapping pairs in 51 s and 1440x900 with 0 in 82 s, `deck/d-meteo`
+drawing 24 and 28 labels. Its dev server logged one forecast failure during
+each size, and the charts were drawn anyway. On November 22, at 1440x900, it
+failed three times with one meteogram hour label off the canvas: DATA's
+12:00 at 10:39 and DECK's 00:00 at 11:05 on the laptop, and DECK's 00:00 at
+11:11 on the main machine, each starting 2-3px left of x = 0. The labels are
+centred on their tick and the edge check kept a tick only 14px in, so it
+failed only while a tick sat 14-17px in, for minutes every 6 or 12 hours.
+Fixed in `619ca1c` (`x - half < 0` in `meteogram()`), with a test; see
+"Every word readable" in the notes. On `619ca1c`, with `CENSUS=1`, the
+laptop passed 390x844 in 35 s and 1440x900 in 79 s, with 0 overlapping pairs
+and 0 labels off the canvas. Those runs were outside the band, so on
+`b32ec96` it was run again inside DECK's next one, at 23:01, when the old
+check would have drawn DECK's 12:00 from about x = -1 (worked out from the
+code, not printed by the gate). With `CENSUS=1` the laptop passed 1440x900
+in 38 s with 0 labels off the canvas, so the fix held there.
+
+**`pinch-audit.mjs`'s "the point between the fingers stays put" failed on the
+laptop because the gate measured the map while the view was still sliding
+in.** On November 20, 2026, on commit `f78a3ea`, it failed there twice, about
+50 minutes apart, both times with the same drift: 0.046,0.005 degrees, against
+a limit of 0.02. A view slides in when it is shown (`.view` in `core.css`:
+from 8px down and scale .995, over 0.32 s). The gate read `#r-map`'s box once,
+3 s after switching to the radar, and aimed every pinch from it. The drift
+fits that box being read before the slide had finished: at the start of the
+slide the map is 9.4px lower and 0.95px further right than where it comes to
+rest. The map's own handler measures when the fingers land, so the off-centre
+pinch zoomed about a point 9px from the one its row checks, and a 2.1x zoom
+moves the checked point by exactly 0.046,0.005. The centred pinches barely
+notice an offset that small, which is why every other row passed. On November
+21 the main machine reproduced the number exactly by reading the box at once
+instead of after 3 s; with the wait it measures 0.000,0.000. **The fix:**
+`pinch()` now measures the box just before each pinch, and the off-centre row
+uses one fresh box for the fingers and for the point it checks. With no wait
+at all the old gate fails at 0.046,0.005 and the new one passes 15 of 15. On
+November 21, on `043564c`, the laptop passed the fixed gate 15 of 15 with both
+`/usr/bin/chromium` and `CHROMIUM=/usr/lib/chromium/chromium`, measuring
+0.000,0.000 on this row each time. Why the laptop's slide had not finished
+after 3 s is not known. A 25x CPU slowdown on the main machine still let it
+finish in time, so the laptop's headless browser must have drawn almost no
+frames in that wait (it had measured 0.000,0.000 at 12:10 the same day, on
+`017c4f6`). One lead: on November 21 a gate's browser on the laptop was
+running with flags no gate passes, `--ozone-platform=wayland` among them, most
+likely added by Arch's `/usr/bin/chromium` wrapper from
+`~/.config/chromium-flags.conf`. `CHROMIUM=/usr/lib/chromium/chromium` runs
+the browser without the wrapper. In the same session the old gate (`c44c1d8`)
+also measured 0.000,0.000 both ways: the slide finished in time that day
+through the wrapper and without it, so that run neither clears nor convicts
+the flags. It was run with Kyle at the laptop. Later that day, on `7586351`
+(the fix plus a CLAUDE.md note), with no other browser running, the laptop
+passed the fixed gate again: 15 of 15 in 151 s, this row included. The old
+gate did not pass every run that day, though: at 12:45, on `c44c1d8`, with
+four other headless browsers already running, it failed this row again at
+0.046,0.005. That evening, at 20:38, the old gate failed this row once more at
+0.046,0.005 through `/usr/bin/chromium`, while two copies of the same test
+were running at once (the other copy's cleanup deleted the shared copy of the
+old gate, so the run without the wrapper never started). On November 22 at
+09:51, with no other gate, dev server or headless browser running, it passed
+0.000,0.000 both ways. So both laptop failures of the old gate since November
+20 came with other headless browsers running, and the one run checked to be
+alone passed. That points at load, but it is not proven: what else was running
+on November 20 is not known. Whether a locked or blank screen stalls the slide
+is still open: the 20:38 failure was measured about two minutes before the
+screen was locked, and hyprlock was never seen running during the 09:51 run.
+On November 23, on `4016649`, with nothing else running, the laptop passed
+the fixed gate 15 of 15 in 131 s, this row at 0.000,0.000, with one forecast
+failure logged during the run.
 
 ## Weather console (`/weather/`)
 

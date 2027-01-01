@@ -213,229 +213,74 @@ the background, once, and wait for them to finish. Postcards in Sound and the
 Mustang page have only `site-audit.mjs`'s phone check, no gate of their own:
 look at both yourself.
 
-**All seventeen gates pass on Kyle's main machine as of November 23, 2026**
-(all twenty runs in one pass, on `a68b032`, against one fresh dev server, at
-the sizes above, in 22 minutes; the results are in the notes under "The
-whole site on a phone"). The full pass before that was on November 14. So a
-gate that fails there now is news: suspect your change first.
-Two failed on November 13 and were fixed: Elevator '86's title wrapped at
-320px wide (`docs/elevator-86.md`), and the Ironwing bank check timed itself
-by the wall clock (`docs/ironwing.md`). On November 14 `site-audit.mjs` gained
-Elevator, Starfall, Ironwing, the Mustang page and Postcards, and the touch
-targets it found were fixed: Elevator's back link (11px tall), Ironwing's
-top-bar back link and "?" button, and the Mustang page's search box and genre
-chips (now 12px apart). The same day, Elevator's title row was hidden visually
-on phones 600px tall or less so the thumb controls fit at 320x568; no gate
-tests that size, so it was measured by hand. The arcade gates play in real
-time, and a headless browser there runs a game at about 75-85% of real speed;
-a wait in a gate should read the game's own clock from `snapshot()`.
+**A gate that fails on the main machine (geekom1) is news: suspect your
+change first.** All seventeen passed there in the last full run, which is
+in the notes under "The whole site on a phone". The arcade gates play in
+real time, and a headless browser there runs a game at about 75-85% of real
+speed; a wait in a gate should read the game's own clock from `snapshot()`.
 
-All seventeen gates exit non-zero when any check fails (`mobile-audit.mjs`
-always exited 0 until November 14, 2026). At a desktop size some of
-`mobile-audit.mjs`'s rows are expected to fail, so a desktop run of it exits 1
-by design: judge it by which rows fail. At 1440x900 on Kyle's main machine
-and on the laptop (November 14, 2026) the two touch-target rows (main view
-and STORMS) and the scrubber touch-action row fail, and the font-size rows
-pass. The render-tier row can go either way there: wider than 820px the
-console picks its tier from the measured frame rate (`perf.js`), so it passed
-on both machines on November 14, failed, reading 3, on the main machine on
-November 16, and passed there again, reading 2, on November 17. So it has
-gone both ways on one machine. The laptop also read 2 and passed on
-November 17, read 0 and passed on November 18, and read 3 and failed three
-times on November 19, so it has gone both ways there too.
+All seventeen gates exit non-zero when any check fails. At a desktop size
+some of `mobile-audit.mjs`'s rows are expected to fail, so a desktop run
+of it exits 1 by design: judge it by which rows fail. At 1440x900 the two
+touch-target rows (main view and STORMS) and the scrubber touch-action row
+fail, and the font-size rows pass. The render-tier row can go either way
+there: wider than 820px the console picks its tier from the measured frame
+rate (`perf.js`).
 
 `mobile-audit.mjs` also needs a local hurricane archive. `storms/` is
 git-ignored, so a checkout without one fails two more rows: STORMS panel
 opened (the panel has nothing to load) and console errors (the archive
-request is a 404). The laptop did, at 1440x900, on November 18. Build a sample
-archive first, with no download:
+request is a 404). Build a sample archive first, with no download:
 `node scripts/fetch-storms.mjs storms --from-file tests/fixtures/hurdat-al-sample.txt tests/fixtures/hurdat-ep-sample.txt --plain --fixture`.
 Its eight storms are enough for both rows to pass.
 
-**Every gate starts its browser with extensions off** (`GATE_FLAGS` in
-`scripts/lib/chromium.mjs`, since November 19, 2026). On the laptop on
-November 18 an extension installed for the whole machine loaded into the
-gates' fresh profiles, and `journal-audit.mjs` hung on its first `/year/` page
-on every run; with `--disable-extensions` it passed 208/208, as on the main
-machine. On November 19, with the repo's own flag and no wrapper, it passed
-208/208 on the laptop. Why that page stopped is not known. `journal-audit.mjs` now gives each
-browser call 30 s and fails with a row naming the call and the page instead of
-hanging; the other twelve `throwawayProfile()` gates have no such deadline yet.
-The story is in the notes under "The whole site on a phone".
+**Every gate starts its browser with extensions off** (`GATE_FLAGS`
+in `scripts/lib/chromium.mjs`). `journal-audit.mjs` now gives each
+browser call 30 s and fails with a row naming the call and the page
+instead of hanging; the other twelve `throwawayProfile()` gates have no
+such deadline yet. The story is in the notes under "The whole site on
+a phone".
 
-**`transport-audit.mjs`'s two loop rows cannot be judged on the laptop.** Its
-headless Chromium draws about 0.2-0.4 frames a second on the radar page, against
-2.4-3.4 on the main machine (geekom1), measured with a scratch probe on
-November 19, 2026. The radar loop counts its time in frames, so there it stays
-on its first frame far longer than any gate waits, and "the loop drives the
-cursor" and "the loop changes the frame" fail while the site is fine. Judge
-those two rows on the main machine. On November 23, 2026, on `730fa76`, with
-nothing else running, the laptop exited 1 in 153 s on only those two rows
-(21 passed, 2 failed). The radar had 13 frames and they advanced, despite one
-forecast failure during the run. The main machine passed all 23 rows on
-`7c80d87` in 55 s against a fresh dev server, the loop rows reading
-NOW -> −2h 0m and 06:40 -> 04:50, with 13 frames and no `[soft]` lines.
+**`transport-audit.mjs`'s two loop rows cannot be judged on the laptop.**
+Its headless Chromium draws about 0.2-0.4 frames a second on the radar page,
+against 2.4-3.4 on the main machine (geekom1). The radar loop counts its
+time in frames, so there it stays on its first frame far longer than any
+gate waits, and "the loop drives the cursor" and "the loop changes the
+frame" fail while the site is fine. Judge those two rows on the main machine.
 
 **The three arcade gates cannot be judged on the laptop either.**
-`elevator-audit.mjs`, `asteroids-audit.mjs` and `ironwing-audit.mjs` play in
-real time, and on the laptop each stopped at its first play check on
-November 19, 2026 (the file pickup, thrust and rotation, the wire catch: still
-flying after 18.3 s of game time). The same day, on the same commit, all three
-passed on the main machine: 49, 38 and 37 checks. On November 20, on
-`f78a3ea`, they passed there again: 49, 38 and 38 checks. Judge them on the
-main machine (geekom1).
+`elevator-audit.mjs`, `asteroids-audit.mjs` and `ironwing-audit.mjs` play
+in real time, and on the laptop each stopped at its first play check. Judge
+them on the main machine (geekom1).
 
-**`read-audit.mjs` at 1920x1080 cannot be judged on the laptop.** On
-November 19, 2026, on commit `5752d28`, it failed the same label in three runs
-there: the scrubber's NOW button on OVERHEAD, at 1.52, 1.52 and 1.50:1. It read
-the unlit button's grey text over the lit button's cyan. The third run's
-screenshot shows NOW lit, with dark text on cyan, which is readable. So the
-button changed state between the audit's style read and its screenshot; why
-that lands there every time on the laptop was not measured. The main machine
-passed 1920x1080 on the same commit (4.50:1 locally, 4.49:1 live). The
-laptop's other two sizes passed with real measurements: 1280x800 at 4.59:1
-and 390x844 at 4.55:1. On November 20, on `5441ba6`, the laptop passed all
-three sizes and NOW did not fail: 1920x1080 at 4.52:1 in 560 s, 1280x800 at
-4.44:1 in 200 s, and 390x844 at 4.29:1 in 75 s. The lowest is over every run,
-large text (3:1) included. One pass after three failures does not settle it.
-On November 22, on `8d3fd95`, with nothing else running, the laptop failed
-1920x1080 again on NOW alone, at 1.55:1 in 521 s. It passed 1280x800 at
-4.48:1 in 166 s and 390x844 at 4.36:1 in 76 s. On November 23, on
-`b2653f8`, with nothing else running, it failed 1920x1080 on NOW alone
-again, at 1.59:1 in 517 s (exit 1). It passed 1280x800 at 4.58:1 in 203 s
-and 390x844 at 4.48:1 in 80 s (exit 0). The one `[soft]` line its dev
-server logged was a feed timeout, not a forecast failure. Judge 1920x1080
-on the main machine.
+**`read-audit.mjs` at 1920x1080 cannot be judged on the laptop.** On OVERHEAD
+it reads the unlit NOW button's grey text over the lit button's cyan, while
+the page is readable. Judge 1920x1080 on the main machine.
 
-**`lists-audit.mjs`'s "trips: a tap makes room for the whole list" is flaky on
-the laptop.** On November 20, 2026, on commit `017c4f6`, it failed once there:
-the list needed 395px and got 343px of room, so it scrolled inside its box. The
-rerun on the same commit passed all 156 rows in 518 s, with 397px of room, and
-the main machine passed it the same day. If it fails on the laptop, run it
-again; if it fails on the main machine, that is news. Why it is flaky was not
-measured; the page's smooth scroll not finishing before the gate reads it is
-the guess. On November 21, on `7946aa2`, the laptop passed both sizes, with the
-trips list fitting its 395px at both: 390x844 156/156 in 509 s, 320x700
-156/156 in 353 s. On November 22, on `1d4eb9c`, with nothing else running, it
-passed both again, fitting at 395px: 390x844 156/156 in 473 s, 320x700 156/156
-in 315 s.
+**`lists-audit.mjs`'s "trips: a tap makes room for the whole list" is flaky
+on the laptop.** If it fails on the laptop, run it again; if it fails on
+the main machine, that is news.
 
 **`oneputt-fx-audit.mjs`'s "the card waits for the drop" is flaky on the
-laptop.** On November 21, 2026, on commit `17641bd`, it failed once there in
-180 s, reading `true/false/false`: the result card was already showing at the
-gate's second look, after the ball came to rest and 64 frames were pumped.
-The rerun on the same commit passed all 37 rows in 181 s. It had passed there
-on November 20 on `017c4f6`, and nothing in `game/`, `shared/`, the gate or
-`scripts/lib/` changed in between. If it fails on the laptop, run it again; if
-it fails on the main machine, that is news. Why was not measured; the guess is
-that the card's 900 ms delay runs in real time and the laptop's slow headless
-browser lets it run out before the gate looks.
+laptop.** If it fails on the laptop, run it again; if it fails on the main
+machine, that is news.
 
 **One failed forecast request leaves a console page load with no location and
-no radar, and the gates report that as a site failure.** On November 20, 2026,
-Node's `fetch` to `api.open-meteo.com` sometimes failed on both machines. A
-scratch probe on the laptop got `ECONNRESET` once in three fresh processes and
-once in ten requests from one process; `curl` never failed there. The dev
-server logs it as `[soft] forecast: TypeError fetch failed`: 13 times in the
-laptop's 54-minute sweep, and once in three shorter runs on the main machine.
-When the bundle has no forecast, `refresh()` in `weather/js/state.js` throws
-"Forecast unavailable" before it saves the location or asks for radar frames.
-Three gates were misled by it that day:
-
-- `transport-audit.mjs` on the main machine, in the run with the one failure,
-  read "the radar has frames" as 0 on desktop and phone, failed 4 rows and
-  skipped 6. The next run had no forecast failure and passed every row, with
-  13 frames.
-- `mobile-audit.mjs` on the laptop at 390x844 failed "storms: panel opened"
-  with the sample archive present, then passed 15 of 15 on a rerun with no
-  failure. The first run's log had no timestamps, so the forecast is the
-  likely cause, not a measured one.
-- `label-audit.mjs` passed with empty charts: see the next paragraph.
-
-`mobile-audit.mjs`'s and `transport-audit.mjs`'s "console errors" rows do not
-catch it, because they count browser log entries (and uncaught exceptions),
-not `console.error`. Before you call a console gate's failure, look for
-`[soft] forecast` in the dev server's output. If it is there, run the gate
-again.
+no radar, and the gates report that as a site failure.** `mobile-audit.mjs`'s
+and `transport-audit.mjs`'s "console errors" rows do not catch it, because
+they count browser log entries (and uncaught exceptions), not `console.error`.
+Before you call a console gate's failure, look for `[soft] forecast` in the
+dev server's output. If it is there, run the gate again.
 
 **`label-audit.mjs` passes when it has no labels to check.** It prints
-`TOTAL 0 overlapping label pairs` whether it measured 30 labels or none. On
-November 20, 2026, on the laptop at 390x844, a run passed with `deck/d-meteo`
-at 0 labels. Its dev server had logged a forecast failure 5 s after the gate
-started, and another session's gate shared the laptop with it. At 1440x900
-the main machine counted 30 labels there. Run it with `CENSUS=1` to print each
-chart's label count, and do not count a pass whose charts are empty. The same
-day at 1440x900, the laptop failed it once with one overlap, "66°" over "NOW"
-by 3x6px on `deck/d-meteo`, with all 30 labels drawn. It passed on the rerun
-with 30 labels and no overlaps, and the main machine passed it too. On
-November 21, on `a7a176b`, with `CENSUS=1`, the laptop passed 390x844 with 0
-overlapping pairs in 51 s and 1440x900 with 0 in 82 s, `deck/d-meteo`
-drawing 24 and 28 labels. Its dev server logged one forecast failure during
-each size, and the charts were drawn anyway. On November 22, at 1440x900, it
-failed three times with one meteogram hour label off the canvas: DATA's
-12:00 at 10:39 and DECK's 00:00 at 11:05 on the laptop, and DECK's 00:00 at
-11:11 on the main machine, each starting 2-3px left of x = 0. The labels are
-centred on their tick and the edge check kept a tick only 14px in, so it
-failed only while a tick sat 14-17px in, for minutes every 6 or 12 hours.
-Fixed in `619ca1c` (`x - half < 0` in `meteogram()`), with a test; see
-"Every word readable" in the notes. On `619ca1c`, with `CENSUS=1`, the
-laptop passed 390x844 in 35 s and 1440x900 in 79 s, with 0 overlapping pairs
-and 0 labels off the canvas. Those runs were outside the band, so on
-`b32ec96` it was run again inside DECK's next one, at 23:01, when the old
-check would have drawn DECK's 12:00 from about x = -1 (worked out from the
-code, not printed by the gate). With `CENSUS=1` the laptop passed 1440x900
-in 38 s with 0 labels off the canvas, so the fix held there.
+`TOTAL 0 overlapping label pairs` whether it measured 30 labels or none.
+Run it with `CENSUS=1` to print each chart's label count, and do not count
+a pass whose charts are empty.
 
-**`pinch-audit.mjs`'s "the point between the fingers stays put" failed on the
-laptop because the gate measured the map while the view was still sliding
-in.** On November 20, 2026, on commit `f78a3ea`, it failed there twice, about
-50 minutes apart, both times with the same drift: 0.046,0.005 degrees, against
-a limit of 0.02. A view slides in when it is shown (`.view` in `core.css`:
-from 8px down and scale .995, over 0.32 s). The gate read `#r-map`'s box once,
-3 s after switching to the radar, and aimed every pinch from it. The drift
-fits that box being read before the slide had finished: at the start of the
-slide the map is 9.4px lower and 0.95px further right than where it comes to
-rest. The map's own handler measures when the fingers land, so the off-centre
-pinch zoomed about a point 9px from the one its row checks, and a 2.1x zoom
-moves the checked point by exactly 0.046,0.005. The centred pinches barely
-notice an offset that small, which is why every other row passed. On November
-21 the main machine reproduced the number exactly by reading the box at once
-instead of after 3 s; with the wait it measures 0.000,0.000. **The fix:**
-`pinch()` now measures the box just before each pinch, and the off-centre row
-uses one fresh box for the fingers and for the point it checks. With no wait
-at all the old gate fails at 0.046,0.005 and the new one passes 15 of 15. On
-November 21, on `043564c`, the laptop passed the fixed gate 15 of 15 with both
-`/usr/bin/chromium` and `CHROMIUM=/usr/lib/chromium/chromium`, measuring
-0.000,0.000 on this row each time. Why the laptop's slide had not finished
-after 3 s is not known. A 25x CPU slowdown on the main machine still let it
-finish in time, so the laptop's headless browser must have drawn almost no
-frames in that wait (it had measured 0.000,0.000 at 12:10 the same day, on
-`017c4f6`). One lead: on November 21 a gate's browser on the laptop was
-running with flags no gate passes, `--ozone-platform=wayland` among them, most
-likely added by Arch's `/usr/bin/chromium` wrapper from
-`~/.config/chromium-flags.conf`. `CHROMIUM=/usr/lib/chromium/chromium` runs
-the browser without the wrapper. In the same session the old gate (`c44c1d8`)
-also measured 0.000,0.000 both ways: the slide finished in time that day
-through the wrapper and without it, so that run neither clears nor convicts
-the flags. It was run with Kyle at the laptop. Later that day, on `7586351`
-(the fix plus a CLAUDE.md note), with no other browser running, the laptop
-passed the fixed gate again: 15 of 15 in 151 s, this row included. The old
-gate did not pass every run that day, though: at 12:45, on `c44c1d8`, with
-four other headless browsers already running, it failed this row again at
-0.046,0.005. That evening, at 20:38, the old gate failed this row once more at
-0.046,0.005 through `/usr/bin/chromium`, while two copies of the same test
-were running at once (the other copy's cleanup deleted the shared copy of the
-old gate, so the run without the wrapper never started). On November 22 at
-09:51, with no other gate, dev server or headless browser running, it passed
-0.000,0.000 both ways. So both laptop failures of the old gate since November
-20 came with other headless browsers running, and the one run checked to be
-alone passed. That points at load, but it is not proven: what else was running
-on November 20 is not known. Whether a locked or blank screen stalls the slide
-is still open: the 20:38 failure was measured about two minutes before the
-screen was locked, and hyprlock was never seen running during the 09:51 run.
-On November 23, on `4016649`, with nothing else running, the laptop passed
-the fixed gate 15 of 15 in 131 s, this row at 0.000,0.000, with one forecast
-failure logged during the run.
+**Measure a box just before you use it.** A console view slides in when it
+is shown, so `pinch()` measures its box just before each pinch. The runs
+behind these rules are in the notes under "The whole site on a phone" and
+"Every word readable".
 
 ## 5. How to work here
 
@@ -834,9 +679,9 @@ Go through every line. Say which ones you ran and paste the result lines.
       not only the test output.
 - [ ] No headless browser of mine is still running, and I stopped any server
       I started, unless Kyle is going to look at it.
-- [ ] I updated the matching notes (and this file, if a rule, command, page
-      or folder changed) with what changed and why, including anything I
-      measured and anything I could not verify.
+- [ ] I updated the matching notes with what changed and why, including anything
+      I measured and anything I could not verify. Run results, dates and stories
+      go there. This file changes only when a rule, command, page or folder does.
 - [ ] I did not commit or push. I told Kyle what is ready, where to look
       (URL and window size), what failed or was skipped, and asked.
 
