@@ -68,16 +68,26 @@ called, and build a break from a lick for every two bars.
   chart keep to one line. While choruses are traded a long name ends in an ellipsis
   on a phone, and the menus above say the same. On two lines, the switch that was
   just pressed went down 22 px.
-- **The chart is no part of the reader's place.** It is always at the top, so a phone
-  turned by someone reading under it used to go back up to where the chart belongs.
-  Of 68 places down the jam's card, a phone of 390x844 turned and turned back had lost
-  14, by up to 3,719 px. Since December 31, 2026 `note()` in `page.js` leaves the chart
-  out, and it loses none. One turn can still put the line being read out of sight:
-  behind the chart when turned upright (10 of 33 places, by up to 149 px), 2 of 68 when
-  turned sideways (by up to 22 px), and 7 of 40 on a tablet of 768x1024.
-- **Two lines are spoken by a screen reader when they are written**: the sentence about
-  the key and whose turn it is. `app.js` writes them only when the words change.
-  Before, "The banjo's turn" was written again on every beat.
+- **The chart is no part of the reader's place, except right where it belongs.** It is
+  always at the top, so a phone turned by someone reading under it used to go back up to
+  where the chart belongs. Of 68 places down the jam's card, a phone of 390x844 turned
+  and turned back had lost 14, by up to 3,719 px. Since December 31, 2026 `note()` in
+  `page.js` leaves out what is in the chart, and it loses none. But a phone held sideways
+  does not keep the chart at the top, so someone who was watching it lost it. Since
+  January 1, 2027 the block that holds the chart is the place until the reader is 100 px
+  past it. Further down the line being read is kept and the chart scrolls away, because
+  a sideways screen is too low for both.
+- **A line read with no chart over it must not come out behind the chart** when the phone
+  is turned upright, so `keep()` puts it under the chart. One turn can still put what is
+  being read out of sight: 4 of 34 places when turned upright (what stands just over the
+  line that is kept, by up to 57 px; it was 10, by up to 149), 1 of 68 when turned
+  sideways (by 22 px), and 7 of 40 on a tablet of 768x1024 (by up to 34 px).
+- **Four lines are spoken by a screen reader when they are written**: the sentence about
+  the key and whose turn it is, from `app.js`, and on every page with tabs the tempo in
+  the bar and the words under the tab in hand, from `page.js`. They are written only when
+  the words change. Before, "The banjo's turn" was written again on every beat, and the
+  tempo and the words under the tab at every Play and Stop. The browser check counts
+  every line on the blues page that has `aria-live`, so a fifth would be noticed.
 - **A bass note is made when it is first due, while the music plays**, so it must be
   quick to make. An overtone that is 80 dB down is left off from there, which took a
   note from 13 ms to 7 on the main computer. Before, with the browser slowed six
@@ -161,15 +171,14 @@ node banjo/tests/bites.cjs            # plants 3,293 mistakes, one at a time: ov
   sound. On December 31, 2026 that part was run on copies of the site with 48
   mistakes planted in `app.js`, `page.js` and `banjo.css`, one at a time, and it
   caught every one: a row that also failed on an untouched copy in the same round
-  did not count. Only `banjo.test.cjs` has such a runner in the repo.
+  did not count. On January 1, 2027 the rows for a turned phone and for the spoken lines
+  caught eight more in `page.js` the same way. Only `banjo.test.cjs` has such a runner in
+  the repo.
 - That check records the sound in two places, with a script of its own that the
   site's content policy refuses. So it puts the policy aside for those two pages.
   Until it did, it stopped there on the live site, twice on December 31, 2026.
 - Run that check alone. With ten browsers at once the light was up to 77 ms late,
   and the rule is 45. Alone it was at most 21 ms.
-- Two rows for a turned phone could fail where type is wider than on the main computer.
-  Turned upright, their lines land 230 to 240 px down, and the jam's chart above them
-  can be 242 px tall.
 - On a phone the check lets the light be out of sight in one frame of ten, while the
   page glides to the next row. The worst in the whole check was 7 frames of 318. On
   shorter phones than the check tries there is less room, and it was more: 10% of

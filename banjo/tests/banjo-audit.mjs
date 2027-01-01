@@ -674,6 +674,31 @@ try {
       row(all.every(p => p.ok), `${path} turned from ${w}x${h}, ${own === 'auto' ? 'with' : 'without'} the browser's own anchoring: each thing looked for is still on the screen, and back in place when turned back`, all.map(p => p.say).join(' · '));
     }
   }
+  // An upright phone keeps this page's chart at the top of the screen, and one held sideways lets it scroll away. Where the chart belongs, and a
+  // little past that, it is the chart that is watched, so all twelve boxes have to be on the screen after a turn.
+  const watched = async (...pasts) => {
+    const out = [], look = () => b.E(`(() => { const low = document.querySelector('.transport').getBoundingClientRect().top, z = [...document.querySelectorAll('#chart li')].map(e => e.getBoundingClientRect()); return { seen: z.filter(r => r.top > -2 && r.bottom < low).length, y: Math.round(scrollY) }; })()`);
+    for (const past of pasts) {
+      await b.E(`scrollTo(0, document.querySelector('.round').getBoundingClientRect().top + scrollY + ${past})`); await drawn();
+      const was = await look(); await turn(844, 390); const now = await look(); await turn(390, 844); const back = await look();
+      out.push({ ok: was.seen === 12 && now.seen === 12 && Math.abs(back.y - was.y) <= 2, say: `${past} px past: ${was.seen} boxes, turned ${now.seen}, back ${back.y - was.y} px off` });
+    }
+    return out;
+  };
+  // What is read at the top of a phone held sideways has no chart over it, and must not come out behind the chart.
+  const beneath = async () => { await turn(844, 390); const all = await turned(844, 390, ['h3', 'measure 5', 'measure 9', '.outside'].map(what => ['lick-blues-jam', what])); await turn(390, 844); return all; };
+  const says = all => all.map(p => p.say).join(' · ');
+  await open(BASE, BLUES, 390, 844);
+  for (const own of ['auto', 'none']) {
+    await b.E(`document.documentElement.style.overflowAnchor = '${own}'; true`);
+    const how = `${own === 'auto' ? 'with' : 'without'} the browser's own anchoring`, chart = await watched(-15, 0, 30, 60), lines = await beneath();
+    row(chart.every(p => p.ok), `${BLUES} turned from 390x844 with the chart at the top, ${how}: all twelve boxes are still on the screen, and the page is back in place when turned back`, says(chart));
+    row(lines.every(p => p.ok), `${BLUES} turned from 844x390 with a line of the jam at the top, ${how}: it comes out under the chart and not behind it, and is back in place when turned back`, says(lines));
+  }
+  // The page knows the chart by its height. Right where the chart belongs it needs no height to keep it.
+  await b.E(`Object.defineProperty(document.querySelector('.chart-box'), 'offsetHeight', { value: 0 }); true`);
+  const blind = [...await watched(30, 60), ...await beneath()];
+  row(blind.every(p => !p.ok), 'bite: with the chart taken to have no height, a turn a little past it loses the chart, and every one of those lines comes out behind it', says(blind));
   // A title half-way down an upright screen, under plain text put there for this row, which keeps its height when the phone is turned.
   // Keeping that text in the title's stead would lose the title.
   await open(BASE, PAGE, 390, 844);
@@ -1332,16 +1357,23 @@ try {
   await b.click('#trade');
   let turns8 = await trades(6000);
   row(fair(turns8), 'while choruses are traded every second one is the reader’s: the words say so, the banjo is silent, only an outline goes along, the bass plays on, and the box of the one measure that goes round is the next one too', turnsOf(turns8));
-  // A screen reader may speak a line again each time it is written, the same words too. None is run here: this counts how often the page writes new words, and how often the same ones.
-  const writes = async (id, act) => {
-    await b.E(`(() => { const e = document.getElementById('${id}'), n = window.__writes = { fresh: 0, again: 0 }; let was = e.textContent; (n.eye = new MutationObserver(() => { n[e.textContent === was ? 'again' : 'fresh']++; was = e.textContent; })).observe(e, { childList: true, characterData: true, subtree: true }); return true; })()`);
+  // A screen reader may speak a line again each time it is written, the same words too. None is run here: this counts how often the page writes new words
+  // in each line it has made live, and how often the same ones.
+  const writes = async act => {
+    await b.E(`(() => { window.__writes = [...document.querySelectorAll('[aria-live]')].map(e => { let was = e.textContent; const n = { line: e.id || e.className || 'tempo', fresh: 0, again: 0 }; (n.eye = new MutationObserver(() => { n[e.textContent === was ? 'again' : 'fresh']++; was = e.textContent; })).observe(e, { childList: true, characterData: true, subtree: true }); return n; }); return true; })()`);
     await act();
-    return b.E('(() => { const { eye, fresh, again } = __writes; eye.disconnect(); return { fresh, again }; })()');
+    return b.E('__writes.map(({ eye, ...n }) => { eye.disconnect(); return n; }).filter(n => n.fresh || n.again)');
   };
-  const spoken = [await writes('turn', () => wait(3000)), await writes('set-up', async () => { for (const what of ['melodic', 'scruggs', 'answer']) await push(`[data-preset="${what}"]`); await choose(KEY, 'A'); await choose(KEY, 'G'); })], tally = l => l.map(x => `${x.fresh} new, ${x.again} the same`).join(' · ');
-  row(spoken[0].fresh > 2 && spoken[1].fresh === 2 && spoken.every(x => !x.again), 'whose turn it is and the sentence about the key are written only when the words change, so that a screen reader has no cause to repeat them', tally(spoken));
-  const echoed = await writes('set-up', () => b.E(`(() => { const e = document.getElementById('set-up'); e.textContent = e.textContent; return true; })()`));
-  row(echoed.again === 1, 'bite: the same words written again are caught', tally([echoed]));
+  const spoken = await writes(async () => {
+    await wait(3000);
+    for (const what of ['melodic', 'scruggs', 'answer']) await push(`[data-preset="${what}"]`);
+    await choose(KEY, 'A'); await choose(KEY, 'G');
+    // Stop, Play again, and + at the top speed change none of the words. − and a second measure do.
+    for (const what of [play(JAM), play(JAM), '.transport .speed button:last-child', '.transport .speed button:first-child', `#lick-${JAM} .pad[data-measure="1"]`]) await b.click(what);
+  }), fresh = Object.fromEntries(spoken.map(n => [n.line, n.fresh])), tally = l => l.map(n => `${n.line}: ${n.fresh} new, ${n.again} the same`).join(' · ');
+  row(spoken.length === 4 && fresh.turn > 2 && fresh['set-up'] === 2 && fresh.tempo === 1 && fresh['small hint'] === 1 && spoken.every(n => !n.again), 'whose turn it is, the sentence about the key, the tempo in the bar and the words under the tab are written only when the words change, so that a screen reader has no cause to repeat them', tally(spoken));
+  const echoed = await writes(() => b.E(`(() => { const e = document.getElementById('set-up'); e.textContent = e.textContent; return true; })()`));
+  row(echoed.some(n => n.line === 'set-up' && n.again === 1), 'bite: the same words written again are caught', tally(echoed));
   await b.E('BanjoSound.stop(); BanjoSound.yours = () => false; true');
   turns8 = await trades(4000);
   row(!fair(turns8), 'bite: words that never change are caught', turnsOf(turns8));

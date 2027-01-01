@@ -33,11 +33,13 @@
     const set = { tempo: 60, loop: false, part: null, countIn: true, follow: true };
     const tabs = [], range = el('input'), rest = el('span', 'small');
     range.type = 'range'; range.id = 'tempo'; range.min = '30'; range.max = '180'; range.step = '2'; range.value = String(set.tempo);
+    // A screen reader may speak a live line again each time it is written, the same words too.
+    const say = (line, words) => { if (line.textContent !== words) line.textContent = words; };
     function show() {
         set.tempo = Number(range.value);
         // A screen reader says the bar's number after − and +. The slider says its own.
         number.setAttribute('aria-live', document.activeElement === range ? 'off' : 'polite');
-        document.querySelectorAll('.speed b').forEach(b => { b.textContent = set.tempo; });
+        document.querySelectorAll('.speed b').forEach(b => say(b, String(set.tempo)));
         document.querySelectorAll('.check.loop input').forEach(box => { box.checked = set.loop; });
         rest.textContent = ' · four notes to a click · ' + set.tempo * 2 + ' as written';
         range.setAttribute('aria-valuetext', set.tempo + ' clicks a minute');
@@ -159,29 +161,38 @@
     // place is noted at every scroll. A row is noted by its measure, because a turn changes the rows.
     const root = document.documentElement, top = e => e.getBoundingClientRect().top;
     const widths = () => [root, ...tabs.map(t => t.pre)].map(e => e.clientWidth).join();
+    // The blues page keeps its chart of the twelve bars at the top of the screen, over the rest of the jam. This is how much of the screen it takes
+    // from a thing under it. On a screen too short for both, the chart scrolls away and takes none.
+    const over = e => { const chart = e.parentNode?.closest('.round')?.firstElementChild; return chart && getComputedStyle(chart).position === 'sticky' ? chart.offsetHeight : 0; };
     let drawnFor = '', at = 0, place = null;
     function note() {
         // Until the tabs are drawn for a new width, a scroll is the browser's own. So is one of less than two pixels.
         if (widths() !== drawnFor || Math.abs(window.scrollY - at) < 2) return;
         at = window.scrollY;
-        // Only the sections on this screen and the next: the longest page has 750 things to look through. And not the blues page's chart:
-        // stuck to the top of the screen, it is there wherever the reader is, and a turn would take them back to where it belongs.
+        // Only the sections on this screen and the next: the longest page has 750 things to look through. And nothing in the blues page's chart:
+        // stuck to the top of the screen, it is there wherever the reader is, and a turn would take them back to where it belongs. But less than
+        // a hundred pixels past that it is the chart that is watched, and on a phone turned sideways it does not stick. So there the block that
+        // holds it, which does not stick either, is the reader's place.
         const near = [...document.querySelectorAll('main > :not(.transport)')]
             .filter(e => e.getBoundingClientRect().bottom > 0 && top(e) < 2 * window.innerHeight)
-            .flatMap(e => [...e.querySelectorAll('h2, h3, p, li, tr, .tab span')]).filter(e => top(e) > -4 && !e.closest('.chart-box'));
+            .flatMap(e => [...e.querySelectorAll('h2, h3, p, li, tr, .tab span, .round')])
+            .filter(e => top(e) > (e.matches('.round') && over(e.firstElementChild) ? -100 : -4) && !e.closest('.chart-box'));
         const e = near.find(n => /^(H|SPAN)/.test(n.tagName) && top(n) < window.innerHeight / 2) || near[0];
         const tab = e && tabs.find(t => t.pre === e.parentNode);
         // The top of the page stays the top.
         place = !e || at <= 0 ? null : {
             e, tab,
             measure: tab && [...tab.pre.children].indexOf(e) * tab.per,
-            down: Math.max(top(e), 0) / window.innerHeight
+            down: top(e) / window.innerHeight,
+            under: over(e)
         };
     }
     function keep() {
         if (!place) return;
-        const { e, tab, measure, down } = place;
-        window.scrollBy(0, top(tab ? tab.pre.children[Math.floor(measure / tab.per)] : e) - down * window.innerHeight);
+        const { e, tab, measure, down, under } = place, line = tab ? tab.pre.children[Math.floor(measure / tab.per)] : e;
+        // What was read with no chart over it must not come out behind the chart.
+        const to = down * window.innerHeight, chart = under ? 0 : over(line);
+        window.scrollBy(0, top(line) - (chart ? Math.max(to, chart) : to));
         at = window.scrollY;
     }
 
@@ -192,10 +203,7 @@
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), tint = el('i', 'lit'), light = el('i', 'lit count');
     let lit = null, shown = null, inPlay = null, along = true, asked = 0;
     const low = () => window.innerHeight - bar.offsetHeight;
-    // The blues page keeps its chart of the twelve bars at the top of the screen over the jam's tab, so there a row is read from under it.
-    // On a screen too short for both, the chart scrolls away.
-    const high = () => { const chart = lit && lit.pre.closest('.card').querySelector('.chart-box'); return chart && getComputedStyle(chart).position === 'sticky' ? chart.offsetHeight : 0; };
-    const inView = e => { const r = e.getBoundingClientRect(); return r.bottom > high() && r.top < low(); };
+    const inView = e => { const r = e.getBoundingClientRect(); return r.bottom > over(e) && r.top < low(); };
     function cover(box, row, [first, many]) {
         const lines = row.textContent.split('\n'), from = lines.findIndex(l => l.startsWith('1 D |')) - 1;
         const r = row.getBoundingClientRect(), each = r.width / T.longest(row.textContent), line = r.height / lines.length;
@@ -207,9 +215,9 @@
     // The row in play and the one after it, where they can be read. The page glides while the row is in view, so that the eye can go
     // along. From out of sight, as back to the top of a loop, it jumps: the music is there already.
     function follow(row, next) {
-        const r = row.getBoundingClientRect();
-        if (r.top >= high() && next.getBoundingClientRect().bottom <= low()) return;
-        window.scrollBy({ top: Math.max(r.top - high() - 12, r.bottom - low()), behavior: inView(row) && !calm.matches ? 'smooth' : 'instant' });
+        const r = row.getBoundingClientRect(), high = over(row);
+        if (r.top >= high && next.getBoundingClientRect().bottom <= low()) return;
+        window.scrollBy({ top: Math.max(r.top - high - 12, r.bottom - low()), behavior: inView(row) && !calm.matches ? 'smooth' : 'instant' });
     }
     function step() {
         asked = requestAnimationFrame(step);
@@ -295,9 +303,9 @@
             pad.setAttribute('aria-label', 'Loop ' + names[m]);
             pad.setAttribute('aria-pressed', String(m >= first && m <= last));
         });
-        here.hint.textContent = names.length < 2 ? '' : !set.part ? 'Press a measure in the tab to loop just that one.'
+        say(here.hint, names.length < 2 ? '' : !set.part ? 'Press a measure in the tab to loop just that one.'
             : first === last ? 'Looping ' + names[first] + '. Press another to stretch the loop to it, or this one again for the whole tab.'
-            : 'Looping ' + names[first] + ' to ' + names[last] + '. Press one to loop it alone.';
+            : 'Looping ' + names[first] + ' to ' + names[last] + '. Press one to loop it alone.');
     }
     // A press is heard: it starts a tab that is not playing.
     function press(m) {
