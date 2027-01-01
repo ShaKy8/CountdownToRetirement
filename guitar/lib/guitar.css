@@ -231,5 +231,7 @@ svg.board [data-key] { cursor: pointer; }
 }
 
 @media (forced-colors: active) {
-    .seg button[aria-pressed="true"], .btn.on { outline: 2px solid CanvasText; }
+    /* A chosen button loses its colours, so it gets a frame, and a second line when the keyboard is on it. Both are inside its edge: a group cuts off what is outside, and the next button's ring may lie there. The banjo's pads have a frame of their own. */
+    [aria-pressed="true"]:not(.pad), .btn.on { outline: 4px solid ButtonText; outline-offset: -4px; }
+    [aria-pressed="true"]:not(.pad):focus-visible, .btn.on:focus-visible { outline: 6px double ButtonText; outline-offset: -6px; }
 }

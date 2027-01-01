@@ -180,31 +180,58 @@ for (const [label, path, settle] of PAGES) {
   /*
    * The ring around the button that the keyboard is on. A group of buttons in
    * the guitar tools cuts off what is outside its own box, and until January
-   * 2027 that was one to three of the ring's four sides. On a pressed button,
-   * which is filled, the ring also needs a colour that shows there.
+   * 2027 that was one to three of the ring's four sides. So did the table that
+   * the mode names are in, and highlighting one family faded the ring on the
+   * other's names. On a pressed button, which is filled, the ring also needs a
+   * colour that shows there.
+   *
+   * In high contrast (forced colours) a chosen button loses its own colours, so
+   * it needs a frame: a whole one, clear of the 5px that the ring of the next
+   * button takes, wider than the button's own border, and different with the
+   * keyboard on it. No chip and no shape is chosen until somebody picks one.
    */
-  let rings = null;
+  let rings = null, frames = null;
   if (/^\/guitar\/./.test(label)) {
+    // How many sides of a button's outline does the box around it hide? A phone's scroll bar lies over the last 4px of a table.
+    const CUT = `const cut=el=>{const s=getComputedStyle(el), box=el.closest('.seg, .scroller');
+      if(!box||getComputedStyle(box).overflowX==='visible') return 0;
+      const w=parseFloat(s.outlineOffset)+parseFloat(s.outlineWidth), r=el.getBoundingClientRect(), q=box.getBoundingClientRect();
+      return [q.left-r.left, q.top-r.top, r.right-q.right, r.bottom-q.bottom+(box.matches('.scroller')?4:0)].filter(d=>d+w>0).length;};
+      const name=el=>el.innerText.trim().split('\\n')[0];`;
     for (const type of ['keyDown', 'keyUp']) await S('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    rings = await E(`(()=>{const out={all:0,bad:[]};
+    rings = await E(`(()=>{${CUT} const out={all:0,bad:[]};
     const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
-    document.querySelectorAll('.seg button').forEach(el=>{
+    document.querySelector('#shared [data-v=major]')?.click();
+    document.querySelectorAll('.seg button, .mname').forEach(el=>{
       el.focus({preventScroll:true});
-      const s=getComputedStyle(el), r=el.getBoundingClientRect(), seg=el.closest('.seg'), box=getComputedStyle(seg), q=seg.getBoundingClientRect();
-      const w=parseFloat(s.outlineOffset)+parseFloat(s.outlineWidth);
-      const cut=box.overflowX==='visible'?0:[q.left-r.left, q.top-r.top, r.right-q.right, r.bottom-q.bottom].filter(d=>d+w>0).length;
-      const ground=/, 0\\)$/.test(s.backgroundColor)?box.backgroundColor:s.backgroundColor;
-      const [hi,lo]=[lum(s.outlineColor),lum(ground)].sort((a,b)=>b-a), ratio=(hi+.05)/(lo+.05);
+      const s=getComputedStyle(el), sides=cut(el);
+      let on=parseFloat(s.outlineOffset)<0?el:el.parentElement;
+      while(/, 0\\)$/.test(getComputedStyle(on).backgroundColor)) on=on.parentElement;
+      const [hi,lo]=[lum(s.outlineColor),lum(getComputedStyle(on).backgroundColor)].sort((a,b)=>b-a), ratio=(hi+.05)/(lo+.05);
       out.all++;
-      if(s.outlineStyle==='none'||cut||ratio<3)
-        out.bad.push(el.textContent.trim()+(s.outlineStyle==='none'?' has none':cut?' loses '+cut+' sides':' at '+ratio.toFixed(1)+':1'));});
+      if(s.outlineStyle==='none'||sides||s.opacity<1||ratio<3)
+        out.bad.push(name(el)+(s.outlineStyle==='none'?' has none':sides?' loses '+sides+' of 4 sides':s.opacity<1?' is faded':' at '+ratio.toFixed(1)+':1'));});
+    return out;})()`);
+
+    await S('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    frames = await E(`(()=>{${CUT} const out={all:0,bad:[]};
+    document.querySelector('.chip, .link')?.click(); document.activeElement.blur();
+    document.querySelectorAll('[aria-pressed=true]').forEach(el=>{
+      const s=getComputedStyle(el), off=parseFloat(s.outlineOffset), w=off+parseFloat(s.outlineWidth), sides=cut(el), r=el.getBoundingClientRect();
+      const near=[...document.querySelectorAll('button')].some(o=>{const q=o.getBoundingClientRect();
+        return o!==el&&q.width&&Math.max(q.left-r.right, r.left-q.right, q.top-r.bottom, r.top-q.bottom)<w+5;});
+      let why=s.outlineStyle==='none'?' has none':sides?' loses '+sides+' of 4 sides':w>0&&near?' lies on the next ring':w<=0&&-off<=parseFloat(s.borderTopWidth)?' lies on its border':s.opacity<1?' is faded':'';
+      const look=()=>s.outline+s.outlineOffset, was=look(); el.focus({preventScroll:true});
+      if(!why&&look()===was) why=' looks the same with the keyboard on it'; el.blur();
+      out.all++;
+      if(why) out.bad.push(name(el)+why);});
     return out;})()`);
   }
 
   const errs = ev.filter(e => e.sessionId === tab.sessionId && e.method === 'Log.entryAdded' && e.params.entry.level === 'error')
     .map(e => e.params.entry.text).filter(t => !/favicon/.test(t));
 
-  rows.push({ label, overflow, small, clipped, rings, errs });
+  rows.push({ label, overflow, small, clipped, rings, frames, errs });
   } catch (err) {
     // A page that cannot answer is a failure with a name, not a hang.
     lg('STALLED', label, err.message);
@@ -223,13 +250,15 @@ for (const r of rows) {
     continue;
   }
   const bad = (r.overflow > 0 ? 1 : 0) + (r.small.length ? 1 : 0)
-    + (r.clipped.length ? 1 : 0) + (r.rings && (!r.rings.all || r.rings.bad.length) ? 1 : 0) + (r.errs.length ? 1 : 0);
+    + (r.clipped.length ? 1 : 0) + (r.rings && (!r.rings.all || r.rings.bad.length) ? 1 : 0)
+    + (r.frames && (!r.frames.all || r.frames.bad.length) ? 1 : 0) + (r.errs.length ? 1 : 0);
   fails += bad;
   console.log(' ', bad ? 'FAIL' : 'PASS', r.label);
   console.log(`      horizontal overflow  ${r.overflow}px`);
   console.log(`      touch targets        ${r.small.length ? r.small.join(', ') : 'none'}`);
   console.log(`      hard-clipped text    ${r.clipped.length ? r.clipped.join(' | ') : 'none'}`);
   if (r.rings) console.log(`      keyboard ring        ${r.rings.bad.length ? r.rings.bad.join(', ') : `whole on ${r.rings.all} buttons`}`);
+  if (r.frames) console.log(`      high contrast frame  ${r.frames.bad.length ? r.frames.bad.join(', ') : `whole on ${r.frames.all} chosen buttons`}`);
   console.log(`      console errors       ${r.errs.length}${r.errs.length ? ' -> ' + r.errs[0].slice(0, 80) : ''}`);
 }
 console.log('\n ', fails ? `${fails} check(s) failing` : 'all pages clean');

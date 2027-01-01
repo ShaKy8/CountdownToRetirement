@@ -1254,13 +1254,32 @@ error about rebasing that has nothing to do with what actually went wrong.
 and `/weather/` at 390x844 and checks four things per page. Run it at 320x700
 too — the narrowest phones still in use are where things break.
 
-**On the four guitar tools it checks a fifth thing, since January 1, 2027:** the
-ring around the button that the keyboard is on. A group of buttons there (`.seg`)
-cuts off what is outside its box, which was one to three of the ring's four
-sides, so the ring is now drawn inside the button, and on a pressed one in the
-colour of its text (the accent is 2.9:1 there). The check wants all four sides
-and 3:1. It looks at the groups only: the seven mode names on `/guitar/modes/`
-lose a side or two to another box (at 1280x800), and that is not fixed.
+**On the four guitar tools it checks two more things, since January 1, 2027.**
+The first is the ring around the button that the keyboard is on. It has to be
+whole, 3:1 and not faded. A group of buttons there (`.seg`) cuts off what is
+outside its box, which was one to three of the ring's four sides, so the ring is
+now drawn inside the button, and on a pressed one in the colour of its text (the
+accent is 2.9:1 there). On `/guitar/modes/` the box around the table cut off the
+ring's left side on all seven mode names, and the bottom on the last. That box
+now has 6px of room at the left and 10px at the bottom, and its margin takes the
+same away, so nothing on the page moves. It takes 10px because a phone's scroll
+bar lies over the last 4, where the ring read 2.3:1. Highlighting one family
+faded the ring on the other's names to 1.5:1, so a name with the keyboard on it
+is not faded now. One case is left: when somebody has scrolled the table a little
+sideways on a phone, the browser leaves it there as the keyboard reaches a name,
+and the left side of that name and of its ring is out of sight.
+
+The second is high contrast (Windows' contrast themes, `forced-colors` in CSS),
+which takes away the colours that show which button is chosen. Only the groups had
+a frame there, and their box cut it off. Every chosen button now has a 4px frame
+inside its edge, which turns into a double line when the keyboard is on it.
+Simpler frames failed: outside the button it lies where the ring of the next one
+goes (the mode names are 5px apart, the mode rows 6, and so are the shapes on a
+phone), at 2px it hides on a shape's own 2px border, and when it stays the same
+with the keyboard on it, nothing shows where you are. The rule is in `guitar.css`,
+so on the banjo pages the star, the blues page's presets and Stop have the frame
+too. The banjo's pads keep their own. The check does not open the banjo pages. All
+of this was seen in Chromium's imitation of high contrast, not on Windows.
 
 **Touch targets are judged by WCAG 2.5.8, not by a flat 44px.** 24x24 CSS px
 always, and 44x44 only where another target sits within 12px. A flat 44 would

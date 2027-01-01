@@ -8,9 +8,11 @@
   <meta name="theme-color" content="#15142a" media="(prefers-color-scheme: dark)">
   <title>Mode Ladder — BranyonTech</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-  <link rel="stylesheet" href="../lib/guitar.css?v=72f9d3429c">
+  <link rel="stylesheet" href="../lib/guitar.css?v=9d9f03fcbf">
   <style>
     .ladder-wrap { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+    /* Room for the keyboard's ring around a mode name, which this box would cut off. Nothing moves. A phone's scroll bar lies over the last 4px. */
+    .ladder-wrap .scroller { margin: 0 0 -10px -6px; padding: 0 0 10px 6px; }
     .rail { border-radius: 12px; background: linear-gradient(to bottom, #f2b53c, #2b2f6b); position: relative; min-height: 200px; }
     .rail span { position: absolute; left: 50%; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; font: 700 0.64rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
     .rail .t { top: 10px; } .rail .b { bottom: 10px; }
@@ -29,6 +31,8 @@
     .cell.dropped::after { content: "↓"; position: absolute; top: 1px; right: 4px; font-size: 0.7rem; color: var(--flavor); }
     .cell.playing { background: var(--flavor); color: #fff; }
     .row-dim { opacity: 0.38; }
+    .mname:focus-visible { opacity: 1; }
+    @media (forced-colors: active) { .mname[aria-pressed="true"] { opacity: 1; } }
     .keyrow { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
     .keyrow i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; vertical-align: -2px; margin-right: 6px; }
     .mode-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
