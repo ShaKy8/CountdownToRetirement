@@ -40,4 +40,22 @@ If failures recur, use the new phase logs:
 
 For persistent TCP failures, compare runs' timestamps, runner regions and destination addresses. Obtain the affected runner's public egress IP from the infrastructure provider (or one bounded request to a non-CelesTrak IP-echo service), then ask CelesTrak to check its firewall/server logs. A known egress IP on a self-hosted or static-IP runner is an escalation option if evidence confirms a source-IP/path problem, not an automatic fix or a way around rate limits. No infrastructure migration is included here.
 
+## Three failed runs in a row, November 20, 2026
+
+Moved from `CLAUDE.md`, word for word. "The rule above" is the one in its mistake 16: never re-dispatch the workflow to clear a failure.
+
+On November 20, three scheduled runs in a row failed at "Fetch
+elements", each in a different way, and none was the code's fault. At
+13:15 UTC every TCP connect timed out (CelesTrak or the route to it); at
+21:53 `starlink` got a 403 after the other four groups had passed; at
+03:17 on the 21st `stations` got a 500. The 03:34 success ran the same
+commit as the first failure. GitHub started the 2-hour cron only every
+5 to 10 hours, so the snapshot went 32 hours without an update. At
+Kyle's request the workflow was dispatched by hand at 11:40 UTC on the
+21st, after the cooldown had expired, and all five groups fetched and
+published. That shows CelesTrak had recovered, not that a dispatch
+fixes anything: the rule above stands. `gh run view --log-failed`
+printed nothing for these runs. The full log came from
+`gh api repos/ShaKy8/CountdownToRetirement/actions/jobs/<id>/logs`.
+
 References: [CelesTrak policy](https://celestrak.org/usage-policy.php), [GP data documentation](https://celestrak.org/NORAD/documentation/gp-data-formats.php), [GitHub runner network troubleshooting](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows), [Node connection events](https://github.com/nodejs/node/blob/main/doc/api/net.md).
