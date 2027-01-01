@@ -1351,6 +1351,24 @@ test('single-string: the words over the closed scale give each fret its finger, 
     for (const x of PAGES['single-string']) if (x !== l) assert.doesNotMatch(x.use, /(little|ring|index|middle) finger (at|on|frets)|the (index|middle|ring) at \d|fretting finger/, x.id);
 });
 
+test('blues: five tabs say which fingers fret them or where the hand stays, as Kyle plays them, and the frets are the ones in the tab', () => {
+    // What each says, and the strings and frets of the notes it is about, in the measure they are in.
+    const SAYS = {
+        'mel-down': ['The index takes fret 5, the middle finger fret 6 and the little finger fret 8.', 0, [[2, 6], [3, 5], [4, 8]]],
+        'ss-up-down': ['Keep the hand at fret 5 when the line goes up to fret 8.', 0, [[3, 5], [2, 5], [1, 5], [1, 7], [1, 8], [1, 7], [1, 5], [2, 5]]],
+        'mel-fall': ['The little finger takes B♭, the 4th string at fret 8, both times.', 0, [[2, 5], [3, 5], [4, 8], [4, 8]]],
+        'ss-call-c': ['Keep the hand at fret 5 there, and stretch for that B♭, the 1st string at fret 8.', 1, [[3, 5], [2, 5], [1, 5], [1, 8], [1, 5]]],
+        'mel-four': ['In the second bar the index takes the notes at fret 5, and the ring finger both notes at fret 7.', 1, [[3, 5], [2, 5], [1, 7], [2, 7], [3, 5]]]
+    };
+    for (const [id, [words, bar, held]] of Object.entries(SAYS)) {
+        const l = named('blues-' + id), fretted = l.tab.split(' | ')[bar].match(/\d\.\d+/g).map(n => n.split('.').map(Number)).filter(n => n[1]);
+        assert.ok(l.use.endsWith(' ' + words), id);
+        assert.deepStrictEqual(fretted, held, id);
+    }
+    // No other tab here was asked about, so no other names a fretting finger. Some do name a picking one.
+    for (const l of BLU) if (!(l.id.slice(6) in SAYS)) assert.doesNotMatch(l.use, /(little|ring) finger|(index|middle|middle finger) takes/, l.id);
+});
+
 test('played: a page with no played tab says so, a page with some says how to tell which, and a page with every tab played says neither', () => {
     // The words a played tab carries under it, which the sentence on the page quotes.
     assert.ok(file('lib/page.js').includes("'Checked on a banjo, ' + lick.played"));

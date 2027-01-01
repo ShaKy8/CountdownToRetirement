@@ -148,6 +148,8 @@ called, and build a break from a lick for every two bars.
   the page.
 - **Bar 8 as a minor chord on the 6 has no source.** The one that was read has a
   seventh chord there. He has not said which tune he knows it from.
+- Five tabs say which fingers fret them, or where the hand stays. Those are Kyle's own
+  answers of January 1, 2027. No source was read for them, and no other tab names any.
 - The joined chorus has no date of its own, so it always says "Tab not yet checked", also now that every part of it has been.
 
 **Clawhammer** is acknowledged on the front page, after the three styles, and not
@@ -206,7 +208,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,323 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,326 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each

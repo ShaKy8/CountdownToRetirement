@@ -3386,7 +3386,10 @@ const BREAKS = [
     ['Played: a slur in a played blues tab changes', 'blues/licks.js', "'t3.3s4 m1.0 t5.0 i2.0 m1.3 t5.0 i2.0 m1.0 |", "'t3.3h4 m1.0 t5.0 i2.0 m1.3 t5.0 i2.0 m1.0 |"],
     ['Played: the blues page says again that no tab has been played', 'blues/index.html', '          <li>A chorus made with the menus', '          <li>No tab on this page has been played on a banjo. Each was worked out on paper.</li>\n          <li>A chorus made with the menus'],
     ['Played: the blues page says again that only some of its tabs have been played', 'blues/index.html', '          <li>A chorus made with the menus', '          <li>Only the tabs marked “Checked on a banjo” have been checked on a banjo. The rest were worked out on paper and checked only against the rules in the page\'s own code.</li>\n          <li>A chorus made with the menus'],
-    ['Played: the joined chorus is said to be checked on a banjo', 'blues/index.html', 'has not been checked on a banjo as a whole', 'has been checked on a banjo as a whole']
+    ['Played: the joined chorus is said to be checked on a banjo', 'blues/index.html', 'has not been checked on a banjo as a whole', 'has been checked on a banjo as a whole'],
+    ['Fingers: a blues tab gives a fret to another finger', 'blues/licks.js', 'The index takes fret 5, the middle finger fret 6', 'The middle finger takes fret 5, the index fret 6'],
+    ['Fingers: a blues tab no longer says where the hand stays', 'blues/licks.js', ' Keep the hand at fret 5 when the line goes up to fret 8.', ''],
+    ['Fingers: a blues tab nobody was asked about names a finger', 'blues/licks.js', 'and a plain forward roll has turned into blues.', 'and a plain forward roll has turned into blues. The ring finger takes fret 3.']
 ];
 
 function run(dir) {
