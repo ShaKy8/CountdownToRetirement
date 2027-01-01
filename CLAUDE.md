@@ -28,7 +28,7 @@ links to things he built:
 | `/elevator/` | Elevator '86: a retro spy arcade game. |
 | `/postcards-in-sound/` | Six chord sketches with synthesised playback. |
 | `/guitar/` | Four guitar theory tools on one shared fretboard. |
-| `/banjo/` | Bluegrass banjo: eight pages on taking a break in Scruggs, single-string and melodic style, the last a twelve-bar blues to jam with, with 237 pieces of tab that play. |
+| `/banjo/` | Bluegrass banjo: eight pages on taking a break in Scruggs, single-string and melodic style, the last a twelve-bar blues to jam with, with 237 pieces of tab that play. Under each a visitor can mark it a favorite, the speed they played it cleanly at, and mastered; `/banjo/practice/` lists their marks. |
 | `/mustang-micro-plus/` | Kyle's 70 amp presets: search, filters, favourites, notes. |
 | `/fish-hatchery/` | A before/after property showcase with 34 photographs. |
 
@@ -100,9 +100,10 @@ ironwing/ asteroids/ elevator/
                   audio.js, app.js (input, menus, storage, loop), styles.css
 guitar/           index.html, lib/{theory.js (pure), board.js, synth.js, guitar.css},
                   pentatonic/ modes/ chord-modes/ caged/ (each index.html + app.js)
-banjo/            index.html, lib/{tab.js, pluck.js (both pure), sound.js, page.js, banjo.css},
+banjo/            index.html, lib/{tab.js, pluck.js, marks.js (all pure), sound.js, page.js, mine.js, banjo.css},
                   scruggs/ single-string/ melodic/ pentatonics/ breaks/ songs/ blues/ (each index.html),
                   licks.js beside each page (the tabs), blues/{jam.js (pure), app.js},
+                  practice/{index.html, collect.js, app.js} (the visitor's own marks),
                   tests/ (never deployed).
                   Its pages load guitar/lib/guitar.css too
 postcards-in-sound/  index.html, app.js, content.json
@@ -116,8 +117,8 @@ scripts/          dev-server.mjs, sync-weather.sh, bake-home.mjs, stamp-assets.m
                   *-audit.mjs (browser gates), *-check.mjs (live checks),
                   fetch-sats.mjs, sats-cooldown.mjs, fetch-storms.mjs,
                   AWS setup scripts, lib/ (chromium.mjs, arcade-browser.mjs, sats-http.mjs, ...)
-tests.js          Main suite (626 tests)
-tests-server.js   Local server suite (120 tests)
+tests.js          Main suite (628 tests)
+tests-server.js   Local server suite (131 tests)
 tests/            node:test files (*.test.cjs, fetch-sats.test.mjs), fixtures/, and
                   elevator-browser.html + .js, a local-only harness that is never deployed
 server.js         Original static server with security headers (runs as a systemd service)
@@ -518,7 +519,7 @@ tag mark the commit before each recent release; leave them alone.
 - **Storage keys and record shapes are permanent.** `oneputt.v1`,
   `slingshot.v1`, `starfall.v1`, `ironwing-v1`, `elevator86.best`,
   `elevator86.muted`, `mmp-presets-v1`, `postcards-in-sound-v1`,
-  `branyon.sky.v1`, `atmos.v1` (the console's saved place, favourites and
+  `banjo.v1`, `branyon.sky.v1`, `atmos.v1` (the console's saved place, favourites and
   settings), `atmos.sats.v1`, `retirementDate`. Renaming one throws away what
   a visitor saved.
 - **Call the API by absolute path:** `/weather/api/bundle`, never

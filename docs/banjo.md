@@ -6,7 +6,8 @@ melodic (Keith). Eight pages: the front page, one for each style, the pentatonic
 scales, building a break, the songs (five songs and three fiddle tunes, each as
 its bare melody and then in all three styles) and a twelve-bar blues to jam
 with. They hold 237 pieces of tab. Under each are Play, the speed and Loop. The bar at the bottom of the screen has
-the same speed and Loop again, a slider for the speed, and the count-in.
+the same speed and Loop again, a slider for the speed, and the count-in. A ninth
+page, `/banjo/practice/`, lists what the reader has marked.
 
 Kyle asked for the homepage link on December 30, 2026: "Learn banjo", in the
 Music group after the guitar, and on the 404 page too.
@@ -33,10 +34,47 @@ Music group after the guitar, and on the 404 page too.
   reader back in place when a phone is turned. A tab that breaks a rule is not
   drawn or played: the page says what is wrong with it. `BanjoPage.change()` puts
   other notes in a tab that is on the page, and refuses any that break a rule.
+- `lib/marks.js` and `lib/mine.js`: the reader's own marks. See below.
 - `lib/banjo.css`, on top of `/guitar/lib/guitar.css`. All eight pages load that
   one too, so a change to it changes them.
 - `licks.js`, one beside each `index.html`: the tabs, one record each. The front
   page's are copies, and a test holds them to the originals.
+
+## The reader's own marks
+
+Kyle asked on January 1, 2027 to keep track of what he has played and mastered, and
+to mark the licks and breaks he likes. He tried a throwaway on the Scruggs page and
+kept its three controls as they were. Under every tab: **Favorite**, **Clean at**
+with the page's speed on it, and **Mastered**. Not a rating from 1 to 5, and not a
+tick for "played": the speed says more.
+
+- `lib/marks.js`: the rules, with no page, clock or storage in it. `lib/mine.js`
+  draws the controls and is the only banjo file that stores anything. It loads after
+  `page.js`, and `page.js` knows nothing of it.
+- **"Clean at" keeps the best speed and the day of the last clean run.** A slower run
+  moves only the day. Undo takes back the last press, until something else is marked.
+  Pressing Play is listening, so it marks nothing. Mastered is his to say, at any speed.
+- **The key is `banjo.v1`**: `{ "tab's id": { fav, mastered, best, last } }`, with only
+  what is set. So a tab's `id` may never change or be dropped, and a test holds them.
+- **The marks stay in one browser.** He practises with one device and did not need them
+  moved to another. `localhost` and the live site each have their own.
+- **They are not `played`.** That is the day he checked that a tab is right, and every
+  visitor sees it. The two labels said "Not yet played" and "Played and checked on",
+  which read oddly beside a reader's own "last played today". They are now "Tab not yet
+  checked" and "Checked on a banjo,".
+- The front page's ten copies name the tab they are copies of (`of`), and a mark on
+  one is a mark on the other. The pinch is one measure of a longer tab and has its own.
+  So there are 227 tabs to mark, and not 237.
+- The jam's joined chorus has no controls (`joined`): it is another tab at every choice.
+- **`practice/`** loads the tabs of every page. `collect.js` is there because each
+  `licks.js` writes the same name, `BanjoLicks`. It lists what is being worked on and
+  what is mastered, the one left longest first, the favorites by place in a break, and
+  a table of how many are mastered in each place and style. All of it is worked out from
+  the marks each time. If a page's tabs do not load, it says its counts are not complete.
+- A browser that refuses storage still has the buttons, and the page says that the
+  marks will not last.
+- The line under the controls is a `<div>`: `page.js` takes a `<p>` for the reader's
+  place, and a hidden one measures as being at the top of the screen.
 
 ## The blues page
 
@@ -110,7 +148,7 @@ called, and build a break from a lick for every two bars.
   the page.
 - **Bar 8 as a minor chord on the 6 has no source.** The one that was read has a
   seventh chord there. He has not said which tune he knows it from.
-- The joined chorus has no date of its own, so it always says "Not yet played".
+- The joined chorus has no date of its own, so it always says "Tab not yet checked".
 
 **Clawhammer** is acknowledged on the front page, after the three styles, and not
 taught. He asked for that too.
@@ -120,7 +158,7 @@ taught. He asked for that too.
 - **It is for playing.** Every section that teaches opens with tab.
 - **A tab carries the day he played it on a banjo** (`played`). Change its notes,
   chords, fingers or length, and that date comes off until he has played it
-  again. Without one the page marks the tab "Not yet played" and shows `from`
+  again. Without one the page marks the tab "Tab not yet checked" and shows `from`
   (where the notes came from) and `ask` (what to listen for).
 - **Old tunes, and he approves each one.** The melody comes from a named print
   older than 1929. Stock licks need his approval too. Everything else is written
@@ -168,7 +206,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,293 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,318 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
@@ -187,6 +225,12 @@ node banjo/tests/bites.cjs            # plants 3,293 mistakes, one at a time: ov
   did not count. On January 1, 2027 the rows for a turned phone and for the spoken lines
   caught eight more in `page.js` the same way. Only `banjo.test.cjs` has such a runner in
   the repo.
+- Its part on the reader's marks was added on January 1, 2027: the controls on all eight
+  pages at three sizes, each button pressed, a mark made on a copy, the practice page's
+  lists, table and links, and a browser that refuses storage. The 25 mistakes planted for
+  marks in `bites.cjs`, and the older entries whose words changed with the two labels,
+  were each run and caught that day. The rest of `bites.cjs` was not run again: only that
+  each of its entries still finds the line it breaks.
 - A row that starts with "bite:" breaks one thing on purpose, to show that the check would
   notice. So it has to fail when nothing is broken. Until January 1, 2027 "words that never
   change are caught" did not: it saw 4 turns and the rule wants 6, so it passed whatever

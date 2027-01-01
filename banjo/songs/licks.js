@@ -33,7 +33,7 @@
  * note, and its chords to the reading of the page they come from.
  *
  * `played` is the date Kyle played the lick on a banjo and said it is right.
- * Until then the page marks it "not yet played" and shows `from` and `ask`.
+ * Until then the page marks it "tab not yet checked" and shows `from` and `ask`.
  *
  * Every id starts "brk-", as the ones on the page on building a break do:
  * all but Will the Circle Be Unbroken and the three fiddle tunes were written

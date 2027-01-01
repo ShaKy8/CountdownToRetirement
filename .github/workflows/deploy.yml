@@ -114,6 +114,7 @@ jobs:
             --include 'banjo/single-string/index.html' --include 'banjo/melodic/index.html' \
             --include 'banjo/pentatonics/index.html' --include 'banjo/breaks/index.html' \
             --include 'banjo/songs/index.html' --include 'banjo/blues/index.html' \
+            --include 'banjo/practice/index.html' \
             --include 'mustang-micro-plus/index.html' \
             --cache-control 'public, max-age=300'
 
@@ -161,7 +162,9 @@ jobs:
             --include 'banjo/melodic/licks.js' --include 'banjo/pentatonics/licks.js' \
             --include 'banjo/breaks/licks.js' --include 'banjo/songs/licks.js' \
             --include 'banjo/blues/licks.js' --include 'banjo/blues/jam.js' \
-            --include 'banjo/blues/app.js' \
+            --include 'banjo/blues/app.js' --include 'banjo/lib/marks.js' \
+            --include 'banjo/lib/mine.js' --include 'banjo/practice/collect.js' \
+            --include 'banjo/practice/app.js' \
             --cache-control 'public, max-age=3600'
 
       - name: Sync weather console

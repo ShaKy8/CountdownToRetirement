@@ -9,6 +9,9 @@
  * `played` follows the original too: the day Kyle marks a tab on its own
  * page, the same date goes in PLAYED below under the copy's id, and the tests
  * hold the two equal.
+ *
+ * `of` is the id of the tab it is a copy of, so that a reader's own marks are
+ * the same on both. The pinch is one measure of a longer tab, and has its own.
  */
 (function (root) {
     'use strict';
@@ -17,7 +20,10 @@
     const PLAYED = { 'hub-phrase': '2026-12-29', 'hub-phrase-scruggs': '2026-12-29', 'hub-phrase-single': '2026-12-29', 'hub-phrase-melodic': '2026-12-29',
         'hub-slide': '2026-12-29', 'hub-hammer': '2026-12-29', 'hub-pull': '2026-12-29', 'hub-pinch': '2026-12-29',
         'hub-hand-scruggs': '2026-12-29', 'hub-hand-single': '2026-12-29', 'hub-hand-melodic': '2026-12-29' };
-    const lick = (id, title, style, job, chords, tab, use, from, ask) => ({ id, title, job, style, scale: 'G major', chords, tab, use, from, ask: ask || '', played: PLAYED[id] || '' });
+    const OF = { 'hub-phrase': 'phrase-bare', 'hub-phrase-scruggs': 'phrase-rolled', 'hub-phrase-single': 'ss-phrase-run', 'hub-phrase-melodic': 'mel-phrase-dressed',
+        'hub-slide': 'move-slide', 'hub-hammer': 'move-hammer', 'hub-pull': 'move-pull',
+        'hub-hand-scruggs': 'roll-forward-reverse', 'hub-hand-single': 'ss-one-string', 'hub-hand-melodic': 'mel-hand-open' };
+    const lick = (id, title, style, job, chords, tab, use, from, ask) => ({ id, title, job, style, scale: 'G major', chords, tab, use, from, ask: ask || '', played: PLAYED[id] || '', of: OF[id] });
 
     const licks = [
         lick('hub-phrase', 'The phrase on its own', 'scruggs', 'melody', PHRASE,

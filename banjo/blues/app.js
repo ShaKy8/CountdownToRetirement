@@ -24,7 +24,7 @@
     let now = { form: 'plain', key: 'G', parts: J.preset(LICKS, 'plain', 'answer') }, set = {};
     const make = to => J.chorus(LICKS, to.form, to.parts, to.key);
     const jam = Object.assign({
-        id: 'blues-jam', title: 'Your chorus', played: '',
+        id: 'blues-jam', title: 'Your chorus', played: '', joined: true,
         use: 'The twelve bars as they are chosen above. Where there is an x, the strings are stopped, so the chord ends short.',
         from: 'Each pattern and lick in it is also further down this page, with a mark of its own. Where two of them meet was checked by this page\'s rules, and not by hand.'
     }, make(now));

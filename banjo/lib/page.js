@@ -95,7 +95,7 @@
             // One label for each style in the order it is played, so a long run of them wraps on a phone and is not cut off.
             const said = T.styles(lick).map(s => STYLE[s]);
             if (mixed && said.every(Boolean)) said.forEach((name, i) => marks.appendChild(el('span', 'pill style', (i ? '→ ' : '') + name)));
-            if (!lick.played) marks.appendChild(el('span', 'pill unplayed', 'Not yet played'));
+            if (!lick.played) marks.appendChild(el('span', 'pill unplayed', 'Tab not yet checked'));
             // The drawing is a picture to a screen reader, which would otherwise read out every dash.
             pre.setAttribute('aria-label', 'Tab. ' + T.say(lick));
             odd.forEach(p => p.remove());
@@ -122,7 +122,7 @@
         slot.appendChild(sheet);
         tell();
         slot.appendChild(row);
-        slot.appendChild(el('p', 'small', lick.played ? 'Played and checked on ' + lick.played + '.' : lick.from + (lick.ask ? ' ' + lick.ask : '')));
+        slot.appendChild(el('p', 'small', lick.played ? 'Checked on a banjo, ' + lick.played + '.' : lick.from + (lick.ask ? ' ' + lick.ask : '')));
         tabs.push(t);
     });
 

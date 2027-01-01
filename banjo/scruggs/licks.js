@@ -5,7 +5,7 @@
  * tab on the page, the spoken version and the sound are all made from it.
  *
  * `played` is the date Kyle played the lick on a banjo and said it is right.
- * Until then the page marks it "not yet played" and shows `from` (where the
+ * Until then the page marks it "tab not yet checked" and shows `from` (where the
  * notes came from) and `ask` (what to listen for). The eight open-string
  * rolls are patterns one method prints, and say so. No lick and no tune here
  * was copied from a tab book or taken note for note from a recording.

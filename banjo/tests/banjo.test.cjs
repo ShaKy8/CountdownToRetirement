@@ -1312,14 +1312,14 @@ test('single-string: the words over the closed scale give each fret its finger, 
 
 test('played: a page with no played tab says so, a page with some says how to tell which, and a page with every tab played says neither', () => {
     // The words a played tab carries under it, which the sentence on the page quotes.
-    assert.ok(file('lib/page.js').includes("'Played and checked on ' + lick.played"));
+    assert.ok(file('lib/page.js').includes("'Checked on a banjo, ' + lick.played"));
     for (const [page, licks] of Object.entries(PAGES)) {
         const html = file(at(page, 'index.html')), done = licks.filter(l => l.played).length, some = done > 0 && done < licks.length, count = s => html.split(s).length - 1;
         assert.strictEqual(count('<li>No tab on this page has been played on a banjo. '), done ? 0 : 1, page);
         // The front page's tabs are copies, so it sends the reader to the page each one came from.
         const rest = page === 'front' ? 'Every tab here is a copy of a tab, or of one measure of a tab, from one of the six pages, and that page says where its notes came from.'
             : (['scruggs', 'single-string', 'melodic'].includes(page) ? 'What is marked “written for this page” was' : 'The rest were') + " worked out on paper and checked only against the rules in the page's own code.";
-        assert.strictEqual(count('<li>Only the tabs marked “Played and checked” have been checked on a banjo. ' + rest + '</li>'), some ? 1 : 0, page);
+        assert.strictEqual(count('<li>Only the tabs marked “Checked on a banjo” have been checked on a banjo. ' + rest + '</li>'), some ? 1 : 0, page);
         // Nothing on a page with every tab played still waits for a banjo, and nothing sends the reader to the line under a tab, which now holds only the day.
         if (done === licks.length) assert.doesNotMatch(html, /for a banjo to say|checked by ear|marked so|as each tab says|tab here says|that page says where/, page);
     }
@@ -2443,7 +2443,7 @@ test('breaks, songs and blues: every section that teaches opens with tab, and ev
             if (!['listen', 'tips', 'sources', 'jam'].includes(id)) assert.ok(tab > 0 && tab < text, page + ': ' + id + ' explains before it plays');
         }
         for (const m of all.matchAll(/href="#([a-z-]+)"/g)) assert.ok(all.includes(' id="' + m[1] + '"'), page + ': ' + m[0]);
-        for (const m of all.matchAll(/href="\.\.\/([a-z-]+)\/(?:#([a-z-]+))?"/g)) assert.ok(m[1] in PAGES && (!m[2] || file(m[1] + '/index.html').includes(' id="' + m[2] + '"')), page + ': ' + m[0]);
+        for (const m of all.matchAll(/href="\.\.\/([a-z-]+)\/(?:#([a-z-]+))?"/g)) assert.ok((m[1] in PAGES || m[0] === 'href="../practice/"') && (!m[2] || file(m[1] + '/index.html').includes(' id="' + m[2] + '"')), page + ': ' + m[0]);
     }
 });
 
@@ -7811,7 +7811,7 @@ test('blues: the jam’s script finds every part of the page it asks for, there 
     const buttons = [...BLU_HTML.matchAll(/data-preset="([a-z-]+)"/g)].map(m => m[1]);
     assert.deepStrictEqual(buttons, [...J.PATTERNS, 'answer', 'scruggs', 'single-string', 'melodic']);
     for (const what of buttons) for (const form of FORM_IDS) assert.strictEqual(J.preset(BLU, form, what).length, 6, what);
-    assert.deepStrictEqual([...BLU_HTML.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]), ['../lib/tab.js', '../lib/pluck.js', 'licks.js', 'jam.js', '../lib/sound.js', 'app.js', '../lib/page.js']);
+    assert.deepStrictEqual([...BLU_HTML.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]), ['../lib/tab.js', '../lib/pluck.js', 'licks.js', 'jam.js', '../lib/sound.js', 'app.js', '../lib/marks.js', '../lib/page.js', '../lib/mine.js']);
 });
 
 // ---- The front page ---------------------------------------------------------------
@@ -7830,6 +7830,8 @@ test('front page: every tab is a tab from another page, note for note, says whic
     assert.strictEqual(Object.keys(COPIES).length + 1, HUB.length);
     for (const l of HUB) {
         const whole = COPIES[l.id], o = named(whole || PINCH_FROM);
+        // A reader's mark on the copy is a mark on the tab itself. The pinch is one measure of a longer tab, and has its own.
+        assert.strictEqual(l.of, whole, l.id + ' is marked as another tab');
         if (whole) assert.deepStrictEqual([l.tab, l.chords, l.job], [o.tab, o.chords, o.job], l.id + ' is not ' + whole);
         else {
             assert.strictEqual(l.id, 'hub-pinch');
@@ -7930,7 +7932,7 @@ test('front page: every section that teaches opens with tab, the card that expla
     const out = [...HUB_HTML.matchAll(/href="([a-z-]+)\/(?:#([a-z-]+))?"/g)];
     assert.ok(out.length >= 30, 'only ' + out.length + ' links to the other pages were read');
     for (const m of out) {
-        assert.ok(m[1] !== 'front' && m[1] in PAGES, m[0]);
+        assert.ok(m[1] !== 'front' && (m[1] in PAGES || m[0] === 'href="practice/"'), m[0]);
         if (m[2]) assert.ok(file(m[1] + '/index.html').includes(' id="' + m[2] + '"'), m[0] + ' lands nowhere');
     }
     // Every other way off the page is a source, the site's own front page, or a file the page loads.
@@ -7993,7 +7995,7 @@ test('every source a page cites is in its list, and every source in the list is 
 });
 
 test('the pages obey the site policy: no inline script, no handler attributes, nothing loaded from another host', () => {
-    for (const page of Object.keys(PAGES).map(p => at(p, 'index.html'))) {
+    for (const page of [...Object.keys(PAGES), 'practice'].map(p => at(p, 'index.html'))) {
         const html = file(page);
         for (const m of html.matchAll(/<script\b([^>]*)>/g)) assert.match(m[1], /\ssrc="(\/|\.\.\/|[a-z])[^":]*"\s+defer/, page + ': ' + m[0]);
         assert.doesNotMatch(html, /\son[a-z]+\s*=/i, page + ' has a handler attribute');
@@ -8002,12 +8004,117 @@ test('the pages obey the site policy: no inline script, no handler attributes, n
 });
 
 test('no page still says it is a draft, or stays out of search engines', () => {
-    for (const name of [...Object.keys(PAGES).map(p => at(p, 'index.html')), 'lib/page.js']) assert.doesNotMatch(file(name), /\bdraft|not published|not linked from|data-unplayed|name="robots"/i, name);
+    for (const name of [...[...Object.keys(PAGES), 'practice'].map(p => at(p, 'index.html')), 'lib/page.js']) assert.doesNotMatch(file(name), /\bdraft|not published|not linked from|data-unplayed|name="robots"/i, name);
 });
 
-test('the rules files know nothing of the page, the network or storage, and no banjo file stores anything', () => {
-    for (const name of ['lib/tab.js', 'lib/pluck.js', 'blues/jam.js', ...Object.keys(PAGES).map(p => at(p, 'licks.js'))]) {
+test('the rules files know nothing of the page, the network or storage, and only lib/mine.js stores anything', () => {
+    for (const name of ['lib/tab.js', 'lib/pluck.js', 'lib/marks.js', 'blues/jam.js', ...Object.keys(PAGES).map(p => at(p, 'licks.js'))]) {
         assert.doesNotMatch(file(name), /document\.|localStorage|sessionStorage|fetch\(|AudioContext|setTimeout|Math\.random|Date\./, name);
     }
-    for (const name of ['lib/sound.js', 'lib/page.js', 'blues/app.js']) assert.doesNotMatch(file(name), /localStorage|sessionStorage|fetch\(|innerHTML/, name);
+    for (const name of ['lib/sound.js', 'lib/page.js', 'blues/app.js', 'practice/collect.js', 'practice/app.js']) assert.doesNotMatch(file(name), /localStorage|sessionStorage|fetch\(|innerHTML/, name);
+    assert.doesNotMatch(file('lib/mine.js'), /sessionStorage|fetch\(|innerHTML/);
+    // Each look at the storage can throw, and a page has to go on without it.
+    for (const line of file('lib/mine.js').split('\n').filter(l => l.includes('localStorage'))) assert.match(line, /^\s*try \{ .*localStorage.* \} catch \{ keeps = false; \}$/, line);
+});
+
+// ---- The reader's own marks --------------------------------------------------------
+
+const M = require('../lib/marks.js');
+const STYLE_IDS = ['scruggs', 'single-string', 'melodic'];
+// The practice page's tabs, in the order it loads them.
+const PRACTICE_HTML = file('practice/index.html');
+const SHEETS = Object.keys(PAGES).map(page => at(page, 'licks.js'));
+const tabsOf = pages => pages.flatMap(page => PAGES[page].map(l => ({ lick: l, page: page === 'front' ? 'banjo' : page })));
+const TABS = tabsOf(Object.keys(PAGES));
+const BLUES_IDS = [
+    'blues-vamp', 'blues-vamp-six', 'blues-boogie', 'blues-boogie-turn', 'blues-roll', 'blues-roll-six', 'blues-vamp-e', 'blues-vamp-e-six',
+    'blues-s-slide', 'blues-ss-call', 'blues-mel-down', 'blues-s-answer', 'blues-s-climb', 'blues-ss-pairs', 'blues-mel-over', 'blues-s-rock',
+    'blues-ss-up-down', 'blues-mel-fall', 'blues-s-pull', 'blues-ss-scale', 'blues-mel-major-blue', 'blues-s-two-frets', 'blues-ss-two-frets', 'blues-mel-up-down',
+    'blues-s-walk-down', 'blues-s-fall', 'blues-ss-down-up', 'blues-mel-walk-down', 'blues-s-slide-c', 'blues-ss-call-c', 'blues-mel-down-c', 'blues-s-walk-six',
+    'blues-ss-fall-six', 'blues-mel-over-six', 'blues-s-four', 'blues-ss-four', 'blues-mel-four'
+];
+
+test('marks: a tab keeps the id its marks are kept under', () => {
+    // A reader's marks are in their own browser, where nobody can move them to a new id. So none may be renamed or dropped.
+    // PLAYED and COPIES hold the other ids, each with more about its tab.
+    assert.deepStrictEqual(BLU.map(l => l.id), BLUES_IDS);
+    for (const id of [...Object.keys(PLAYED), ...Object.keys(COPIES), 'hub-pinch']) assert.ok(named(id), id);
+    assert.match(file('lib/mine.js'), /KEY = 'banjo\.v1'/, 'a new key throws away every mark made under the old one');
+    assert.ok(LICKS.every(l => /^[a-z0-9-]+$/.test(l.id)), 'an id that parse() would not read back');
+});
+
+test('marks: a clean run keeps the best speed and the last day, and touches nothing else', () => {
+    const none = {}, first = M.clean(none, 'a', 84, '2027-01-02');
+    assert.deepStrictEqual([none, first], [{}, { a: { best: 84, last: '2027-01-02' } }], 'the marks handed in were changed');
+    assert.deepStrictEqual(M.clean(first, 'a', 70, '2027-01-05').a, { best: 84, last: '2027-01-05' }, 'a slower run');
+    assert.deepStrictEqual(M.clean(first, 'a', 96, '2027-01-05').a, { best: 96, last: '2027-01-05' }, 'a faster run');
+    const both = M.change(M.change(first, 'a', { fav: true }), 'a', { mastered: true });
+    assert.deepStrictEqual(both.a, { fav: true, mastered: true, best: 84, last: '2027-01-02' });
+    assert.deepStrictEqual(M.clean(both, 'b', 60, '2027-01-03').a, both.a, 'another tab');
+    // Undo of a first clean run puts back no speed and no day. A tab with nothing set is not kept at all.
+    assert.deepStrictEqual(M.change(both, 'a', { best: 0, last: '' }).a, { fav: true, mastered: true });
+    assert.deepStrictEqual(M.change(first, 'a', { best: 0, last: '' }), {});
+    assert.deepStrictEqual(M.get({}, 'a'), { fav: false, mastered: false, best: 0, last: '' });
+});
+
+test('marks: what was kept is read back, and what cannot be read is left out', () => {
+    const kept = { 'roll-lick': { fav: true, mastered: true, best: 120, last: '2026-12-31' }, 'hub-pinch': { best: 30, last: '2027-01-01' }, tag: { mastered: true } };
+    assert.deepStrictEqual(M.parse(JSON.stringify(kept)), kept);
+    assert.strictEqual(JSON.stringify(M.parse(JSON.stringify(kept))), JSON.stringify(kept), 'the order of the keys');
+    for (const text of [null, '', '{', '[]', '7', '"a"', 'null', '[{"fav":true}]']) assert.deepStrictEqual(M.parse(text), {}, String(text));
+    const ran = m => M.parse(JSON.stringify({ a: m })).a;
+    assert.strictEqual(M.parse('{"A b":{"fav":true},"__proto__":{"fav":true}}').fav, undefined);
+    assert.deepStrictEqual(Object.keys(M.parse('{"A b":{"fav":true},"a":null,"b":3}')), []);
+    for (const best of [29, 181, 84.5, '84', null]) assert.strictEqual(ran({ best, last: '2027-01-01' }), undefined, 'best ' + best);
+    for (const last of ['', 'soon', '2027-13-40', 20270101, undefined]) assert.strictEqual(ran({ best: 84, last }), undefined, 'last ' + last);
+    assert.deepStrictEqual(ran({ fav: 'yes', mastered: true, best: 84 }), { mastered: true }, 'one bad part takes no other with it');
+});
+
+test('marks: days are counted from one day to another, over the end of a month and a change of the clocks', () => {
+    for (const [day, now, words] of [['2027-01-01', '2027-01-01', 'today'], ['2026-12-31', '2027-01-01', 'yesterday'], ['2027-02-27', '2027-03-01', '2 days ago'], ['2027-03-13', '2027-03-15', '2 days ago'], ['2026-01-01', '2027-01-01', '365 days ago'], ['2027-01-02', '2027-01-01', 'today']]) {
+        assert.strictEqual(M.ago(day, now), words, day + ' from ' + now);
+    }
+});
+
+test('practice: the page loads every page’s tabs, and each has one place in the table', () => {
+    const scripts = [...PRACTICE_HTML.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
+    assert.deepStrictEqual(scripts, ['collect.js', ...SHEETS.map(s => '../' + s), '../lib/marks.js', '../lib/mine.js', 'app.js']);
+    for (const t of TABS) assert.strictEqual(M.PLACES.filter((p, i) => M.place(t) === i).length, 1, t.lick.id + ' has no place, with the job ' + t.lick.job);
+    // Looked at on its own, no job is in two places.
+    const jobs = M.PLACES.flatMap(p => p[1]);
+    assert.strictEqual(new Set(jobs).size, jobs.length);
+    const s = M.summary(TABS, {}, STYLE_IDS);
+    // 237 pieces of tab, ten of them copies.
+    assert.deepStrictEqual([s.total, s.played, s.working, s.mastered, s.favorites], [LICKS.length - Object.keys(COPIES).length, 0, [], [], []]);
+    assert.strictEqual(s.table.flatMap(r => r[1]).reduce((n, c) => n + c.of, 0), s.total, 'a tab is in no cell, or in two');
+    assert.deepStrictEqual(s.table.map(r => [r[0], ...r[1].map(c => c.of)]).slice(0, 5), [['Kickoffs', 4, 3, 4], ['Fills over G', 8, 6, 5], ['Getting to C', 2, 4, 2], ['From D back to G', 2, 4, 2], ['Tags and endings', 4, 2, 2]]);
+    assert.strictEqual(s.table[8][1].reduce((n, c) => n + c.of, 0), BLU.length);
+});
+
+test('practice: what is worked on, mastered and a favorite, and the next tab in each cell', () => {
+    const marks = {
+        'kick-to-b': { best: 90, last: '2027-01-03' }, 'roll-lick': { fav: true, best: 70, last: '2026-12-20' }, 'kick-to-g': { mastered: true, best: 120, last: '2027-01-01' },
+        'kick-to-d': { best: 60, last: '2027-01-03' }, 'tag-stock': { fav: true, mastered: true }, 'blues-s-slide': { fav: true }, 'phrase-bare': { best: 50, last: '2026-12-25' }, 'no-such-tab': { fav: true, mastered: true, best: 60, last: '2027-01-01' }
+    };
+    const s = M.summary(TABS, marks, STYLE_IDS), ids = list => list.map(t => t.lick.id);
+    assert.deepStrictEqual(ids(s.working), ['roll-lick', 'phrase-bare', 'kick-to-b', 'kick-to-d'], 'the one left longest is first, and two from one day are in the pages’ order');
+    assert.deepStrictEqual(ids(s.mastered), ['tag-stock', 'kick-to-g']);
+    // A tab called mastered was played, with a speed or without one. A mark on a tab that is not there is not counted.
+    assert.strictEqual(s.played, 6);
+    assert.deepStrictEqual(s.favorites.map(([name, list]) => [name, ids(list)]), [['Tags and endings', ['tag-stock']], ['Rolls, scales and drills', ['roll-lick']], ['Twelve-bar blues', ['blues-s-slide']]]);
+    const [kick] = s.table[0][1];
+    assert.deepStrictEqual([kick.of, kick.mastered, kick.next.lick.id], [4, 1, 'kick-to-b']);
+    const done = M.summary(tabsOf(['scruggs']), Object.fromEntries(PAGES.scruggs.map(l => [l.id, { mastered: true }])), STYLE_IDS);
+    assert.ok(done.table.every(r => r[1][0].mastered === r[1][0].of && r[1][0].next === null));
+});
+
+test('marks: every page with tab loads the rules before its tabs are drawn and the buttons after, and has the way to the practice page', () => {
+    for (const page of Object.keys(PAGES)) {
+        const html = file(at(page, 'index.html')), up = page === 'front' ? '' : '../', order = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]).slice(-3);
+        assert.deepStrictEqual(order, ['marks', 'page', 'mine'].map(n => up + 'lib/' + n + '.js'), page);
+        assert.strictEqual(html.split('<a class="btn" href="' + up + 'practice/">★ My practice</a>').length, 2, page);
+    }
+    // The jam's chorus is another tab at every choice.
+    assert.match(file('blues/app.js'), /id: 'blues-jam', title: 'Your chorus', played: '', joined: true,/);
+    assert.match(file('lib/mine.js'), /if \(!controls \|\| lick\.joined\) return;/);
 });

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="The banjo tabs you are working on, your favorites and what you have mastered, from the marks you make on the banjo pages.">
+  <meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15142a" media="(prefers-color-scheme: dark)">
+  <title>My Practice — BranyonTech</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/guitar/lib/guitar.css?v=72f9d3429c">
+  <link rel="stylesheet" href="../lib/banjo.css?v=116f07f34a">
+  <script src="collect.js?v=1330992090" defer></script>
+  <script src="../scruggs/licks.js?v=5b100fc9bc" defer></script>
+  <script src="../single-string/licks.js?v=84fe09143f" defer></script>
+  <script src="../melodic/licks.js?v=d5e8eec5b1" defer></script>
+  <script src="../pentatonics/licks.js?v=f1328b37b1" defer></script>
+  <script src="../breaks/licks.js?v=c898dacf25" defer></script>
+  <script src="../songs/licks.js?v=a4e6c8966d" defer></script>
+  <script src="../blues/licks.js?v=e8d2cca472" defer></script>
+  <script src="../licks.js?v=244c89140f" defer></script>
+  <script src="../lib/marks.js?v=9c2ad82045" defer></script>
+  <script src="../lib/mine.js?v=3b4048a8ce" defer></script>
+  <script src="app.js?v=2ff0eda208" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the lists</a>
+  <div class="wrap">
+    <nav class="topbar" aria-label="Breadcrumb">
+      <a class="back-link" href="/banjo/"><span aria-hidden="true">←</span> Bluegrass banjo</a>
+      <p class="section-mark">BranyonTech · Banjo</p>
+    </nav>
+
+    <header class="intro">
+      <h1>My Practice</h1>
+      <p class="lede">What you have marked under the tabs on the banjo pages. It is kept in this browser, on this device, and is sent nowhere. Clearing the browser’s data clears it too.</p>
+      <p id="total"></p>
+      <p id="trouble" class="verdict-no" role="status"></p>
+    </header>
+
+    <main id="main" class="stack">
+      <section class="card" aria-labelledby="working-title">
+        <h2 id="working-title">Working on</h2>
+        <p class="small">Played cleanly and not mastered yet. The one you left longest is first.</p>
+        <div id="working"></div>
+      </section>
+
+      <section class="card" aria-labelledby="favorites-title">
+        <h2 id="favorites-title">Favorites</h2>
+        <p class="small">By where they go in a break.</p>
+        <div id="favorites" class="stack"></div>
+      </section>
+
+      <section class="card" aria-labelledby="places-title">
+        <h2 id="places-title">Mastered, by place in a break</h2>
+        <p class="small">A number opens the first tab there that is not mastered. A tab that changes style is counted under the one it starts in.</p>
+        <div class="wide"><table class="facts" id="places"></table></div>
+      </section>
+
+      <section class="card" aria-labelledby="mastered-title">
+        <h2 id="mastered-title">Mastered</h2>
+        <p class="small">The one you left longest is first.</p>
+        <div id="mastered"></div>
+      </section>
+    </main>
+  </div>
+  <footer class="site-footer"><p>&copy; 2026 BranyonTech</p></footer>
+</body>
+</html>

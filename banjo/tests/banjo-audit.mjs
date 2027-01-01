@@ -41,7 +41,7 @@ const readable = async scheme => { const c = await colours(); row(c.every(([, a,
 
 // Every page that has licks, and the name its screenshots carry. The sound's pitch and timing are measured on the first.
 const PAGES = [['/banjo/scruggs/', 'scruggs'], ['/banjo/single-string/', 'single-string'], ['/banjo/melodic/', 'melodic'], ['/banjo/pentatonics/', 'pentatonics'], ['/banjo/breaks/', 'breaks'], ['/banjo/songs/', 'songs'], ['/banjo/', 'hub'], ['/banjo/blues/', 'blues']];
-const PAGE = PAGES[0][0], SINGLE = PAGES[1][0], MELODIC = PAGES[2][0], PENT = PAGES[3][0], BRK = PAGES[4][0], SONGS = PAGES[5][0], HUB = PAGES[6][0], BLUES = PAGES[7][0];
+const PAGE = PAGES[0][0], SINGLE = PAGES[1][0], MELODIC = PAGES[2][0], PENT = PAGES[3][0], BRK = PAGES[4][0], SONGS = PAGES[5][0], HUB = PAGES[6][0], BLUES = PAGES[7][0], PRACTICE = '/banjo/practice/';
 // The fewest tabs a page may hold, where it is not 20. The page on building a break takes one tune a long way, in fewer and longer tabs.
 // The front page holds only the tabs its three sections open with.
 const FEWEST = { [BRK]: 21, [SONGS]: 60, [HUB]: 11 };
@@ -64,7 +64,7 @@ const measure = () => b.E(`(() => {
     ...(() => {
       const ids = has => [...document.querySelectorAll('.lick')].filter(has).map(s => s.id.slice(5)).sort();
       return { played: BanjoLicks.filter(l => l.played).map(l => l.id).sort(), unmarked: ids(s => !s.querySelector('.pill.unplayed')),
-        dated: ids(s => [...s.querySelectorAll('p.small')].some(p => p.textContent === 'Played and checked on ' + BanjoLicks.find(l => 'lick-' + l.id === s.id).played + '.')) };
+        dated: ids(s => [...s.querySelectorAll('p.small')].some(p => p.textContent === 'Checked on a banjo, ' + BanjoLicks.find(l => 'lick-' + l.id === s.id).played + '.')) };
     })(),
     tabs: [...document.querySelectorAll('pre.tab')].map(p => {
       const id = p.closest('.lick').id.slice(5), l = BanjoLicks.find(x => x.id === id), r = BanjoTab.read(l);
@@ -115,12 +115,12 @@ const inked = async (scheme, tables = 2) => {
   ink.push(await b.E(`(() => { const e = document.querySelector('.pill.style'); return ['style label', getComputedStyle(e).color, getComputedStyle(e.closest('.card')).backgroundColor]; })()`));
   row(ink.length === 3 * tables + 1 && ink.every(([, a, g]) => contrast(a, g) >= 4.5), `the tables' text and the style label are at least 4.5:1 on the card (${scheme})`, ink.map(([what, a, g]) => `${what} ${contrast(a, g).toFixed(1)}`).join(', '));
 };
-// Bring a Play button half-way down and the last one into view from the top of the page, by giving each the focus
+// Bring a button half-way down and the last one that shows (Undo does not, until a clean run is marked) into view from the top of the page, by giving each the focus
 // or by the smallest scroll that shows it, and say where each ended up against the tempo bar. Chrome centres what
 // it focuses, so only the smallest scroll, which stops as soon as the button is on screen, depends on the room
 // the page leaves for the bar.
 const reached = how => b.E(`(() => {
-  const all = [...document.querySelectorAll('.lick .btn')], bar = Math.round(document.querySelector('.transport').getBoundingClientRect().top);
+  const all = [...document.querySelectorAll('.lick .btn')].filter(e => e.checkVisibility()), bar = Math.round(document.querySelector('.transport').getBoundingClientRect().top);
   return [all[Math.floor(all.length / 2)], all[all.length - 1]].map(e => { scrollTo(0, 0); ${how}; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), bar }; });
 })()`);
 const FOCUS = 'e.focus()', NEAREST = "e.scrollIntoView({ block: 'nearest' })";
@@ -238,10 +238,10 @@ try {
     // On a 320 px phone Loop has a line of its own.
     const lined = c => c.all === 5 && c.ok && (w < 360 ? c.line >= 4 : c.line === 5);
     row(m.controls.length === m.licks && m.controls.every(lined), `Play, − and + with the speed between them${w < 360 ? '' : ', and Loop'} are on one line under every tab`, `${m.controls.filter(lined).length} of ${m.licks}`);
-    row(marked(m), 'every tab is marked "Not yet played" or has the day it was played under it', `${m.pills} marks, ${m.dated.length} with a day`);
+    row(marked(m), 'every tab is marked "Tab not yet checked" or has the day it was played under it', `${m.pills} marks, ${m.dated.length} with a day`);
     row(m.bar.top + m.bar.h === m.tall && m.bar.h <= m.tall * 0.2 && m.bar.pad === m.bar.h + 'px', 'the tempo bar sits at the bottom, takes at most a fifth of the screen, and the page ends above it', `${m.bar.h} px of ${m.tall}, page padding ${m.bar.pad}`);
     let f = await reached(FOCUS);
-    row(f.every(x => x.top >= 0 && x.bottom <= x.bar), 'a Play button that takes the focus is not under the tempo bar', f.map(x => `${x.top}-${x.bottom} above ${x.bar}`).join(', '));
+    row(f.every(x => x.top >= 0 && x.bottom <= x.bar), 'a button that takes the focus is not under the tempo bar', f.map(x => `${x.top}-${x.bottom} above ${x.bar}`).join(', '));
     f = await reached(NEAREST);
     row(f.every(x => x.top >= 0 && x.bottom <= x.bar), 'and one scrolled just into view stops above the bar', f.map(x => `${x.top}-${x.bottom} above ${x.bar}`).join(', '));
     const end = await b.E(`(() => { scrollTo(0, document.documentElement.scrollHeight); const r = document.querySelector('.site-footer').getBoundingClientRect(); return { bottom: Math.round(r.bottom), bar: Math.round(document.querySelector('.transport').getBoundingClientRect().top) }; })()`);
@@ -274,13 +274,13 @@ try {
       if (m.played.length) {
         const day = s => b.E(`(() => { const p = document.querySelector('#lick-${m.played[0]}').querySelector('p.small:last-child'), was = p.textContent; p.textContent = ${JSON.stringify(s)}; return was; })()`);
         const was = await day('Written for this page.'), lost = await measure(); await day(was);
-        row(was.startsWith('Played and checked on ') && !marked(lost) && marked(await measure()), 'bite: a played tab without its day is caught', `${lost.dated.length} of ${m.played.length} with a day`);
+        row(was.startsWith('Checked on a banjo, ') && !marked(lost) && marked(await measure()), 'bite: a played tab without its day is caught', `${lost.dated.length} of ${m.played.length} with a day`);
       }
       // On a page with every tab played there is no mark to lose, so there a tab that gains one must be.
       const every = m.played.length === m.licks;
-      await b.E(every ? `document.querySelector('.headrow').insertAdjacentHTML('beforeend', '<span class="pill unplayed">Not yet played</span>'); true` : `document.querySelector('.pill.unplayed').remove(); true`);
+      await b.E(every ? `document.querySelector('.headrow').insertAdjacentHTML('beforeend', '<span class="pill unplayed">Tab not yet checked</span>'); true` : `document.querySelector('.pill.unplayed').remove(); true`);
       const bare = await measure();
-      row(bare.pills === m.pills + (every ? 1 : -1) && !marked(bare), every ? 'bite: a played tab that says "Not yet played" is caught' : 'bite: a tab without its "Not yet played" is caught', `${bare.pills} marks`);
+      row(bare.pills === m.pills + (every ? 1 : -1) && !marked(bare), every ? 'bite: a played tab that says "Tab not yet checked" is caught' : 'bite: a tab without its "Tab not yet checked" is caught', `${bare.pills} marks`);
     }
   }
 
@@ -1503,6 +1503,98 @@ try {
   const refused = await b.E(`(() => { const lick = BanjoLicks.find(l => l.id === '${JAM}'), all = () => [lick.tab, document.querySelector('#lick-${JAM} pre').textContent].join(), was = all(); return [BanjoPage.change(lick, { tab: lick.tab.replace(/^\\S+/, 't1.0 t1.0') }), all() === was].join(); })()`);
   row(refused === 'false,true', 'a chorus that breaks a rule is refused, and the tab stays as it was', refused);
 
+  console.log("--- the reader's own marks, and the practice page ---");
+  {
+  const KEY = 'banjo.v1', mine = (id, s) => `#lick-${id} ${s}`, CLEAN = '.mine .btn:not(.star)', said = id => b.E(`(() => { const e = document.querySelector('${mine(id, '.mine-said')}'); return e.hidden ? '' : e.firstChild.textContent; })()`);
+  const wrote = () => b.E(`JSON.parse(localStorage.getItem('${KEY}') || '{}')`), day = await b.E('BanjoMine.today()');
+  const hit = async s => { await b.E(`document.querySelector(${JSON.stringify(s)}).scrollIntoView({ block: 'center', behavior: 'instant' })`); await wait(60); await b.click(s); await wait(60); };
+  await b.E(`localStorage.removeItem('${KEY}')`);
+  for (const [path] of PAGES) for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    await open(BASE, path, w, h);
+    const m = await b.E(`(() => {
+      const rows = [...document.querySelectorAll('.mine')], box = e => e.getBoundingClientRect();
+      const fits = r => { const card = box(r.closest('.card')), all = [...r.children].map(box); return all.length === 3 && all.every(x => x.left >= card.left && x.right <= card.right) && (innerWidth < 360 || all.every(x => Math.abs(x.top + x.bottom - all[0].top - all[0].bottom) < 2)); };
+      return { rows: rows.length, want: BanjoLicks.filter(l => !l.joined).length, joined: document.querySelectorAll('#lick-blues-jam .mine').length, fits: rows.filter(fits).length, lines: document.querySelectorAll('.mine-said:not([hidden])').length };
+    })()`);
+    row(m.rows === m.want && m.fits === m.rows && !m.joined && !m.lines, `${path} at ${w}: Favorite, Clean at and Mastered are under every tab, inside its card${w < 360 ? '' : ' and on one line'}, and nothing is marked yet`, `${m.fits} of ${m.want}`);
+    if (w === 390 && path === PAGE) {
+      // Bite: with the star's word put back, the three no longer fit on a phone's line.
+      const wordy = await b.E(`(() => { const s = document.createElement('style'); s.textContent = '.star-word { display: inline !important; }'; document.head.append(s); const n = [...document.querySelectorAll('.mine')].filter(r => r.lastChild.getBoundingClientRect().top > r.firstChild.getBoundingClientRect().bottom).length; s.remove(); return n; })()`);
+      row(wordy === m.rows, 'bite: with the word beside the star they are caught on two lines', `${wordy} of ${m.rows}`);
+    }
+  }
+  const SONG = 'brk-red-river-break', COPY = 'hub-slide', FROM = 'move-slide';
+  await open(BASE, SONGS, 1280, 800);
+  await hit(mine(SONG, '.btns .speed button:last-child')); await hit(mine(SONG, '.btns .speed button:last-child'));
+  const labels = () => b.E(`[...new Set([...document.querySelectorAll('${CLEAN}')].map(e => e.textContent))].join()`);
+  const twice = await labels();
+  await b.E(`(() => { const r = document.getElementById('tempo'); r.value = '84'; r.dispatchEvent(new Event('input')); return true; })()`); await wait(50);
+  row(twice === 'Clean at 68' && await labels() === 'Clean at 84', 'every “Clean at” says the speed the page is at, from + and from the slider', `${twice}, ${await labels()}`);
+  const where = () => b.E(`Math.round(document.querySelector('${mine(SONG, CLEAN)}').getBoundingClientRect().top)`);
+  await b.E(`document.querySelector('${mine(SONG, CLEAN)}').scrollIntoView({ block: 'center', behavior: 'instant' })`); await wait(60);
+  const stoodAt = await where(); await b.click(mine(SONG, CLEAN)); await wait(60);
+  row(await where() === stoodAt && await said(SONG) === 'Best 84 · last played today' && JSON.stringify(await wrote()) === JSON.stringify({ [SONG]: { best: 84, last: day } }), 'a clean run is kept with its speed and day, and the button stays under the finger', await said(SONG));
+  await hit(mine(SONG, '.btns .speed button:first-child')); await hit(mine(SONG, CLEAN));
+  const slower = await said(SONG);
+  for (let i = 0; i < 3; i++) await hit(mine(SONG, '.btns .speed button:last-child'));
+  await hit(mine(SONG, CLEAN)); const faster = await said(SONG);
+  await hit(mine(SONG, '.undo'));
+  row(slower.startsWith('Best 84') && faster.startsWith('Best 92') && (await said(SONG)).startsWith('Best 84') && await b.E(`document.activeElement === document.querySelector('${mine(SONG, CLEAN)}') && document.querySelector('${mine(SONG, '.undo')}').hidden`), 'a slower run keeps the best, a faster one raises it, and Undo takes that back and leaves the keyboard on the button', [slower, faster, await said(SONG)].join(' · '));
+  await hit(mine(SONG, '.star')); await hit(mine(SONG, '.mine input'));
+  await b.click(mine(SONG, '.btns .btn')); await wait(300); await hit(mine(SONG, '.star')); await hit(mine(SONG, '.star'));
+  row((await b.E('BanjoSound.playing()')) === SONG, 'a mark made while a tab plays does not stop it'); await b.E('BanjoSound.stop()');
+  // Another tab of the browser marks something, and this one is told.
+  await b.E(`(() => { const m = JSON.parse(localStorage.getItem('${KEY}')); m['brk-red-river-single'] = { fav: true }; const text = JSON.stringify(m); localStorage.setItem('${KEY}', text); dispatchEvent(new StorageEvent('storage', { key: '${KEY}', newValue: text })); return true; })()`);
+  row(await b.E(`document.querySelector('${mine('brk-red-river-single', '.star')}').getAttribute('aria-pressed')`) === 'true', 'a mark made in another tab of the browser shows here');
+  await open(BASE, HUB, 390, 844); await hit(mine(COPY, '.star')); await hit(mine(COPY, CLEAN));
+  await open(BASE, PAGE, 390, 844);
+  row(await said(FROM) === 'Best 60 · last played today' && await b.E(`document.querySelector('${mine(FROM, '.star')}').getAttribute('aria-pressed')`) === 'true' && !(COPY in await wrote()), "a mark on the front page's copy is on the tab it is a copy of", await said(FROM));
+  await open(BASE, SONGS, 390, 844);
+  row(await b.E(`(() => { const e = document.querySelector('#lick-${SONG}'); return e.querySelector('.star').getAttribute('aria-pressed') + e.querySelector('.star span').textContent + e.querySelector('.mine input').checked; })()`) === 'true★true', 'all three are still there when the page is opened again');
+  await b.E(`(() => { const m = JSON.parse(localStorage.getItem('${KEY}')); m['roll-lick'] = { best: 100, last: '2020-01-01' }; localStorage.setItem('${KEY}', JSON.stringify(m)); return true; })()`);
+  const sheet = () => b.E(`(() => {
+    const text = id => document.getElementById(id).innerText, css = (e, p) => getComputedStyle(e)[p], card = css(document.querySelector('.card'), 'backgroundColor');
+    const coarse = matchMedia('(pointer: coarse)').matches ? 44 : 24;
+    return { total: text('total'), trouble: text('trouble'), working: [...document.querySelectorAll('#working a')].map(a => a.textContent), favorites: [...document.querySelectorAll('#favorites h3, #favorites a')].map(a => a.textContent), mastered: [...document.querySelectorAll('#mastered a')].map(a => a.textContent),
+      cells: [...document.querySelectorAll('#places tbody tr')].map(r => [...r.cells].map(c => c.textContent)), wide: document.documentElement.scrollWidth - innerWidth, table: (e => e.scrollWidth - e.clientWidth)(document.querySelector('.wide')),
+      small: [...document.querySelectorAll('main a, .back-link')].filter(a => a.offsetHeight < coarse || a.offsetWidth < 24).length, links: [...document.querySelectorAll('main a')].map(a => a.href),
+      ink: [['#working .small', card], ['#working a', card], ['#favorites h3', card], ['#places td a', card], ['#places thead th', card], ['#total', css(document.body, 'backgroundColor')], ['.lede', css(document.body, 'backgroundColor')]].map(([s, g]) => [s, css(document.querySelector(s), 'color'), g]) };
+  })()`);
+  let p;
+  for (const scheme of ['light', 'dark']) {
+    await b.S('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+    for (const [w, h] of scheme === 'light' ? [[320, 700], [390, 844], [1280, 800]] : [[390, 844]]) {
+      await open(BASE, PRACTICE, w, h); p = await sheet();
+      row(p.wide <= 0 && p.table <= 0 && !p.small && p.links.length > 20, `the practice page at ${w} (${scheme}): nothing is too wide, and every link is big enough to press`, `${p.links.length} links, ${p.small} small, table ${p.table} px over`);
+      row(p.ink.every(([, a, g]) => contrast(a, g) >= 4.5), 'and its text is at least 4.5:1', p.ink.map(([s, a, g]) => `${s} ${contrast(a, g).toFixed(1)}`).join(', '));
+      await b.screenshot(`${OUT}/practice-${w}-${scheme}.png`);
+    }
+  }
+  await b.S('Emulation.setEmulatedMedia', { features: [] });
+  const title = async (path, id) => { await open(BASE, path, 1280, 800); return b.E(`BanjoLicks.find(l => l.id === '${id}').title`); };
+  const red = await title(SONGS, SONG), red2 = await title(SONGS, 'brk-red-river-single'), slide = await title(PAGE, FROM), roll = await title(PAGE, 'roll-lick');
+  row(p.total === 'You have played 3 of 227 tabs and mastered 1.' && !p.trouble && p.working.join() === [roll, slide].join() && p.mastered.join() === red && p.favorites.join() === ['Rolls, scales and drills', slide, 'Whole breaks', red, red2].join(), 'it lists what was marked: the one left longest first, and the favorites by place', `${p.total} ${p.working.join(', ')} · ${p.favorites.join(', ')}`);
+  row(p.cells.length === 9 && p.cells[7].join() === 'Whole breaks,1 of 17,0 of 15,0 of 15', 'and the table counts it once, under its place and style', p.cells[7].join(', '));
+  const astray = await b.E(`Promise.all(${JSON.stringify(p.links)}.map(u => fetch(u).then(r => r.text()).then(t => (t.includes('data-lick="' + u.split('#lick-')[1] + '"') ? '' : u)))).then(all => all.filter(Boolean))`);
+  row(!astray.length, `all ${p.links.length} links go to a page that has the tab`, astray.join(', '));
+  await open(BASE, PRACTICE, 390, 844); await hit('#working a'); await wait(400);
+  for (let i = 0; i < 60 && !await b.E('document.documentElement.dataset.ready === "1"').catch(() => false); i++) await wait(100);
+  const landing = await b.E(`(() => { const r = document.querySelector('#lick-roll-lick').getBoundingClientRect(); return { hash: location.hash, top: Math.round(r.top) }; })()`);
+  row(landing.hash === '#lick-roll-lick' && landing.top > -4 && landing.top < 400, 'a press on one opens its page at that tab', JSON.stringify(landing));
+  // One page's tabs that do not load would make every count too low, so the page has to say so. And a browser that refuses storage is told of.
+  await b.S('Network.enable'); await b.S('Network.setBlockedURLs', { urls: ['*/banjo/songs/licks.js*'] });
+  await open(BASE, PRACTICE, 390, 844); p = await sheet();
+  row(p.trouble.startsWith('Some of the tabs did not load'), 'with one page’s tabs missing it says that its counts are not complete', p.trouble);
+  await b.S('Network.setBlockedURLs', { urls: [] });
+  await b.E(`localStorage.removeItem('${KEY}')`);
+  const shut = await b.S('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window,'localStorage',{get(){throw new Error('refused')}})" });
+  await open(BASE, PAGE, 390, 844); await hit(mine(FROM, '.star'));
+  const told = await said(FROM), pressed2 = await b.E(`document.querySelector('${mine(FROM, '.star')}').getAttribute('aria-pressed')`);
+  await open(BASE, PRACTICE, 390, 844); p = await b.E(`document.getElementById('trouble').textContent`);
+  row(pressed2 === 'true' && told.startsWith('This browser is not keeping marks.') && p === told, 'where storage is refused the buttons still work, and both pages say that nothing is kept', told);
+  await b.S('Page.removeScriptToEvaluateOnNewDocument', { identifier: shut.identifier });
+  }
+
   row(b.errors.length === 0, 'no script error in the whole run', b.errors.map(e => e.exception?.description || e.text).join(' | ').slice(0, 400));
 
   if (STRICT) {
@@ -1523,6 +1615,9 @@ try {
       await b.click(play(first));
       refused.push(...await b.E('window.__csp'));
     }
+    await open(STRICT, PRACTICE, 390, 844);
+    row(await b.E(`document.querySelectorAll('#places tbody tr').length`) === 9, `${PRACTICE} loaded and drew`);
+    refused.push(...await b.E('window.__csp'));
     row(refused.length === 0 && b.errors.length === 0, 'nothing on any page was refused by the policy', refused.join(', '));
     // Bite: the policy is live, so an inline script is refused and reported.
     await b.E(`(() => { const s = document.createElement('script'); s.textContent = 'window.__inline = 1'; document.head.appendChild(s); return true; })()`);

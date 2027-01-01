@@ -16,7 +16,7 @@
  * above them, so a note is written once.
  *
  * `played` is the date Kyle played the lick on a banjo and said it is right.
- * Until then the page marks it "not yet played" and shows `from` and `ask`.
+ * Until then the page marks it "tab not yet checked" and shows `from` and `ask`.
  *
  * Every id starts "brk-", as the ones on the songs page do: they were written
  * here first. A test refuses an id that two tabs share.

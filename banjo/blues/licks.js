@@ -15,7 +15,7 @@
  * it is played in and is held to that style's right-hand rules.
  *
  * `played` is the date Kyle played the lick on a banjo and said it is right.
- * Until then the page marks it "not yet played" and shows `from` (where the
+ * Until then the page marks it "tab not yet checked" and shows `from` (where the
  * notes came from) and `ask` (what to listen for). Kyle agreed to three stock
  * patterns: the vamp, the boogie and the walk-down in bar 11. The rest was
  * written for this page. No lick here was copied from a tab book or taken

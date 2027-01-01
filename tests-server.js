@@ -1079,6 +1079,9 @@ async function runBanjoTests() {
             ['/banjo/lib/tab.js', 'text/javascript'], ['/banjo/lib/pluck.js', 'text/javascript'],
             ['/banjo/lib/sound.js', 'text/javascript'], ['/banjo/lib/page.js', 'text/javascript'],
             ['/banjo/blues/jam.js', 'text/javascript'], ['/banjo/blues/app.js', 'text/javascript'],
+            ['/banjo/lib/marks.js', 'text/javascript'], ['/banjo/lib/mine.js', 'text/javascript'],
+            ['/banjo/practice/', 'text/html'], ['/banjo/practice/index.html', 'text/html'],
+            ['/banjo/practice/collect.js', 'text/javascript'], ['/banjo/practice/app.js', 'text/javascript'],
             ['/banjo/lib/banjo.css', 'text/css']
         ]) await test(`Should serve ${route} with strict security headers`, async () => {
             const { res } = await makeRequest({ hostname: TEST_HOST, port: TEST_PORT, path: route, method: 'GET' });

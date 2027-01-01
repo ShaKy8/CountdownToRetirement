@@ -5,7 +5,7 @@
  * sound are all made from it.
  *
  * `played` is the date Kyle played the lick on a banjo and said it is right.
- * Until then the page marks it "not yet played" and shows `from` (where the
+ * Until then the page marks it "tab not yet checked" and shows `from` (where the
  * notes came from) and `ask` (what to listen for).
  *
  * A melodic line is made of the scale, and a scale leaves little to choose:
