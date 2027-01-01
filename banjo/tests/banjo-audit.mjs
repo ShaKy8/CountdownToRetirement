@@ -1374,9 +1374,10 @@ try {
   row(spoken.length === 4 && fresh.turn > 2 && fresh['set-up'] === 2 && fresh.tempo === 1 && fresh['small hint'] === 1 && spoken.every(n => !n.again), 'whose turn it is, the sentence about the key, the tempo in the bar and the words under the tab are written only when the words change, so that a screen reader has no cause to repeat them', tally(spoken));
   const echoed = await writes(() => b.E(`(() => { const e = document.getElementById('set-up'); e.textContent = e.textContent; return true; })()`));
   row(echoed.some(n => n.line === 'set-up' && n.again === 1), 'bite: the same words written again are caught', tally(echoed));
-  await b.E('BanjoSound.stop(); BanjoSound.yours = () => false; true');
-  turns8 = await trades(4000);
-  row(!fair(turns8), 'bite: words that never change are caught', turnsOf(turns8));
+  // Bite: the page goes on writing to a line that is no longer there, so only the words stand still. With the right words put in, the same turns are fair.
+  await b.E(`(() => { BanjoSound.stop(); const e = document.getElementById('turn'), still = e.cloneNode(); still.textContent = 'The banjo’s turn'; e.replaceWith(still); return true; })()`);
+  turns8 = await trades(6000);
+  row(!fair(turns8) && fair(turns8.map((x, i) => ({ ...x, words: i % 2 ? 'Your turn' : 'The banjo’s turn' }))), 'bite: words that never change are caught', turnsOf(turns8));
   await b.E('BanjoSound.stop(); true'); await b.click('#trade');
 
   // The other three switches, by who is heard. A beat's second half is where the light stroke back up is.

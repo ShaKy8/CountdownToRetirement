@@ -174,11 +174,18 @@ node banjo/tests/bites.cjs            # plants 3,293 mistakes, one at a time: ov
   did not count. On January 1, 2027 the rows for a turned phone and for the spoken lines
   caught eight more in `page.js` the same way. Only `banjo.test.cjs` has such a runner in
   the repo.
+- A row that starts with "bite:" breaks one thing on purpose, to show that the check would
+  notice. So it has to fail when nothing is broken. Until January 1, 2027 "words that never
+  change are caught" did not: it saw 4 turns and the rule wants 6, so it passed whatever
+  the words said. It also held the outline still. Now only the words stand still, and it
+  looks for as long as the real row does.
 - That check records the sound in two places, with a script of its own that the
   site's content policy refuses. So it puts the policy aside for those two pages.
   Until it did, it stopped there on the live site, twice on December 31, 2026.
 - Run that check alone. With ten browsers at once the light was up to 77 ms late,
   and the rule is 45. Alone it was at most 21 ms.
+  With six, whose turn it is came more than 50 ms late once, and the row about trading
+  failed. The "bite:" row after it follows the same rule, so it can fail the same way.
 - On a phone the check lets the light be out of sight in one frame of ten, while the
   page glides to the next row. The worst in the whole check was 7 frames of 318. On
   shorter phones than the check tries there is less room, and it was more: 10% of
