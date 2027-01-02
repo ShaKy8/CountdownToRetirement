@@ -5,7 +5,7 @@ bluegrass song in three styles: Scruggs (rolls), single-string (Reno) and
 melodic (Keith). Eight pages: the front page, one for each style, the pentatonic
 scales, building a break, the songs (five songs and three fiddle tunes, each as
 its bare melody and then in all three styles) and a twelve-bar blues to jam
-with. They hold 241 pieces of tab. Under each are Play, the speed and Loop. The bar at the bottom of the screen has
+with. They hold 242 pieces of tab. Under each are Play, the speed and Loop. The bar at the bottom of the screen has
 the same speed and Loop again, a slider for the speed, and the count-in. A ninth
 page, `/banjo/practice/`, lists what the reader has marked.
 
@@ -64,7 +64,7 @@ tick for "played": the speed says more.
   checked" and "Checked on a banjo,".
 - The front page's ten copies name the tab they are copies of (`of`), and a mark on
   one is a mark on the other. The pinch is one measure of a longer tab and has its own.
-  So there are 231 tabs to mark, and not 241.
+  So there are 232 tabs to mark, and not 242.
 - The jam's joined chorus has no controls (`joined`): it is another tab at every choice.
 - **`practice/`** loads the tabs of every page. `collect.js` is there because each
   `licks.js` writes the same name, `BanjoLicks`. It lists what is being worked on and
@@ -95,7 +95,7 @@ called, and build a break from a lick for every two bars.
   change how many measures fit across the screen while it plays.
 - **The key.** The tab stays in G and the sound goes up with the capo. E would need
   the capo at fret 9, so there the jam is the vamp in E: no capo, no open string,
-  and the choices are off. The two vamps in E sound in E whatever key is chosen.
+  and the choices are off. The two vamps and the ending in E sound in E whatever key is chosen.
 - **It opens with Loop and shuffle on.** Trading needs Loop and the banjo, so it
   turns them on, and turning either off ends it.
 - **The chart stays at the top while the tab goes by under it, and it is not always
@@ -154,6 +154,11 @@ called, and build a break from a lick for every two bars.
   were written from memory with no source read, and he played them that day and said they
   are right as tabbed. Each is bars 11 and 12 with the 1 back on count 3 of bar 12. Their
   job is `ending` and they have no `bar`, so the jam's menus never offer one.
+- **A fifth ending, in E,** since January 2, 2027: the walk-down moved to E, D, C♯, C and B, with no
+  open string and no capo. Kyle asked for a stock one made from the E vamp, played it that day and
+  said it is right as tabbed. It starts and ends on the vamp's E7. The line is from memory with no
+  source read, and where it sits was worked out from the tuning. `app.js` knows the tabs in E by their
+  scale: the capo is off for them, and the jam's Ending menu leaves this one out.
 - **"Last time round" ends the jam** since January 2, 2027. Kyle asked for it, tried it as a
   throwaway and said it works the way he wants. The button puts an ending in bars 11 and 12
   (`ended()` in `jam.js`), the bass and the chop are home with it on count 3 of bar 12, and
@@ -164,7 +169,8 @@ called, and build a break from a lick for every two bars.
     headphones at the fastest speeds the first note of the turnaround could still slip in:
     reckoned, not heard.
   - Pressed again it is called off, until the ending has begun. Key E, Stop and Play on
-    another tab call it off too. In E it is off: all four endings have open strings.
+    another tab call it off too. In E it is off: the four endings it knows are in G and have open strings.
+    Letting it play the one in E was offered and not asked for.
   - While choruses are traded, the banjo plays the ending in the reader's turn too, and
     `BanjoSound.yours()` is false there, so the light is the full one.
   - `sound.js` knows it by two settings: `last` and `again`. Both set the chosen measures aside.
@@ -237,7 +243,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,376 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,390 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
@@ -246,7 +252,7 @@ node banjo/tests/bites.cjs            # plants 3,376 mistakes, one at a time: ov
   missing from the deploy list, the version stamps or the sitemap. On December 31,
   2026 Kyle chose to publish the blues page before playing its 37 tabs, so it was
   red until January 1, 2027, when he had played them and said they are right as tabbed.
-  The four endings were played before they were published.
+  The five endings were played before they were published.
 - `banjo-audit.mjs` is the browser check of all eight pages. Its last part is the
   jam: every form in every key with every ready-made chorus, the chart lit beat by
   beat while the key, the form, a lick and then the whole chorus are changed,
@@ -264,7 +270,7 @@ node banjo/tests/bites.cjs            # plants 3,376 mistakes, one at a time: ov
   were each run and caught that day. The rest of `bites.cjs` was not run again: only that
   each of its entries still finds the line it breaks. The same was done on January 2, 2027
   with the 24 for the endings, and with the 22 for the last time round and the nine older
-  entries whose lines changed for it.
+  entries whose lines changed for it, and with the 14 for the ending in E.
 - The rows for the last time round were run the same day on copies of the site with six mistakes
   planted in `app.js`, one at a time, and caught every one.
 - On January 2, 2027 four rows after "Loop in the bar gives the tab played last its
@@ -272,7 +278,7 @@ node banjo/tests/bites.cjs            # plants 3,376 mistakes, one at a time: ov
   Play on another tab, and the page jumped back to the music between press and release:
   2 of 71 tries. It now turns Follow on after the press: 0 of 74.
 - It has two counts typed in it that a new tab changes: how many tabs the blues page has
-  for two bars (34), and how many there are to mark (231).
+  for two bars (35), and how many there are to mark (232).
 - A row that starts with "bite:" breaks one thing on purpose, to show that the check would
   notice. So it has to fail when nothing is broken. Until January 1, 2027 "words that never
   change are caught" did not: it saw 4 turns and the rule wants 6, so it passed whatever

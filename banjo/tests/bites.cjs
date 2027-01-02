@@ -3409,8 +3409,8 @@ const BREAKS = [
     ['Endings: the words give the haircut another tune', 'blues/licks.js', 'G, D, D, E and D, a beat', 'G, D, E, E and D, a beat'],
     ['Endings: the page has no section for the endings', 'blues/index.html', '<section class="card" id="endings"', '<section class="card" id="ending"'],
     ['Endings: the page is home half a bar early', 'blues/index.html', 'is home on G7 by count 3 of bar 12', 'is home on G7 by count 1 of bar 12'],
-    ['Endings: the page says the jam never stops on one', 'blues/index.html', 'goes round until you press “Last time round”, and then it stops on one of these.', 'goes round, so these are not in its menus.'],
-    ['Endings: the page no longer says they are from memory', 'blues/index.html', ' So were the four endings.', ''],
+    ['Endings: the page says the jam never stops on one', 'blues/index.html', 'goes round until you press “Last time round”, and then it stops on one of the four in G.', 'goes round, so these are not in its menus.'],
+    ['Endings: the page no longer says they are from memory', 'blues/index.html', ' So were the five endings, and', ' And'],
     ['Endings: the melodic one loses its date', 'blues/licks.js', '{ played: \'2027-01-02\', from: MEMORY, ask: \'Check that it sounds finished on one note', '{ from: MEMORY, ask: \'Check that it sounds finished on one note'],
     ['Endings: the melodic one stays on a string', 'blues/licks.js', 't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 |', 't5.0:4 m1.3 i2.5 t2.3 m1.0 i2.1 t2.0 |'],
     ['Endings: the melodic one ends on an A', 'blues/licks.js', 'm1.0 i2.7 m1.7 i2.7 t5.0:8', 'm1.0 i2.7 m1.7 i2.7 m1.7:8'],
@@ -3439,7 +3439,21 @@ const BREAKS = [
     ['Last time: the button can be pressed while nothing plays', 'blues/app.js', 'last.disabled = e || S.playing() !== jam.id;', 'last.disabled = e;'],
     ['Last time: an ending goes in when its notes are on the clock', 'blues/app.js', 'const LATE = 10 * 16 - 8;', 'const LATE = 10 * 16 - 2;'],
     ['Last time: the page no longer says how to call it off', 'blues/index.html', ' Press it again to call it off.', ''],
-    ['Last time: the page has no menu of endings', 'blues/index.html', '<label class="ctl"><span>Ending</span><select id="ending" autocomplete="off"></select></label>', '']
+    ['Last time: the page has no menu of endings', 'blues/index.html', '<label class="ctl"><span>Ending</span><select id="ending" autocomplete="off"></select></label>', ''],
+    ['Ending in E: it loses its date', 'blues/licks.js', '{ played: \'2027-01-02\', scale: \'E7', '{ scale: \'E7'],
+    ['Ending in E: it has a note he did not play', 'blues/licks.js', 't3.5 i2.5 | t3.4 i2.4 m1.7:4', 't3.5 i2.5 | t3.4 i2.4 m1.4:4'],
+    ['Ending in E: it has an open string', 'blues/licks.js', 'i2.4 m1.7:4 m1.6+i2.5+t3.7:8', 'i2.0 m1.7:4 m1.6+i2.5+t3.7:8'],
+    ['Ending in E: it is home a beat late', 'blues/licks.js', 'i2.4 m1.7:4 m1.6+i2.5+t3.7:8', 'i2.4 m1.7:8 m1.6+i2.5+t3.7:4'],
+    ['Ending in E: it has no reason for C', 'blues/licks.js', 'outside: [WALK_E]', 'outside: []'],
+    ['Ending in E: it goes from B7 to A7', 'blues/licks.js', '[\'E7\', [\'B7\', \'E7\']]', '[\'E7\', [\'B7\', \'A7\']]'],
+    ['Ending in E: it is said to be in G', 'blues/licks.js', '{ played: \'2027-01-02\', scale: \'E7, A7 and B7\',', '{ played: \'2027-01-02\','],
+    ['Ending in E: it has words that leave out a step of the walk', 'blues/licks.js', 'a fret at a time, D, C♯, C and B, and is on B', 'a fret at a time, D, C and B, and is on B'],
+    ['Ending in E: it has words with A on another fret', 'blues/licks.js', 'and A is the 1st string at fret 7. On count 3', 'and A is the 1st string at fret 6. On count 3'],
+    ['Ending in E: it comes up in the jam in G', 'blues/app.js', 'l.job === \'ending\' && !inE(l)', 'l.job === \'ending\''],
+    ['Ending in E: it goes up with the capo', 'blues/app.js', 'LICKS.some(l => inE(l) && l.id', 'LICKS.some(l => l.part === \'vamp-e\' && l.id'],
+    ['Ending in E: it is not on the page', 'blues/index.html', '        <div data-lick="blues-end-e"></div>\n', ''],
+    ['Ending in E: it is not said to stay in E', 'blues/index.html', ', and <a href="#endings">the ending in E</a>, sound in E', ' sound in E'],
+    ['Ending in E: it is not said to be worked out from the tuning', 'blues/index.html', ', and where the one in E sits on the banjo was worked out from the tuning', '']
 ];
 
 function run(dir) {

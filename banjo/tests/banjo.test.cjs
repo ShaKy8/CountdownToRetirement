@@ -1308,7 +1308,8 @@ const PLAYED = {
     'blues-end-down': ['2027-01-02', 't3.0:4 m1.3 i2.0 m1.2 t5.0 m1.1 i2.0 | m1.0+t4.0 i2.1 t4.4 i2.1 t4.5:4 m1.3+i2.3+t3.4:4', ['G7', ['D7', 'G7']]],
     'blues-end-up': ['2027-01-02', 't3.0:4 t3.4 i3.4 t3.5 i3.5 t3.6 i3.6 | t3.7 i3.7 t2.7 i1.7 t1.5:8', ['G7', ['D7', 'G7']]],
     'blues-end-shave': ['2027-01-02', 't5.0:4 m1.0 i2.3 m1.2:4 i2.3:4 | r:4 m1.4:4 m1.0+i2.0+t5.0:8', ['G7', ['D7', 'G7']]],
-    'blues-end-run': ['2027-01-02', 't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 | m1.0 i2.7 m1.7 i2.7 t5.0:8', ['G7', ['D7', 'G7']]]
+    'blues-end-run': ['2027-01-02', 't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 | m1.0 i2.7 m1.7 i2.7 t5.0:8', ['G7', ['D7', 'G7']]],
+    'blues-end-e': ['2027-01-02', 't4.6:4 t3.7 i2.5 t3.6 i2.5 t3.5 i2.5 | t3.4 i2.4 m1.7:4 m1.6+i2.5+t3.7:8', ['E7', ['B7', 'E7']]]
 };
 
 test('played: the tabs with a date are the ones Kyle ticked, and each is still the tab he played', () => {
@@ -7517,7 +7518,8 @@ test('a lick with beats: 3 has six counts to a measure adding up to 12, and is r
 const J = require('../blues/jam.js');
 const BLU = PAGES.blues, FORM_IDS = Object.keys(J.FORMS), PLACES = [0, 1, 2, 3, 4, 5], PATTERNS = ['vamp', 'boogie', 'roll'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const ENDINGS = BLU.filter(l => l.job === 'ending');
+// The four in G, which the jam can stop on. The fifth is in E and has a test of its own.
+const ENDINGS = BLU.filter(l => l.job === 'ending' && l.id !== 'blues-end-e');
 /** The notes of a chord, by its name: G7 is G, B, D and F. */
 const spell = name => { const [, root, kind] = /^([A-G][♯♭]?)(m|7)$/.exec(name); return (kind === 'm' ? [0, 3, 7] : [0, 4, 7, 10]).map(x => (pc(root) + x) % 12); };
 /** The chord a place in a tab is over. A measure with two of them changes on count 3. */
@@ -7537,7 +7539,7 @@ test('blues: the four forms are the twelve bars as the sources give them, with a
 });
 
 test('blues: each lick is for two bars of the twelve, says which before anything else, and goes over the chords some form has there', () => {
-    assert.deepStrictEqual([BLU.filter(l => !l.part && l.bar).length, BLU.filter(l => l.part).length, ENDINGS.length], [29, 8, 4]);
+    assert.deepStrictEqual([BLU.filter(l => !l.part && l.bar).length, BLU.filter(l => l.part).length, ENDINGS.length, BLU.length], [29, 8, 4, 42]);
     for (const l of BLU.filter(x => x.bar)) {
         assert.ok(l.bar % 2 && l.bar < 12 && T.read(l).measures === 2, l.id);
         assert.ok(l.use.startsWith('Bars ' + l.bar + ' and ' + (l.bar + 1)), l.id);
@@ -7560,10 +7562,10 @@ test('blues: an ending is bars 11 and 12 with the 1 back on count 3, stops there
         for (const form of FORM_IDS) for (const k of PLACES) assert.ok(J.menu(BLU, form, k).every(o => o.id !== l.id), l.id);
     }
     assert.strictEqual(named('blues-end-down').tab.split(' | ')[0], named('blues-s-walk-down').tab.split(' | ')[0]);
-    assert.ok(BLU_HTML.includes('is home on G7 by count 3 of bar 12. Turn Loop off to hear one stop. The jam goes round until you press “Last time round”, and then it stops on one of these.'));
+    assert.ok(BLU_HTML.includes('is home on G7 by count 3 of bar 12, or in E on E7. Turn Loop off to hear one stop. The jam goes round until you press “Last time round”, and then it stops on one of the four in G.'));
     // A played tab hides where it came from, so the page has to say it.
     assert.ok(ENDINGS.every(l => /^A stock (phrase|tag), written from memory\. No written source was read for it\.$/.test(l.from)));
-    assert.ok(unsure('blues').some(line => line.startsWith('Three stock phrases were written from memory, with no written source: ') && line.endsWith(' So were the four endings. The other licks were written for this page.')));
+    assert.ok(unsure('blues').some(line => line.startsWith('Three stock phrases were written from memory, with no written source: ') && line.endsWith(' So were the five endings, and where the one in E sits on the banjo was worked out from the tuning. The other licks were written for this page.')));
 });
 
 test('blues: the notes the words over each ending name are the ones it plays', () => {
@@ -7583,6 +7585,32 @@ test('blues: the notes the words over each ending name are the ones it plays', (
     const run = picks('blues-end-run');
     assert.deepStrictEqual([run.filter(n => n.t < 16), run.filter(n => n.t >= 16)].map(ns => ns.map(name).join(' ')), ['G F E D C B A', 'D F♯ A F♯ G']);
     assert.ok(run.every((n, i) => !i || n.s !== run[i - 1].s) && [run[0], run[run.length - 1]].every(n => n.s === 5 && !n.f) && run[run.length - 1].t === 24);
+});
+
+test('blues: the ending in E is the walk down moved to E, out of the vamp and home to it on count 3, with no open string, and no capo moves it', () => {
+    const l = named('blues-end-e'), p = picks(l.id), name = n => T.NAMES[T.pitch(n.s, n.f) % 12], vamp = named('blues-vamp-e').tab, app = file('blues/app.js');
+    assert.deepStrictEqual([l.chords, l.scale, l.bar, l.part, T.read(l).measures], [['E7', ['B7', 'E7']], 'E7, A7 and B7', undefined, undefined, 2]);
+    assert.ok(l.use.startsWith('Bars 11 and 12, the last time round, in E with no capo and no open string. ') && p.every(n => n.f));
+    // The line: a fret to a beat from count 2 to count 1 of bar 12, and the same one as in G, nine half steps up.
+    const walk = p.filter(n => n.by === 't' && n.t >= 4 && n.t <= 16), inG = picks('blues-end-down').filter(n => n.by === 'm' && n.t >= 4 && n.t <= 16);
+    assert.deepStrictEqual([walk.map(n => [n.t, n.s, n.f]), walk.map(name)], [[[4, 3, 7], [8, 3, 6], [12, 3, 5], [16, 3, 4]], ['D', 'C♯', 'C', 'B']]);
+    assert.deepStrictEqual(walk.map(n => T.pitch(n.s, n.f) % 12), inG.map(n => (T.pitch(n.s, n.f) + 9) % 12));
+    assert.ok(l.use.includes('From count 2 the thumb walks down the 3rd string a fret at a time, D, C♯, C and B, and is on B at count 1 of bar 12. After each of the first three the index finger picks E, the 2nd string at fret 5. For B7 the 2nd string goes down to fret 4 as well, and A is the 1st string at fret 7.'));
+    assert.deepStrictEqual(p.filter(n => n.t > 4 && n.t < 24 && n.by !== 't').map(n => [n.by, n.t, n.s, n.f]), [['i', 6, 2, 5], ['i', 10, 2, 5], ['i', 14, 2, 5], ['i', 18, 2, 4], ['m', 20, 1, 7]]);
+    assert.ok(p.filter(n => n.t >= 16 && n.t < 24).every(n => spell('B7').includes(T.pitch(n.s, n.f) % 12)));
+    // The first note and the last pinch are the vamp's own E7, and E is in the pinch.
+    assert.ok(l.tab.startsWith('t4.6:4 ') && l.tab.endsWith(' m1.6+i2.5+t3.7:8') && vamp.includes('| t4.6:4 m1.6+i2.5+t3.7 x '));
+    assert.ok(p.some(n => n.t === 24 && name(n) === 'E') && p.every(n => n.t <= 24));
+    // It comes straight out of the vamp in E, in every form.
+    for (const form of FORM_IDS) {
+        const c = J.chorus(BLU, form, J.preset(BLU, form, 'vamp'), 'E'), ten = list => list.slice(0, 10);
+        passes(Object.assign({}, l, { chords: ten(c.chords).concat(l.chords), tab: ten(c.tab.split(' | ')).concat(l.tab).join(' | ') }), form);
+    }
+    // The page's script leaves it out of the jam's menu and takes the capo off for it, by its scale. The page says both.
+    assert.deepStrictEqual(BLU.filter(x => x.scale === 'E7, A7 and B7').map(x => x.id), ['blues-vamp-e', 'blues-vamp-e-six', 'blues-end-e']);
+    for (const line of ["const inE = l => l.scale === 'E7, A7 and B7';", "LICKS.filter(l => l.job === 'ending' && !inE(l))", 'LICKS.some(l => inE(l) && l.id === S.playing()) ? 0 : ']) assert.ok(app.includes(line), line);
+    assert.ok(BLU_HTML.includes('Both tabs above, and <a href="#endings">the ending in E</a>, sound in E whatever key is chosen at the top.'));
+    assert.match(BLU_HTML, /<p class="eyebrow">The same two bars in E, with no open string · E7 B7 E7<\/p>\s*<div data-lick="blues-end-e"><\/div>/);
 });
 
 test('blues: for every two bars of every form there are the three patterns behind the singer and a lick in each style', () => {
@@ -7702,7 +7730,7 @@ test('blues: in each key the chords keep their numbers, and the capo and the 5th
     for (const key of ['G', 'E']) assert.ok(J.setUp(key).startsWith('Key of ' + key + ': no capo. '), J.setUp(key));
     // Most of the licks have open strings, which only a capo can raise: nine frets of it for E.
     assert.ok(J.setUp('E').includes(' Most licks on this page have open strings in them, and it would take a capo at fret ' + J.KEYS.E + ' '), J.setUp('E'));
-    assert.deepStrictEqual(BLU.filter(l => !l.part && T.read(l).notes.every(n => n.f)).map(l => l.id), ['blues-ss-call', 'blues-s-two-frets', 'blues-ss-two-frets', 'blues-ss-call-c']);
+    assert.deepStrictEqual(BLU.filter(l => !l.part && T.read(l).notes.every(n => n.f)).map(l => l.id), ['blues-ss-call', 'blues-s-two-frets', 'blues-ss-two-frets', 'blues-ss-call-c', 'blues-end-e']);
 });
 
 test('blues: in E the chorus is the closed vamp, with no open string in it, over E’s own chords and with the band moved to them', () => {
@@ -7773,7 +7801,7 @@ test('blues: counts 1 and 3 come to a note of the chord, but for the blue third 
     }
     assert.deepStrictEqual([...new Set(odd.filter(x => !/ B♭ G7$/.test(x)))], ['blues-s-walk-down E G7', 'blues-mel-walk-down E G7',
         // The endings: the same walk down, the walk up through C, and the E that is in the tune of the third.
-        'blues-end-down E G7', 'blues-end-up C G7', 'blues-end-shave E G7']);
+        'blues-end-down E G7', 'blues-end-up C G7', 'blues-end-shave E G7', 'blues-end-e C♯ E7']);
     assert.ok(odd.length > 4);
 });
 
@@ -8009,7 +8037,7 @@ test('blues: the page says what “Last time round” does, its menu counts the 
     const app = file('blues/app.js');
     assert.ok(BLU_HTML.includes('<button type="button" class="btn" id="last" aria-pressed="false" disabled>Last time round</button>'));
     assert.match(BLU_HTML, /<label class="ctl"><span>Ending<\/span><select id="ending" autocomplete="off"><\/select><\/label>/);
-    assert.ok(BLU_HTML.includes('Last time round: press it while the jam plays, and bars 11 and 12 become the ending you chose, the banjo plays it, and the band stops with it. If bar 11 is too near, you get one more chorus first. Press it again to call it off. In E it rests, because the endings have open strings in them.'));
+    assert.ok(BLU_HTML.includes('Last time round: press it while the jam plays, and bars 11 and 12 become the ending you chose, the banjo plays it, and the band stops with it. If bar 11 is too near, you get one more chorus first. Press it again to call it off. In E it rests, because the four endings it plays are in G and have open strings in them.'));
     // True of every one of them, or the button could stay on in E.
     assert.ok(ENDINGS.every(l => T.read(l).notes.some(n => !n.f)));
     assert.match(app, /last\.disabled = e \|\| S\.playing\(\) !== jam\.id;/);
@@ -8280,7 +8308,7 @@ test('practice: the page loads every page’s tabs, and each has one place in th
     const jobs = M.PLACES.flatMap(p => p[1]);
     assert.strictEqual(new Set(jobs).size, jobs.length);
     const s = M.summary(TABS, {}, STYLE_IDS);
-    // 241 pieces of tab, ten of them copies.
+    // 242 pieces of tab, ten of them copies.
     assert.deepStrictEqual([s.total, s.played, s.working, s.mastered, s.favorites], [LICKS.length - Object.keys(COPIES).length, 0, [], [], []]);
     assert.strictEqual(s.table.flatMap(r => r[1]).reduce((n, c) => n + c.of, 0), s.total, 'a tab is in no cell, or in two');
     assert.deepStrictEqual(s.table.map(r => [r[0], ...r[1].map(c => c.of)]).slice(0, 5), [['Kickoffs', 4, 3, 4], ['Fills over G', 8, 6, 5], ['Getting to C', 2, 4, 2], ['From D back to G', 2, 4, 2], ['Tags and endings', 4, 2, 2]]);

@@ -219,7 +219,7 @@ try {
     // as its box holds. Some must still be on one row: on the page on building a break each join, two measures read across their barline,
     // on the front page each version of the phrase, so that the measures of one sit under the measures of the next, and on the blues page
     // each tab for two bars. The songs page has no tab that short.
-    const long = !phone && [BRK, SONGS, HUB, BLUES].includes(path), narrow = [HUB, BLUES].includes(path), oneRow = { [BRK]: 3, [HUB]: 4, [BLUES]: 34 }[path] || 0;
+    const long = !phone && [BRK, SONGS, HUB, BLUES].includes(path), narrow = [HUB, BLUES].includes(path), oneRow = { [BRK]: 3, [HUB]: 4, [BLUES]: 35 }[path] || 0;
     const want = t => (phone ? t.measures * (t.twoDigit ? 2 : 1) : long ? Math.ceil(t.measures / t.fits) : 1);
     const whole = m.tabs.filter(t => (path === BLUES ? t.measures === 2 : t.id.startsWith(path === BRK ? 'brk-join-' : 'hub-phrase')));
     // The tabs on the front page and the blues page all stay below fret 10, so those have none to split into half measures.
@@ -1431,8 +1431,8 @@ try {
   const said = await b.E(`document.getElementById('set-up').textContent`);
   // The notes are put on the clock a fifth of a second ahead, so those had gone out.
   const [written, capoed] = await b.E(`[0, 2].map(up => __tape.notes('${LINE}', BanjoSound.clock().time - 0.05, 1, up).filter(n => n.alone).map(n => ({ at: n.at, ...n.own })))`), before8 = written.filter(n => n.at < moved8), later = n => n.at > moved8 + 0.25, after8 = capoed.filter(later);
-  await b.click(play('blues-vamp-e')); await wait(200); const ups = [await b.E('BanjoPage.set.up')]; await b.click(play(LINE)); await wait(200); ups.push(await b.E('BanjoPage.set.up')); await b.E('BanjoSound.stop()');
-  row(said.startsWith('Key of A: capo at fret 2, and the 5th string up as far, to fret 7.') && before8.length > 3 && before8.every(good) && after8.length > 1 && after8.every(good) && ups.join() === '0,2', 'with the key changed to A as a lick plays, the page says where the capo goes, the notes from there on sound two frets up, and the vamp in E does not', `${before8.length} notes as written, then ${after8.length} two frets up, at most ${Math.max(...before8.concat(after8).map(n => Math.abs(n.off))).toFixed(1)} cents off, capo ${ups.join(' then ')}`);
+  const ups = []; for (const id of ['blues-vamp-e', 'blues-end-e']) { await b.click(play(id)); await wait(200); ups.push(await b.E('BanjoPage.set.up')); } await b.click(play(LINE)); await wait(200); ups.push(await b.E('BanjoPage.set.up')); await b.E('BanjoSound.stop()');
+  row(said.startsWith('Key of A: capo at fret 2, and the 5th string up as far, to fret 7.') && before8.length > 3 && before8.every(good) && after8.length > 1 && after8.every(good) && ups.join() === '0,0,2', 'with the key changed to A as a lick plays, the page says where the capo goes, the notes from there on sound two frets up, and the vamp and the ending in E do not', `${before8.length} notes as written, then ${after8.length} two frets up, at most ${Math.max(...before8.concat(after8).map(n => Math.abs(n.off))).toFixed(1)} cents off, capo ${ups.join(' then ')}`);
   row(!written.filter(later).some(good), 'bite: measured against the notes as they are written, none after that is in tune', `${written.filter(later).filter(good).length} of ${after8.length}`);
 
   await guarded(true);
@@ -1639,7 +1639,7 @@ try {
   await b.S('Emulation.setEmulatedMedia', { features: [] });
   const title = async (path, id) => { await open(BASE, path, 1280, 800); return b.E(`BanjoLicks.find(l => l.id === '${id}').title`); };
   const red = await title(SONGS, SONG), red2 = await title(SONGS, 'brk-red-river-single'), slide = await title(PAGE, FROM), roll = await title(PAGE, 'roll-lick');
-  row(p.total === 'You have played 3 of 231 tabs and mastered 1.' && !p.trouble && p.working.join() === [roll, slide].join() && p.mastered.join() === red && p.favorites.join() === ['Rolls, scales and drills', slide, 'Whole breaks', red, red2].join(), 'it lists what was marked: the one left longest first, and the favorites by place', `${p.total} ${p.working.join(', ')} · ${p.favorites.join(', ')}`);
+  row(p.total === 'You have played 3 of 232 tabs and mastered 1.' && !p.trouble && p.working.join() === [roll, slide].join() && p.mastered.join() === red && p.favorites.join() === ['Rolls, scales and drills', slide, 'Whole breaks', red, red2].join(), 'it lists what was marked: the one left longest first, and the favorites by place', `${p.total} ${p.working.join(', ')} · ${p.favorites.join(', ')}`);
   row(p.cells.length === 9 && p.cells[7].join() === 'Whole breaks,1 of 17,0 of 15,0 of 15', 'and the table counts it once, under its place and style', p.cells[7].join(', '));
   const astray = await b.E(`Promise.all(${JSON.stringify(p.links)}.map(u => fetch(u).then(r => r.text()).then(t => (t.includes('data-lick="' + u.split('#lick-')[1] + '"') ? '' : u)))).then(all => all.filter(Boolean))`);
   row(!astray.length, `all ${p.links.length} links go to a page that has the tab`, astray.join(', '));

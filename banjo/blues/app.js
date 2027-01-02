@@ -18,13 +18,15 @@
         return e;
     };
     const presets = [...document.querySelectorAll('[data-preset]')], go = $('go'), chart = $('chart'), turn = $('turn');
+    // The two vamps and the ending in E are in that key as they are written.
+    const inE = l => l.scale === 'E7, A7 and B7';
     const COLOUR = { 4: 'four', 5: 'five', '6m': 'six' };
 
     // What is chosen, and the chorus it makes. `set` is what the player reads, and page.js brings it.
     let now = { form: 'plain', key: 'G', parts: J.preset(LICKS, 'plain', 'answer') }, set = {};
-    // The ending that is in bars 11 and 12 the last time round, or null, and the one before it. In E there is none: all of them have open strings.
+    // The ending that is in bars 11 and 12 the last time round, or null, and the one before it. In E there is none: these are the four in G, and they have open strings.
     let ending = null, before = null;
-    const ENDINGS = LICKS.filter(l => l.job === 'ending'), last = $('last');
+    const ENDINGS = LICKS.filter(l => l.job === 'ending' && !inE(l)), last = $('last');
     const make = to => { const c = J.chorus(LICKS, to.form, to.parts, to.key); return ending ? J.ended(LICKS, c, ending) : c; };
     const jam = Object.assign({
         id: 'blues-jam', title: 'Your chorus', played: '', joined: true,
@@ -80,8 +82,8 @@
     $('surprise').addEventListener('click', e => choose({ parts: J.surprise(LICKS, now.form, Math.random) }, e.target));
     go.addEventListener('click', () => document.querySelector('#lick-' + jam.id + ' .btns > .btn').click());
 
-    // The capo is on for every tab but the two vamps in E, which are played without one.
-    const tune = () => { set.up = LICKS.some(l => l.part === 'vamp-e' && l.id === S.playing()) ? 0 : J.capo(now.key); };
+    // The capo is on for every tab but those in E, which are played without one.
+    const tune = () => { set.up = LICKS.some(l => inE(l) && l.id === S.playing()) ? 0 : J.capo(now.key); };
 
     function fill(box, k) {
         const groups = new Map();

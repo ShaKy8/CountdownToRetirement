@@ -18,7 +18,7 @@
  * `played` is the date Kyle played the lick on a banjo and said it is right.
  * Until then the page marks it "tab not yet checked" and shows `from` (where the
  * notes came from) and `ask` (what to listen for). Kyle agreed to three stock
- * patterns: the vamp, the boogie and the walk-down in bar 11. The four endings
+ * patterns: the vamp, the boogie and the walk-down in bar 11. The five endings
  * are stock ones too, and he has played them. The rest was written for this page. No lick here was copied from a tab book or taken
  * note for note from a recording.
  *
@@ -32,6 +32,7 @@
     // E♭ is in none of the three chords: a walk from F down to D has to pass it.
     const WALK = { pc: 3, why: 'one step of the walk down from F to D' };
     const UP = { pc: 1, why: 'one step of the walk up from B to D' };
+    const WALK_E = { pc: 0, why: 'one step of the walk down from D to B' };
     const FIFTH = { pc: 1, why: 'or D♭, the lowered fifth' };
     const SLID = 'The first bar is the same as in ';
 
@@ -225,7 +226,13 @@
         scale('end-run', 'Run down and stop', 'ending', HOME,
             't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 | m1.0 i2.7 m1.7 i2.7 t5.0:8',
             'Bars 11 and 12, the last time round. From the open 5th string the scale runs down, G, F, E, D, C, B and A, each note on another string from the one before. In bar 12 the line turns back up, D, F♯, A and F♯, to the same open G on count 3, and that is the end.',
-            { played: '2027-01-02', from: MEMORY, ask: 'Check that it sounds finished on one note, and say whether the move from fret 3 to fret 5 comes easily.' })
+            { played: '2027-01-02', from: MEMORY, ask: 'Check that it sounds finished on one note, and say whether the move from fret 3 to fret 5 comes easily.' }),
+
+        // The same two bars in E, for the vamp with no open string. The jam's button has the four in G only.
+        roll('end-e', 'Walk down and stop, in E', 'ending', ['E7', ['B7', 'E7']],
+            't4.6:4 t3.7 i2.5 t3.6 i2.5 t3.5 i2.5 | t3.4 i2.4 m1.7:4 m1.6+i2.5+t3.7:8',
+            'Bars 11 and 12, the last time round, in E with no capo and no open string. It starts on the thumb’s note in the E7 of the vamp. From count 2 the thumb walks down the 3rd string a fret at a time, D, C♯, C and B, and is on B at count 1 of bar 12. After each of the first three the index finger picks E, the 2nd string at fret 5. For B7 the 2nd string goes down to fret 4 as well, and A is the 1st string at fret 7. On count 3 each of those three strings goes to its place in the E7 of the vamp, and that pinch is the end.',
+            { played: '2027-01-02', scale: 'E7, A7 and B7', outside: [WALK_E], from: 'The walk down is a stock one, written from memory, and no written source was read for it. The E7 is the vamp’s. Where the rest sits was worked out from the tuning.', ask: 'Check the reach on count 2 of bar 12: fret 4 is held on two strings and the 1st string is at fret 7. Listen for whether it sounds finished, and say whether you would let the last chord ring or stop it short.' })
     ];
 
     if (typeof module !== 'undefined' && module.exports) module.exports = licks;
