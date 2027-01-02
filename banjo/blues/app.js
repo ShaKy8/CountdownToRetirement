@@ -1,6 +1,6 @@
 /*
  * The blues page's jam card: the form, the key, the ready-made choruses, the
- * six menus and the four switches, and the chart of the twelve bars that is
+ * six menus, the four switches and the last time round, and the chart of the twelve bars that is
  * lit as the jam plays. What goes in the bars is worked out by ./jam.js, and
  * ../lib/page.js draws the tab and plays it.
  *
@@ -22,7 +22,10 @@
 
     // What is chosen, and the chorus it makes. `set` is what the player reads, and page.js brings it.
     let now = { form: 'plain', key: 'G', parts: J.preset(LICKS, 'plain', 'answer') }, set = {};
-    const make = to => J.chorus(LICKS, to.form, to.parts, to.key);
+    // The ending that is in bars 11 and 12 the last time round, or null, and the one before it. In E there is none: all of them have open strings.
+    let ending = null, before = null;
+    const ENDINGS = LICKS.filter(l => l.job === 'ending'), last = $('last');
+    const make = to => { const c = J.chorus(LICKS, to.form, to.parts, to.key); return ending ? J.ended(LICKS, c, ending) : c; };
     const jam = Object.assign({
         id: 'blues-jam', title: 'Your chorus', played: '', joined: true,
         use: 'The twelve bars as they are chosen above. Where there is an x, the strings are stopped, so the chord ends short.',
@@ -32,6 +35,7 @@
     $('jam-tab').dataset.lick = jam.id;
 
     Object.entries(J.FORMS).forEach(([id, form]) => $('form').append(new Option(form.name, id)));
+    $('ending').append(new Option('Any of the ' + ['none', 'one', 'two', 'three', 'four', 'five', 'six'][ENDINGS.length], ''), ...ENDINGS.map(l => new Option(l.title, l.id)));
     Object.keys(J.KEYS).forEach(key => $('key').append(new Option(key)));
     const menus = [0, 1, 2, 3, 4, 5].map(k => {
         const label = el('label', '', 'ctl'), box = el('select');
@@ -44,6 +48,7 @@
     });
 
     function choose(what, pressed) {
+        if (what.key === 'E') off();
         const to = Object.assign({}, now, what), top = () => pressed.getBoundingClientRect().top, was = top();
         // A tab that breaks a rule is refused, and then the menus go back to the one that is there.
         if (window.BanjoPage.change(jam, make(to))) now = to;
@@ -51,6 +56,24 @@
         // On a phone the chart is a line taller with some choices than with others, and what was pressed under it must not move for that.
         window.scrollBy(0, top() - was);
     }
+    // The last time round. An ending can be put in until half a bar before bar 11, because the notes go on the clock a fifth of a second ahead.
+    // After that the jam goes round once more, and the time after is the last. `set.last` and `set.again` tell the player which it is.
+    const LATE = 10 * 16 - 8;
+    function bring() {
+        const left = ENDINGS.filter(l => l !== before);
+        ending = before = ENDINGS.find(l => l.id === $('ending').value) || left[Math.floor(Math.random() * left.length)];
+        Object.assign(set, { last: true, again: false });
+        choose({}, last);
+    }
+    function off() { ending = null; Object.assign(set, { last: false, again: false }); last.setAttribute('aria-pressed', 'false'); }
+    last.addEventListener('click', () => {
+        const at = S.at();
+        // Pressed again it is called off, until the ending has begun.
+        if (set.last || set.again) { if (set.again || at < LATE) { off(); choose({}, last); } return; }
+        last.setAttribute('aria-pressed', 'true');
+        if (at < LATE) bring(); else { set.again = true; shown = null; }
+    });
+    $('ending').addEventListener('change', () => { if (set.last && S.at() < LATE) bring(); });
     $('form').addEventListener('change', e => choose({ form: e.target.value, parts: J.fit(LICKS, e.target.value, now.parts) }, e.target));
     $('key').addEventListener('change', e => choose({ key: e.target.value }, e.target));
     presets.forEach(b => b.addEventListener('click', () => choose({ parts: J.preset(LICKS, now.form, b.dataset.preset) }, b)));
@@ -74,6 +97,8 @@
     const say = (line, words) => { if (line.textContent !== words) line.textContent = words; };
     function show() {
         const { form, key, parts } = now, real = J.FORMS[form], e = key === 'E';
+        last.disabled = e || S.playing() !== jam.id;
+        $('ending').disabled = e;
         $('form').value = form;
         $('key').value = key;
         say($('set-up'), J.setUp(key));
@@ -90,7 +115,7 @@
         });
         // In E there is one thing to play, and the sentence under the key says why.
         [...menus, ...presets, $('surprise')].forEach(b => { b.disabled = e; });
-        chart.replaceChildren(...real.chords.map((bar, i) => {
+        chart.replaceChildren(...(set.last ? jam : real).chords.map((bar, i) => {
             const chords = [].concat(bar), numbers = chords.map(c => J.NUMBER[c]), box = el('li', '', COLOUR[numbers[numbers.length - 1]]);
             box.append(el('b', numbers.join(' ')), ' ', el('span', chords.map(c => J.inKey(c, key)).join(' ')));
             if (jam.lead) box.append(' ', el('em', jam.lead[i] ? 'banjo' : 'singer'));
@@ -106,15 +131,17 @@
         asked = requestAnimationFrame(step);
         const beat = Math.floor(S.at() / 4);
         if (beat === shown) return;
+        // It has come round, so this is the last time. Not only on its first beat: a page that is out of sight gets no frames.
+        if (set.again && 4 * beat < LATE) { bring(); return; }
         shown = beat;
-        const [first, last] = set.part || [0, 11], bar = Math.floor(beat / 4), next = beat < 0 || (bar === last && set.loop) ? first : bar + 1;
+        const [first, end] = (!set.last && !set.again && set.part) || [0, 11], bar = Math.floor(beat / 4), next = beat < 0 || (bar === end && set.loop && !set.last) ? first : bar + 1;
         [...chart.children].forEach((box, i) => {
             box.classList.toggle('now', i === bar);
             // Marked all through the count-in, and one beat before the change.
             box.classList.toggle('next', i === next && (beat < 0 || beat % 4 === 3));
             box.style.setProperty('--beat', beat % 4 + 1);
         });
-        say(turn, !set.trade ? '' : S.yours() ? 'Your turn' : 'The banjo’s turn');
+        say(turn, set.again ? 'One more first' : set.last ? (S.yours() ? 'Yours, then out' : bar < 10 ? 'Ending at bar 11' : 'The ending') : !set.trade ? '' : S.yours() ? 'Your turn' : 'The banjo’s turn');
     }
     S.onChange(id => {
         const on = id === jam.id;
@@ -122,6 +149,9 @@
         cancelAnimationFrame(asked);
         go.textContent = on ? '■ Stop' : '▶ Play';
         go.setAttribute('aria-label', on ? 'Stop the jam' : 'Play the jam');
+        last.disabled = !on || now.key === 'E';
+        // It has stopped, so the chorus that was chosen is there again.
+        if (!on && (set.last || set.again)) { off(); choose({}, last); }
         shown = null;
         if (on) asked = requestAnimationFrame(step);
         else {
