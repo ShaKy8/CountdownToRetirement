@@ -210,7 +210,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,329 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,330 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
