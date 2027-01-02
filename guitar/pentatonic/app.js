@@ -68,7 +68,7 @@
         const c = $('sel');
         if (!S.sel) { c.innerHTML = '<h2>Selected note</h2><p class="small">Tap any dot on the neck.</p>'; return; }
         const { si, f } = S.sel, s = T.STRINGS[si], iv = T.ivAt(R().p, si, f), I = IV[iv], isRoot = iv === 0;
-        c.innerHTML = `<h2>Selected note</h2>
+        B.redraw(c, `<h2>Selected note</h2>
           <div class="sel-big"><div class="badge" style="background:${isRoot ? 'var(--root)' : 'var(--note)'};color:${isRoot ? '#fff' : 'var(--note-text)'}">${T.PENTA_LABEL[iv]}</div>
           <div><h3>${nn(iv)}, the ${I.name.toLowerCase()}</h3><p>${I.what}</p></div></div>
           <dl class="facts">
@@ -77,7 +77,7 @@
             <dt>Above the root</dt><dd>${iv} fret${iv === 1 ? '' : 's'}</dd>
             <dt>In box ${S.box}?</dt><dd>${inBox({ f }) ? 'Yes' : 'No: it belongs to a neighbouring box'}</dd>
           </dl>
-          <div class="btns"><button type="button" class="btn" id="prev">◀ Previous note</button><button type="button" class="btn" id="next">Next note ▶</button></div>`;
+          <div class="btns"><button type="button" class="btn" id="prev">◀ Previous note</button><button type="button" class="btn" id="next">Next note ▶</button></div>`);
         $('prev').onclick = () => step(-1);
         $('next').onclick = () => step(1);
     }
@@ -95,8 +95,8 @@
     }
 
     function renderFormula() {
-        $('formula').innerHTML = ORDER.map(iv => `<button type="button" class="chip${iv === 0 ? ' root' : ''}" data-iv="${iv}" aria-pressed="${S.hi === iv}">
-          <b>${T.PENTA_LABEL[iv]}</b><span>${nn(iv)}</span><small>+${iv}</small></button>`).join('');
+        B.redraw($('formula'), ORDER.map(iv => `<button type="button" class="chip${iv === 0 ? ' root' : ''}" data-iv="${iv}" aria-pressed="${S.hi === iv}">
+          <b>${T.PENTA_LABEL[iv]}</b><span>${nn(iv)}</span><small>+${iv}</small></button>`).join(''));
         $('formula').querySelectorAll('.chip').forEach(b => { b.onclick = () => { const iv = +b.dataset.iv; S.hi = S.hi === iv ? null : iv; render(); }; });
     }
 

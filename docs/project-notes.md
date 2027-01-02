@@ -1254,32 +1254,60 @@ error about rebasing that has nothing to do with what actually went wrong.
 and `/weather/` at 390x844 and checks four things per page. Run it at 320x700
 too — the narrowest phones still in use are where things break.
 
-**On the four guitar tools it checks two more things, since January 1, 2027.**
-The first is the ring around the button that the keyboard is on. It has to be
-whole, 3:1 and not faded. A group of buttons there (`.seg`) cuts off what is
-outside its box, which was one to three of the ring's four sides, so the ring is
-now drawn inside the button, and on a pressed one in the colour of its text (the
-accent is 2.9:1 there). On `/guitar/modes/` the box around the table cut off the
-ring's left side on all seven mode names, and the bottom on the last. That box
-now has 6px of room at the left and 10px at the bottom, and its margin takes the
-same away, so nothing on the page moves. It takes 10px because a phone's scroll
-bar lies over the last 4, where the ring read 2.3:1. Highlighting one family
-faded the ring on the other's names to 1.5:1, so a name with the keyboard on it
-is not faded now. One case is left: when somebody has scrolled the table a little
-sideways on a phone, the browser leaves it there as the keyboard reaches a name,
-and the left side of that name and of its ring is out of sight.
+**On the four guitar tools it checks the keyboard too, since January 1, 2027.**
+Since January 2 it looks at every button that works, about 96 as the pages open.
+Before that it looked at 32 for the ring and 14 for the frame.
 
-The second is high contrast (Windows' contrast themes, `forced-colors` in CSS),
-which takes away the colours that show which button is chosen. Only the groups had
-a frame there, and their box cut it off. Every chosen button now has a 4px frame
-inside its edge, which turns into a double line when the keyboard is on it.
-Simpler frames failed: outside the button it lies where the ring of the next one
-goes (the mode names are 5px apart, the mode rows 6, and so are the shapes on a
-phone), at 2px it hides on a shape's own 2px border, and when it stays the same
-with the keyboard on it, nothing shows where you are. The rule is in `guitar.css`,
-so on the banjo pages the star, the blues page's presets and Stop have the frame
-too. The banjo's pads keep their own. The check does not open the banjo pages. All
-of this was seen in Chromium's imitation of high contrast, not on Windows.
+The ring around the button that the keyboard is on has to be whole and 3:1. A
+group of buttons there (`.seg`) cuts off what is outside its box, which was one
+to three of the ring's four sides, so the ring is now drawn inside the button,
+and on a pressed one in the colour of its text (the accent is 2.9:1 there). On
+`/guitar/modes/` the box around the table cut off the ring's left side on all
+seven mode names, and the bottom on the last. That box now has 6px of room at the
+left and 10px at the bottom, and its margin takes the same away, so nothing on
+the page moves. It takes 10px because a phone's scroll bar lies over the last 4,
+where the ring read 2.3:1. One case is left: when somebody has scrolled the table
+a little sideways on a phone, the browser leaves it there as the keyboard reaches
+a name, and the left side of that name and of its ring is out of sight.
+
+A press has to leave the keyboard on the button. In seven places the pages write
+their buttons anew after a press, and the keyboard went with the old one: no ring
+anywhere, and the next Tab began again at the first button. On
+`/guitar/pentatonic/` "Next note" is the keyboard's way to the dots, and by
+keyboard it moved one note and stopped. `GuitarBoard.redraw()` writes the buttons
+and gives the keyboard to the one in the same place. Use it instead of
+`innerHTML` for a box whose buttons are still there afterwards. After a mouse
+click or a tap it shows no ring (seen in Chromium and Firefox, not in Safari).
+Where a press switches the button itself off (a quiz's answers, Stop, "Show all")
+there is none to go back to, and no ring shows until the next Tab. In the quiz on
+`/guitar/modes/` that Tab begins again at the first question, because all six are
+in one box.
+
+No press may leave a working button faded. Highlighting one family faded the
+other rows to 38%, names and all: four of the seven names read 1.7:1 to 3.1:1,
+and the chosen one could be among them. Now only the squares fade, and every word
+on a name reads 5.38:1 or better. The numbers in the faded squares still read
+1.6:1 to 2.3:1. That fade is the highlight, and the row of numbers above the
+table keeps its strength.
+
+High contrast (Windows' contrast themes, `forced-colors` in CSS) takes away the
+colours that show which button is chosen or playing. The groups and a playing
+button had a 2px frame there, and the groups' box cut theirs off. Every chosen or
+playing button now has a 4px frame inside its edge, which turns into a double
+line when the keyboard is on it. Simpler frames failed: outside the button it
+lies where the ring of the next one goes (the mode names are 5px apart, the mode
+rows 6, and so are the shapes on a phone), at 2px it hides on a shape's own 2px
+border, and when it stays the same with the keyboard on it, nothing shows where
+you are. The check wants all of that, and 3:1 between the frame and the button.
+The rule is in `guitar.css`, so on the banjo pages the star, the blues page's
+presets and Stop have the frame too. The banjo's pads keep their own. The check
+does not open the banjo pages. All of this was seen in Chromium's and Firefox's
+imitation of high contrast, not on Windows.
+
+On January 2 the check failed on each of 22 planted mistakes, one per copy of the
+pages: a frame in the button's own colour, none on a playing button, a box around
+the interval buttons, the old way in each of the seven places, and so on. The
+check of the day before had let those first three pass.
 
 **Touch targets are judged by WCAG 2.5.8, not by a flat 44px.** 24x24 CSS px
 always, and 44x44 only where another target sits within 12px. A flat 44 would

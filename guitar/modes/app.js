@@ -28,7 +28,7 @@
         T.MODES.forEach((m, i) => {
             const dim = shFam !== 'none' && m.fam !== shFam ? ' row-dim' : '';
             const prev = i > 0 ? T.MODES[i - 1].iv : null;
-            h += `<button type="button" class="mname ${famCls(m)}${dim}" data-m="${i}" aria-pressed="${i === S.mode}">
+            h += `<button type="button" class="mname ${famCls(m)}" data-m="${i}" aria-pressed="${i === S.mode}">
               <b>${m.name}</b><span class="pill">${m.fam === 'dim' ? 'dim' : m.fam}</span><small>${m.mood}</small></button>`;
             for (let s = 0; s < 12; s++) {
                 const inM = m.iv.includes(s);
@@ -42,7 +42,7 @@
                 h += `<div class="${cls}" data-row="${i}" data-semi="${s}"${inM ? ` title="${m.name}: ${T.degLabel(s, m)} is ${note(m, s)}"` : ''}>${inM ? T.degLabel(s, m) : ''}</div>`;
             }
         });
-        $('ladder').innerHTML = h;
+        B.redraw($('ladder'), h);
         $('ladder').querySelectorAll('.mname').forEach(b => { b.onclick = () => { A.stop(); selectMode(+b.dataset.m); }; });
     }
     function selectMode(i) { S.mode = i; S.lick = T.MODES[i].fam === 'major' ? 'major' : 'minor'; render(); }
@@ -53,7 +53,7 @@
         const coreName = m.fam === 'major' ? 'major pentatonic' : m.fam === 'minor' ? 'minor pentatonic' : 'minor pentatonic without its 5th';
         const playing = A.playing();
         p.className = 'card ' + famCls(m);
-        p.innerHTML = `
+        B.redraw(p, `
           <div class="mode-head"><h3>${R().n} ${m.name}</h3>${m.aka ? `<span class="small">also called ${m.aka.toLowerCase()}</span>` : ''}<span class="pill">${m.fam === 'dim' ? 'diminished' : m.fam}</span></div>
           <div class="formula">${m.iv.map(s => `<span class="${s === 0 ? 'rt' : s === m.flavor ? 'fl' : ''}" title="${note(m, s)}">${T.degLabel(s, m)}</span>`).join('')}</div>
           <p class="small">Notes: ${m.iv.map(s => note(m, s)).join(' · ')}</p>
@@ -69,7 +69,7 @@
             <button type="button" class="btn" id="p-stop"${playing ? '' : ' disabled'} style="--c:var(--bad)">■ Stop</button>
           </div>
           <label class="ctl"><span>Lick</span><select id="lick">${Object.keys(LICKS).map(k => `<option value="${k}"${S.lick === k ? ' selected' : ''}>${LICKS[k].name}</option>`).join('')}</select></label>
-          <p class="small">Try a lick from the wrong family on purpose, the minor one over Ionian. A note the mode does not have flashes red in the ladder's header.</p>`;
+          <p class="small">Try a lick from the wrong family on purpose, the minor one over Ionian. A note the mode does not have flashes red in the ladder's header.</p>`);
         $('p-scale').onclick = playScale;
         $('p-vamp').onclick = () => playVamp(false);
         $('p-lick').onclick = () => playVamp(true);

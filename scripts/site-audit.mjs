@@ -178,49 +178,55 @@ for (const [label, path, settle] of PAGES) {
     return [...new Set(out)];})()`);
 
   /*
-   * The ring around the button that the keyboard is on. A group of buttons in
-   * the guitar tools cuts off what is outside its own box, and until January
-   * 2027 that was one to three of the ring's four sides. So did the table that
-   * the mode names are in, and highlighting one family faded the ring on the
-   * other's names. On a pressed button, which is filled, the ring also needs a
-   * colour that shows there.
+   * The keyboard on the guitar tools, on every button that works.
    *
-   * In high contrast (forced colours) a chosen button loses its own colours, so
-   * it needs a frame: a whole one, clear of the 5px that the ring of the next
-   * button takes, wider than the button's own border, and different with the
-   * keyboard on it. No chip and no shape is chosen until somebody picks one.
+   * The ring has to be whole, in a colour that shows. A group of buttons cuts
+   * off what is outside its own box, and so did the table that the mode names
+   * are in: one to three of the ring's four sides.
+   *
+   * A press has to leave the keyboard on the button. Many are written anew when
+   * they are pressed, and until January 2027 the keyboard went with the old
+   * one: no ring anywhere, and the next Tab began again at the first button.
+   * GuitarBoard.redraw() puts it on the new one. And no press may leave a
+   * working button faded, as highlighting one family did to the other's names.
+   *
+   * In high contrast (forced colours) a button that is chosen or playing loses
+   * its own colours, so it needs a frame: inside its edge, because the ring of
+   * the next button is outside it, wider than its own border, in a colour that
+   * shows, and different with the keyboard on it.
    */
   let rings = null, frames = null;
   if (/^\/guitar\/./.test(label)) {
-    // How many sides of a button's outline does the box around it hide? A phone's scroll bar lies over the last 4px of a table.
-    const CUT = `const cut=el=>{const s=getComputedStyle(el), box=el.closest('.seg, .scroller');
-      if(!box||getComputedStyle(box).overflowX==='visible') return 0;
-      const w=parseFloat(s.outlineOffset)+parseFloat(s.outlineWidth), r=el.getBoundingClientRect(), q=box.getBoundingClientRect();
-      return [q.left-r.left, q.top-r.top, r.right-q.right, r.bottom-q.bottom+(box.matches('.scroller')?4:0)].filter(d=>d+w>0).length;};
-      const name=el=>el.innerText.trim().split('\\n')[0];`;
+    const SEE = `const out={all:0,bad:[]}, name=el=>el.innerText.trim().split('\\n')[0];
+      const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+      const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+.05)/(lo+.05);};`;
     for (const type of ['keyDown', 'keyUp']) await S('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    rings = await E(`(()=>{${CUT} const out={all:0,bad:[]};
-    const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
-    document.querySelector('#shared [data-v=major]')?.click();
-    document.querySelectorAll('.seg button, .mname').forEach(el=>{
+    rings = await E(`(()=>{${SEE} const bad=new Set(), all=()=>[...document.querySelectorAll('button')];
+    document.querySelectorAll('button:enabled').forEach(el=>{
       el.focus({preventScroll:true});
-      const s=getComputedStyle(el), sides=cut(el);
+      // How many sides does the nearest box that clips hide? A phone's scroll bar lies over the last 4px of a table.
+      let box=el.parentElement; while(box.parentElement&&getComputedStyle(box).overflowX==='visible') box=box.parentElement;
+      const s=getComputedStyle(el), w=parseFloat(s.outlineOffset)+parseFloat(s.outlineWidth), r=el.getBoundingClientRect(), q=box.getBoundingClientRect();
+      const cut=[q.left-r.left, q.top-r.top, r.right-q.right, r.bottom-q.bottom+(getComputedStyle(box).overflowX==='auto'?4:0)].filter(d=>d+w>0).length;
       let on=parseFloat(s.outlineOffset)<0?el:el.parentElement;
       while(/, 0\\)$/.test(getComputedStyle(on).backgroundColor)) on=on.parentElement;
-      const [hi,lo]=[lum(s.outlineColor),lum(getComputedStyle(on).backgroundColor)].sort((a,b)=>b-a), ratio=(hi+.05)/(lo+.05);
+      const seen=ratio(s.outlineColor,getComputedStyle(on).backgroundColor);
       out.all++;
-      if(s.outlineStyle==='none'||sides||s.opacity<1||ratio<3)
-        out.bad.push(name(el)+(s.outlineStyle==='none'?' has none':sides?' loses '+sides+' of 4 sides':s.opacity<1?' is faded':' at '+ratio.toFixed(1)+':1'));});
-    return out;})()`);
+      if(s.outlineStyle==='none'||cut||seen<3) bad.add(name(el)+(s.outlineStyle==='none'?' has none':cut?' loses '+cut+' of 4 sides':' at '+seen.toFixed(1)+':1'));});
+    for(let i=0;i<all().length;i++){
+      const el=all()[i], was=name(el); if(el.disabled) continue;
+      el.focus({preventScroll:true}); el.click();
+      // Only where the button is still there: a press switches a quiz's answers off, and Start makes way for the first question.
+      const now=all()[i]; if(now&&!now.disabled&&name(now)===was&&!now.matches(':focus-visible')) bad.add(was+' loses the keyboard');
+      all().forEach(b=>{if(!b.disabled&&getComputedStyle(b).opacity<1) bad.add(name(b)+' is faded');});}
+    out.bad=[...bad]; return out;})()`);
 
     await S('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-    frames = await E(`(()=>{${CUT} const out={all:0,bad:[]};
-    document.querySelector('.chip, .link')?.click(); document.activeElement.blur();
-    document.querySelectorAll('[aria-pressed=true]').forEach(el=>{
-      const s=getComputedStyle(el), off=parseFloat(s.outlineOffset), w=off+parseFloat(s.outlineWidth), sides=cut(el), r=el.getBoundingClientRect();
-      const near=[...document.querySelectorAll('button')].some(o=>{const q=o.getBoundingClientRect();
-        return o!==el&&q.width&&Math.max(q.left-r.right, r.left-q.right, q.top-r.bottom, r.top-q.bottom)<w+5;});
-      let why=s.outlineStyle==='none'?' has none':sides?' loses '+sides+' of 4 sides':w>0&&near?' lies on the next ring':w<=0&&-off<=parseFloat(s.borderTopWidth)?' lies on its border':s.opacity<1?' is faded':'';
+    frames = await E(`(()=>{${SEE} document.activeElement.blur();
+    document.querySelectorAll('[aria-pressed], .btn:enabled').forEach(el=>{
+      if(el.matches('.btn')) el.classList.add('on'); else el.setAttribute('aria-pressed','true');
+      const s=getComputedStyle(el), off=parseFloat(s.outlineOffset);
+      let why=s.outlineStyle==='none'?' has none':off+parseFloat(s.outlineWidth)>0?' is outside its edge':-off<=parseFloat(s.borderTopWidth)?' lies on its border':ratio(s.outlineColor,s.backgroundColor)<3?' cannot be seen':'';
       const look=()=>s.outline+s.outlineOffset, was=look(); el.focus({preventScroll:true});
       if(!why&&look()===was) why=' looks the same with the keyboard on it'; el.blur();
       out.all++;
@@ -257,7 +263,7 @@ for (const r of rows) {
   console.log(`      horizontal overflow  ${r.overflow}px`);
   console.log(`      touch targets        ${r.small.length ? r.small.join(', ') : 'none'}`);
   console.log(`      hard-clipped text    ${r.clipped.length ? r.clipped.join(' | ') : 'none'}`);
-  if (r.rings) console.log(`      keyboard ring        ${r.rings.bad.length ? r.rings.bad.join(', ') : `whole on ${r.rings.all} buttons`}`);
+  if (r.rings) console.log(`      keyboard ring        ${r.rings.bad.length ? r.rings.bad.join(', ') : `whole on ${r.rings.all} buttons, and still there after a press`}`);
   if (r.frames) console.log(`      high contrast frame  ${r.frames.bad.length ? r.frames.bad.join(', ') : `whole on ${r.frames.all} chosen buttons`}`);
   console.log(`      console errors       ${r.errs.length}${r.errs.length ? ' -> ' + r.errs[0].slice(0, 80) : ''}`);
 }

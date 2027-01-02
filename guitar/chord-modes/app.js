@@ -40,13 +40,13 @@
     }
 
     function renderTypes() {
-        $('types').innerHTML = T.CHORDS.map((c, i) => {
+        B.redraw($('types'), T.CHORDS.map((c, i) => {
             const kt = T.keyTones(c.tones);
             return `<button type="button" class="type" data-i="${i}" aria-pressed="${i === S.chord}">
               <span class="tn">${c.label}</span>
               <span class="tf">${c.tones.map(t => kt.includes(t) ? `<b>${ct(t)}</b>` : ct(t)).join(' ')}</span>
               <span class="tm">${T.fitModes(c).map(m => `<span class="mchip ${famCls(m)}">${m.name}</span>`).join('')}</span></button>`;
-        }).join('');
+        }).join(''));
         $('types').querySelectorAll('.type').forEach(b => {
             b.onclick = () => { S.chord = +b.dataset.i; const f = T.fitModes(C()); if (!f.includes(Mo())) S.mode = T.MODES.indexOf(f[0]); A.stop(); render(); };
         });
@@ -67,7 +67,7 @@
         $('hint').textContent = ok
             ? `${m.name} fits: every chord tone is in the scale, so any ${m.name} note you play belongs.`
             : `${m.name} clashes. Listen for the red note rubbing against the chord, then pick a mode marked Fits and compare.`;
-        $('fit').innerHTML = T.MODES.map((md, i) => {
+        B.redraw($('fit'), T.MODES.map((md, i) => {
             const f = T.fits(c, md);
             return `<button type="button" class="frow ${famCls(md)}" data-i="${i}" aria-pressed="${i === S.mode}">
               <span class="mn">${md.name}</span>
@@ -77,7 +77,7 @@
                   return `<span class="chk n">✗ has ${ins === null ? 'nothing near' : T.degLabel(ins, md)}, not ${ct(t)}</span>`;
               }).join('')}</span>
               <span class="verdict ${f ? 'y' : 'n'}">${f ? 'Fits' : 'Clash'}</span></button>`;
-        }).join('');
+        }).join(''));
         $('fit').querySelectorAll('.frow').forEach(b => { b.onclick = () => { S.mode = +b.dataset.i; A.stop(); renderMain(); }; });
         const fm = T.fitModes(c).map(x => x.name);
         const has3 = c.tones.includes(4) ? 'a major 3rd (3)' : 'a minor 3rd (♭3)';

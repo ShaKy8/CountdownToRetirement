@@ -44,7 +44,7 @@
             h += `<button type="button" class="link sh-${it.s}" data-i="${i}" aria-pressed="${S.focus === i}" aria-label="${it.s} shape at fret ${it.p}"><b>${it.s}</b><small>fret ${it.p}</small></button>`;
         });
         h += `<button type="button" class="btn" id="show-all" style="margin-left:8px"${S.focus === null ? ' disabled' : ''}>Show all</button>`;
-        $('chain').innerHTML = h;
+        B.redraw($('chain'), h);
         $('chain').querySelectorAll('.link').forEach(b => { b.onclick = () => { A.stop(); focus(S.focus === +b.dataset.i ? null : +b.dataset.i); }; });
         $('show-all').onclick = () => focus(null);
     }

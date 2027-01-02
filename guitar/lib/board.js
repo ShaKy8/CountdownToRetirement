@@ -112,7 +112,14 @@
         });
     }
 
-    const api = { draw, onPick, geometry };
+    /** Replace a box's contents. The button the keyboard is on goes with them, so the new one in its place gets the keyboard. */
+    function redraw(box, html) {
+        const at = [...box.querySelectorAll('button')].indexOf(document.activeElement);
+        box.innerHTML = html;
+        if (at >= 0) box.querySelectorAll('button')[at]?.focus({ preventScroll: true });
+    }
+
+    const api = { draw, onPick, redraw, geometry };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.GuitarBoard = api;
 })(typeof window !== 'undefined' ? window : null);

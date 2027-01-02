@@ -31,8 +31,6 @@
     .cell.dropped::after { content: "↓"; position: absolute; top: 1px; right: 4px; font-size: 0.7rem; color: var(--flavor); }
     .cell.playing { background: var(--flavor); color: #fff; }
     .row-dim { opacity: 0.38; }
-    .mname:focus-visible { opacity: 1; }
-    @media (forced-colors: active) { .mname[aria-pressed="true"] { opacity: 1; } }
     .keyrow { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
     .keyrow i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; vertical-align: -2px; margin-right: 6px; }
     .mode-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -57,9 +55,9 @@
     .nowplaying { font: 600 0.85rem var(--mono); color: var(--flavor); min-height: 1.3em; }
   </style>
   <script src="../lib/theory.js?v=5e3755e158" defer></script>
-  <script src="../lib/board.js?v=34845a5959" defer></script>
+  <script src="../lib/board.js?v=7215d3ea60" defer></script>
   <script src="../lib/synth.js?v=3e5894048f" defer></script>
-  <script src="app.js?v=8aaf97d97d" defer></script>
+  <script src="app.js?v=cc8a8c4756" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the ladder</a>
