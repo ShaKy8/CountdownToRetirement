@@ -1375,6 +1375,8 @@ test('blues: what Kyle knows from jams is said beside what no source confirms, a
         "Nothing read says that the signals are the same at every jam. Two sources agree on three of them here, and each of the others is in one. They do match the jams this page's writer plays at.",
         "Two of the tips have no written source: checking the 5th string against the 1st, and waiting for the 5 when you are lost. Both hold at the jams this page's writer plays at."
     ]) assert.ok(unsure('blues').includes(line), line);
+    // The line higher up the page has to agree with the first of them.
+    assert.ok(file('blues/index.html').includes(" [4] The 6 minor here is the one heard at jams. Its licks are this page's own, and they are for Em, not for E7.</li>"));
 });
 
 test('played: a page with no played tab says so, a page with some says how to tell which, and a page with every tab played says neither', () => {

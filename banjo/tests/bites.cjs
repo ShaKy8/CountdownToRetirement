@@ -3392,7 +3392,8 @@ const BREAKS = [
     ['Fingers: a blues tab nobody was asked about names a finger', 'blues/licks.js', 'and a plain forward roll has turned into blues.', 'and a plain forward roll has turned into blues. The ring finger takes fret 3.'],
     ['Jams: the 6 minor in bar 8 is no longer said to lack a written source', 'blues/index.html', 'is heard at jams, but no written source for it was found.', 'is heard at jams.'],
     ['Jams: the signals are said to match every jam', 'blues/index.html', 'They do match the jams this page\'s writer plays at.', 'They match every jam.'],
-    ['Jams: two tips are no longer said to lack a written source', 'blues/index.html', 'Two of the tips have no written source: checking', 'Two of the tips are from jams: checking']
+    ['Jams: two tips are no longer said to lack a written source', 'blues/index.html', 'Two of the tips have no written source: checking', 'Two of the tips are from jams: checking'],
+    ['Jams: the 6 minor is said to be made up for the page', 'blues/index.html', 'The 6 minor here is the one heard at jams. Its licks are', 'The 6 minor here and its licks are']
 ];
 
 function run(dir) {
