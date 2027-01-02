@@ -187,8 +187,10 @@ for (const [label, path, settle] of PAGES) {
    * A press has to leave the keyboard on the button. Many are written anew when
    * they are pressed, and until January 2027 the keyboard went with the old
    * one: no ring anywhere, and the next Tab began again at the first button.
-   * GuitarBoard.redraw() puts it on the new one. And no press may leave a
-   * working button faded, as highlighting one family did to the other's names.
+   * GuitarBoard.redraw() puts it on the new one. A quiz's answers are switched
+   * off by the press, so there the next Tab has to go on from them: on the modes
+   * page it went back to the first question. And no press may leave a working
+   * button faded, as highlighting one family did to the other's names.
    *
    * In high contrast (forced colours) a button that is chosen or playing loses
    * its own colours, so it needs a frame: inside its edge, because the ring of
@@ -197,11 +199,12 @@ for (const [label, path, settle] of PAGES) {
    */
   let rings = null, frames = null;
   if (/^\/guitar\/./.test(label)) {
-    const SEE = `const out={all:0,bad:[]}, name=el=>el.innerText.trim().split('\\n')[0];
+    const SEE = `const out={all:0,bad:[]}, name=el=>el.innerText.trim().split('\\n')[0], all=()=>[...document.querySelectorAll('button')];
       const lum=c=>{const [r,g,b]=c.match(/[\\d.]+/g).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
       const ratio=(a,b)=>{const [hi,lo]=[lum(a),lum(b)].sort((x,y)=>y-x);return (hi+.05)/(lo+.05);};`;
-    for (const type of ['keyDown', 'keyUp']) await S('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    rings = await E(`(()=>{${SEE} const bad=new Set(), all=()=>[...document.querySelectorAll('button')];
+    const pressTab = async () => { for (const type of ['keyDown', 'keyUp']) await S('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); };
+    await pressTab();
+    rings = await E(`(()=>{${SEE}
     document.querySelectorAll('button:enabled').forEach(el=>{
       el.focus({preventScroll:true});
       // How many sides does the nearest box that clips hide? A phone's scroll bar lies over the last 4px of a table.
@@ -212,14 +215,22 @@ for (const [label, path, settle] of PAGES) {
       while(/, 0\\)$/.test(getComputedStyle(on).backgroundColor)) on=on.parentElement;
       const seen=ratio(s.outlineColor,getComputedStyle(on).backgroundColor);
       out.all++;
-      if(s.outlineStyle==='none'||cut||seen<3) bad.add(name(el)+(s.outlineStyle==='none'?' has none':cut?' loses '+cut+' of 4 sides':' at '+seen.toFixed(1)+':1'));});
+      if(s.outlineStyle==='none'||cut||seen<3) out.bad.push(name(el)+(s.outlineStyle==='none'?' has none':cut?' loses '+cut+' of 4 sides':' at '+seen.toFixed(1)+':1'));});
+    return out;})()`);
+
+    // The last answer on the page, so that every button it could go back to is before it. One quiz waits for its Start button.
+    const at = await E(`(()=>{${SEE} all().find(b=>name(b)==='Start')?.click();
+    const i=all().findLastIndex(b=>b.matches('.opts button:enabled')); all()[i]?.focus(); all()[i]?.click(); return i;})()`);
+    await pressTab();
+    rings.bad.push(...await E(`(()=>{${SEE} const bad=new Set(), to=all().indexOf(document.activeElement);
+    if(${at}<0) bad.add('no quiz to answer'); else if(to<=${at}) bad.add('after a quiz answer Tab goes to '+(to<0?'no button':name(all()[to])));
     for(let i=0;i<all().length;i++){
       const el=all()[i], was=name(el); if(el.disabled) continue;
       el.focus({preventScroll:true}); el.click();
       // Only where the button is still there: a press switches a quiz's answers off, and Start makes way for the first question.
       const now=all()[i]; if(now&&!now.disabled&&name(now)===was&&!now.matches(':focus-visible')) bad.add(was+' loses the keyboard');
       all().forEach(b=>{if(!b.disabled&&getComputedStyle(b).opacity<1) bad.add(name(b)+' is faded');});}
-    out.bad=[...bad]; return out;})()`);
+    return [...bad];})()`));
 
     await S('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     frames = await E(`(()=>{${SEE} document.activeElement.blur();

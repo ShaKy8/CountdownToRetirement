@@ -1279,9 +1279,14 @@ and gives the keyboard to the one in the same place. Use it instead of
 `innerHTML` for a box whose buttons are still there afterwards. After a mouse
 click or a tap it shows no ring (seen in Chromium and Firefox, not in Safari).
 Where a press switches the button itself off (a quiz's answers, Stop, "Show all")
-there is none to go back to, and no ring shows until the next Tab. In the quiz on
-`/guitar/modes/` that Tab begins again at the first question, because all six are
-in one box.
+there is none to go back to, and no ring shows until the next Tab. That Tab goes
+on from the button, or from the start of its box if the press wrote that anew. The
+quiz on `/guitar/modes/` had all six questions in one box, so it went back to the
+first. Since January 2 each has a box of its own (seen in Chromium and Firefox,
+not in Safari). The check presses the last answer on each tool and then a real
+Tab, which has to land on a button after it. In Firefox this holds for the
+keyboard only: after an answer by mouse, the next Tab goes to the top of the page.
+It does that on all four quizzes, and did before.
 
 No press may leave a working button faded. Highlighting one family faded the
 other rows to 38%, names and all: four of the seven names read 1.7:1 to 3.1:1,
@@ -1304,10 +1309,10 @@ presets and Stop have the frame too. The banjo's pads keep their own. The check
 does not open the banjo pages. All of this was seen in Chromium's and Firefox's
 imitation of high contrast, not on Windows.
 
-On January 2 the check failed on each of 22 planted mistakes, one per copy of the
+On January 2 the check failed on each of 29 planted mistakes, one per copy of the
 pages: a frame in the button's own colour, none on a playing button, a box around
-the interval buttons, the old way in each of the seven places, and so on. The
-check of the day before had let those first three pass.
+the interval buttons, the old way in each of the seven places, the quiz in one box
+again, and so on. The check of the day before had let those first three pass.
 
 **Touch targets are judged by WCAG 2.5.8, not by a flat 44px.** 24x24 CSS px
 always, and 44x44 only where another target sits within 12px. A flat 44 would

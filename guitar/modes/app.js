@@ -115,20 +115,19 @@
           why: 'Locrian: its 5th is flattened, so a pentatonic lick\'s 5 clashes there. Dorian, Aeolian and Phrygian each contain all five notes, so one lick fits all three and the chords underneath change the colour. Hear it.',
           show: '▶ One lick, three modes', act: () => playThree() }
     ];
-    function renderQuiz() {
-        $('quiz').innerHTML = QUIZ.map((q, i) => {
-            const pick = S.quiz[i], done = pick !== undefined;
-            return `<div class="q"><div class="num">${String(i + 1).padStart(2, '0')}</div><h4>${q.q}</h4>
+    /** One question, in a box of its own. The next Tab starts from the box that was written anew, so with all six in one it went back to question 1. */
+    function renderQuestion(box, i) {
+        const q = QUIZ[i], pick = S.quiz[i], done = pick !== undefined;
+        box.innerHTML = `<div class="num">${String(i + 1).padStart(2, '0')}</div><h4>${q.q}</h4>
               <div class="opts">${q.opts.map((o, j) => {
                   let c = '';
                   if (done) { if (j === q.a) c = 'right'; else if (j === pick) c = 'wrong'; }
                   return `<button type="button" data-q="${i}" data-o="${j}" class="${c}"${done ? ' disabled' : ''}>${o}</button>`;
               }).join('')}</div>
               ${done ? `<p><span class="${pick === q.a ? 'verdict-ok' : 'verdict-no'}">${pick === q.a ? 'Right.' : 'Not quite.'}</span> ${q.why}</p>
-              <div><button type="button" class="btn" data-show="${i}">${q.show}</button></div>` : ''}</div>`;
-        }).join('');
-        $('quiz').querySelectorAll('.opts button').forEach(b => { b.onclick = () => { S.quiz[+b.dataset.q] = +b.dataset.o; renderQuiz(); }; });
-        $('quiz').querySelectorAll('[data-show]').forEach(b => { b.onclick = () => QUIZ[+b.dataset.show].act(); });
+              <div><button type="button" class="btn" data-show="${i}">${q.show}</button></div>` : ''}`;
+        box.querySelectorAll('.opts button').forEach(b => { b.onclick = () => { S.quiz[+b.dataset.q] = +b.dataset.o; renderQuestion(box, i); }; });
+        box.querySelectorAll('[data-show]').forEach(b => { b.onclick = () => QUIZ[+b.dataset.show].act(); });
     }
 
     /* ---------------- Sound ---------------- */
@@ -203,5 +202,7 @@
     $('root').onchange = e => { A.stop(); S.root = +e.target.value; render(); };
     document.querySelectorAll('#shared button').forEach(b => { b.onclick = () => { S.shared = b.dataset.v; render(); }; });
     document.querySelectorAll('#labels button').forEach(b => { b.onclick = () => { S.labels = b.dataset.v; renderFret(); sync(); }; });
-    render(); renderQuiz();
+    render();
+    $('quiz').innerHTML = '<div class="q"></div>'.repeat(QUIZ.length);
+    [...$('quiz').children].forEach(renderQuestion);
 })();
