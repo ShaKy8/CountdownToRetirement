@@ -28,7 +28,7 @@ links to things he built:
 | `/elevator/` | Elevator '86: a retro spy arcade game. |
 | `/postcards-in-sound/` | Six chord sketches with synthesised playback. |
 | `/guitar/` | Four guitar theory tools on one shared fretboard. |
-| `/banjo/` | Bluegrass banjo: eight pages on taking a break in Scruggs, single-string and melodic style, the last a twelve-bar blues to jam with, with 237 pieces of tab that play. Under each a visitor can mark it a favorite, the speed they played it cleanly at, and mastered; `/banjo/practice/` lists their marks. |
+| `/banjo/` | Bluegrass banjo: eight pages on taking a break in Scruggs, single-string and melodic style, the last a twelve-bar blues to jam with, with 241 pieces of tab that play. Under each a visitor can mark it a favorite, the speed they played it cleanly at, and mastered; `/banjo/practice/` lists their marks. |
 | `/mustang-micro-plus/` | Kyle's 70 amp presets: search, filters, favourites, notes. |
 | `/fish-hatchery/` | A before/after property showcase with 34 photographs. |
 

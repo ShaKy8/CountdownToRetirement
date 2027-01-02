@@ -3393,7 +3393,31 @@ const BREAKS = [
     ['Jams: the 6 minor in bar 8 is no longer said to lack a written source', 'blues/index.html', 'is heard at jams, but no written source for it was found.', 'is heard at jams.'],
     ['Jams: the signals are said to match every jam', 'blues/index.html', 'They do match the jams this page\'s writer plays at.', 'They match every jam.'],
     ['Jams: two tips are no longer said to lack a written source', 'blues/index.html', 'Two of the tips have no written source: checking', 'Two of the tips are from jams: checking'],
-    ['Jams: the 6 minor is said to be made up for the page', 'blues/index.html', 'The 6 minor here is the one heard at jams. Its licks are', 'The 6 minor here and its licks are']
+    ['Jams: the 6 minor is said to be made up for the page', 'blues/index.html', 'The 6 minor here is the one heard at jams. Its licks are', 'The 6 minor here and its licks are'],
+    ['Endings: an ending loses its date', 'blues/licks.js', '{ played: \'2027-01-02\', outside: [WALK]', '{ outside: [WALK]'],
+    ['Endings: a note changes in an ending that has been played', 'blues/licks.js', 'i2.3 m1.2:4 i2.3:4 | r:4', 'i2.3 m1.2:4 i2.0:4 | r:4'],
+    ['Endings: an ending stops on the 5', 'blues/licks.js', 'HOME = [\'G7\', [\'D7\', \'G7\']]', 'HOME = [\'G7\', \'D7\']'],
+    ['Endings: an ending has no G on count 3', 'blues/licks.js', 't2.7 i1.7 t1.5:8', 't2.7 i1.7 t1.3:8'],
+    ['Endings: an ending goes on to a note outside G7', 'blues/licks.js', 'i2.1 t4.5:4 m1.3+i2.3+t3.4:4', 'i2.1 t4.5:4 m1.2+i2.3+t3.4:4'],
+    ['Endings: an ending can be picked in the jam', 'blues/licks.js', 'outside: [UP], from: MEMORY', 'outside: [UP], bar: 11, from: MEMORY'],
+    ['Endings: an ending is a turnaround', 'blues/licks.js', 'roll(\'end-shave\', \'Shave and a haircut\', \'ending\'', 'roll(\'end-shave\', \'Shave and a haircut\', \'turnaround\''],
+    ['Endings: an ending is for two other bars', 'blues/licks.js', 'Bars 11 and 12, the last time round. Seven notes', 'Bars 9 and 10, the last time round. Seven notes'],
+    ['Endings: the walk down to an ending is not the turnaround’s', 'blues/licks.js', 'm1.1 i2.0 | m1.0+t4.0 i2.1 t4.4', 'm1.0 i2.0 | m1.0+t4.0 i2.1 t4.4'],
+    ['Endings: the walk up has no reason for C♯', 'blues/licks.js', 'pc: 1, why: \'one step of the walk up', 'pc: 2, why: \'one step of the walk up'],
+    ['Endings: the words give the thumb another climb', 'blues/licks.js', 'the 4th string, D, F♯ and G, and', 'the 4th string, D, E and G, and'],
+    ['Endings: the words leave a step out of the walk up', 'blues/licks.js', 'picked twice, B, C, C♯ and D,', 'picked twice, B, C and D,'],
+    ['Endings: the words give the haircut another tune', 'blues/licks.js', 'G, D, D, E and D, a beat', 'G, D, E, E and D, a beat'],
+    ['Endings: the page has no section for the endings', 'blues/index.html', '<section class="card" id="endings"', '<section class="card" id="ending"'],
+    ['Endings: the page is home half a bar early', 'blues/index.html', 'is home on G7 by count 3 of bar 12', 'is home on G7 by count 1 of bar 12'],
+    ['Endings: the page says they are in the jam’s menus', 'blues/index.html', 'so these are not in its menus', 'so these are in its menus too'],
+    ['Endings: the page no longer says they are from memory', 'blues/index.html', ' So were the four endings.', ''],
+    ['Endings: the melodic one loses its date', 'blues/licks.js', '{ played: \'2027-01-02\', from: MEMORY, ask: \'Check that it sounds finished on one note', '{ from: MEMORY, ask: \'Check that it sounds finished on one note'],
+    ['Endings: the melodic one stays on a string', 'blues/licks.js', 't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 |', 't5.0:4 m1.3 i2.5 t2.3 m1.0 i2.1 t2.0 |'],
+    ['Endings: the melodic one ends on an A', 'blues/licks.js', 'm1.0 i2.7 m1.7 i2.7 t5.0:8', 'm1.0 i2.7 m1.7 i2.7 m1.7:8'],
+    ['Endings: the melodic one is home a beat late', 'blues/licks.js', 'm1.0 i2.7 m1.7 i2.7 t5.0:8', 'm1.0 i2.7 m1.7:4 i2.7:4 t5.0:4'],
+    ['Endings: the words leave a note out of the run down', 'blues/licks.js', 'the scale runs down, G, F, E, D, C, B and A,', 'the scale runs down, G, F, E, D, C and A,'],
+    ['Endings: the words send the melodic one home another way', 'blues/licks.js', 'turns back up, D, F♯, A and F♯,', 'turns back up, D, F♯, A and B,'],
+    ['Endings: the page leaves the melodic one out', 'blues/index.html', '          <div data-lick="blues-end-run"></div>\n', '']
 ];
 
 function run(dir) {

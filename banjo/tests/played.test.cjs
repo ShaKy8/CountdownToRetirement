@@ -6,8 +6,8 @@
  * has to be named in the lists the site is published from.
  *
  * It is red until Kyle has played every lick and its record carries the date he
- * said it was right. That is so since January 1, 2027, when he had played the
- * last 37, on the blues page. A new lick, or a change
+ * said it was right. That is so since January 2, 2027, when he had played the
+ * last four, the endings on the blues page. A new lick, or a change
  * to a played one, makes it red until he has played that. So keep it out of
  * banjo.test.cjs, which must always be green.
  */

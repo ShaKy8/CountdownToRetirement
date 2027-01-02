@@ -5,7 +5,7 @@ bluegrass song in three styles: Scruggs (rolls), single-string (Reno) and
 melodic (Keith). Eight pages: the front page, one for each style, the pentatonic
 scales, building a break, the songs (five songs and three fiddle tunes, each as
 its bare melody and then in all three styles) and a twelve-bar blues to jam
-with. They hold 237 pieces of tab. Under each are Play, the speed and Loop. The bar at the bottom of the screen has
+with. They hold 241 pieces of tab. Under each are Play, the speed and Loop. The bar at the bottom of the screen has
 the same speed and Loop again, a slider for the speed, and the count-in. A ninth
 page, `/banjo/practice/`, lists what the reader has marked.
 
@@ -64,7 +64,7 @@ tick for "played": the speed says more.
   checked" and "Checked on a banjo,".
 - The front page's ten copies name the tab they are copies of (`of`), and a mark on
   one is a mark on the other. The pinch is one measure of a longer tab and has its own.
-  So there are 227 tabs to mark, and not 237.
+  So there are 231 tabs to mark, and not 241.
 - The jam's joined chorus has no controls (`joined`): it is another tab at every choice.
 - **`practice/`** loads the tabs of every page. `collect.js` is there because each
   `licks.js` writes the same name, `BanjoLicks`. It lists what is being worked on and
@@ -145,7 +145,14 @@ called, and build a break from a lick for every two bars.
   wide the first one had 1 px to spare, and another phone's type can be wider.
 - **The three stock patterns** (the vamp, the boogie, the walk-down in bar 11) are
   his to allow, and he allowed them the same day. The other licks were written for
-  the page.
+  the page, but for the endings.
+- **Four endings** since January 2, 2027, in a section of their own after the third
+  line: a walk-down, a walk up, "shave and a haircut" and a run
+  down the scale in melodic style. Kyle asked for stock ones. They
+  were written from memory with no source read, and he played them that day and said they
+  are right as tabbed. Each is bars 11 and 12 with the 1 back on count 3 of bar 12. Their
+  job is `ending` and they have no `bar`, so the jam, which goes round, never picks one.
+  A way to end the jam itself was not asked for.
 - **Bar 8 as a minor chord on the 6 has no source.** The one that was read has a
   seventh chord there. He has not said which tune he knows it from.
 - Five tabs say which fingers fret them, or where the hand stays. Those are Kyle's own
@@ -210,7 +217,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,330 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,354 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
@@ -219,6 +226,7 @@ node banjo/tests/bites.cjs            # plants 3,330 mistakes, one at a time: ov
   missing from the deploy list, the version stamps or the sitemap. On December 31,
   2026 Kyle chose to publish the blues page before playing its 37 tabs, so it was
   red until January 1, 2027, when he had played them and said they are right as tabbed.
+  The four endings were played before they were published.
 - `banjo-audit.mjs` is the browser check of all eight pages. Its last part is the
   jam: every form in every key with every ready-made chorus, the chart lit beat by
   beat while the key, the form, a lick and then the whole chorus are changed,
@@ -234,7 +242,14 @@ node banjo/tests/bites.cjs            # plants 3,330 mistakes, one at a time: ov
   lists, table and links, and a browser that refuses storage. The 25 mistakes planted for
   marks in `bites.cjs`, and the older entries whose words changed with the two labels,
   were each run and caught that day. The rest of `bites.cjs` was not run again: only that
-  each of its entries still finds the line it breaks.
+  each of its entries still finds the line it breaks. The same was done on January 2, 2027
+  with the 24 for the endings.
+- On January 2, 2027 four rows after "Loop in the bar gives the tab played last its
+  buttons" failed in one run of two. The check had turned Follow on just before it pressed
+  Play on another tab, and the page jumped back to the music between press and release:
+  2 of 71 tries. It now turns Follow on after the press: 0 of 74.
+- It has two counts typed in it that a new tab changes: how many tabs the blues page has
+  for two bars (34), and how many there are to mark (231).
 - A row that starts with "bite:" breaks one thing on purpose, to show that the check would
   notice. So it has to fail when nothing is broken. Until January 1, 2027 "words that never
   change are caught" did not: it saw 4 turns and the rule wants 6, so it passed whatever

@@ -1304,7 +1304,11 @@ const PLAYED = {
     'blues-mel-over-six': ['2027-01-01', 'r:4 i3.0 t4.7 i2.0 m1.0 i2.5 t5.0 | i2.5 m1.0 i2.0 t4.7 i3.0:8', ['G7', 'Em']],
     'blues-s-four': ['2027-01-01', 't3.0 i2.0 t4.4 m1.0 t4.2 i2.0 t3.0 m1.0 | t3.2 i2.1 m1.2 t5.0 m1.0 t4.4 m1.0 i2.1', [['G7', 'Em'], ['Am', 'D7']]],
     'blues-ss-four': ['2027-01-01', 't3.0 i3.4 t3.0 i4.4 t4.2 i3.0 t2.0 i3.0 | t3.2 i2.1 t3.2 i3.0 t4.4 i3.2 t4.0:4', [['G7', 'Em'], ['Am', 'D7']]],
-    'blues-mel-four': ['2027-01-01', 't5.0 m1.0 i2.0 t4.7 i3.0 t4.7 i2.0 m1.0 | t3.5 i2.5 m1.7 t5.0 i2.7 m1.0 t3.5 i2.0', [['G7', 'Em'], ['Am', 'D7']]]
+    'blues-mel-four': ['2027-01-01', 't5.0 m1.0 i2.0 t4.7 i3.0 t4.7 i2.0 m1.0 | t3.5 i2.5 m1.7 t5.0 i2.7 m1.0 t3.5 i2.0', [['G7', 'Em'], ['Am', 'D7']]],
+    'blues-end-down': ['2027-01-02', 't3.0:4 m1.3 i2.0 m1.2 t5.0 m1.1 i2.0 | m1.0+t4.0 i2.1 t4.4 i2.1 t4.5:4 m1.3+i2.3+t3.4:4', ['G7', ['D7', 'G7']]],
+    'blues-end-up': ['2027-01-02', 't3.0:4 t3.4 i3.4 t3.5 i3.5 t3.6 i3.6 | t3.7 i3.7 t2.7 i1.7 t1.5:8', ['G7', ['D7', 'G7']]],
+    'blues-end-shave': ['2027-01-02', 't5.0:4 m1.0 i2.3 m1.2:4 i2.3:4 | r:4 m1.4:4 m1.0+i2.0+t5.0:8', ['G7', ['D7', 'G7']]],
+    'blues-end-run': ['2027-01-02', 't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 | m1.0 i2.7 m1.7 i2.7 t5.0:8', ['G7', ['D7', 'G7']]]
 };
 
 test('played: the tabs with a date are the ones Kyle ticked, and each is still the tab he played', () => {
@@ -2501,7 +2505,7 @@ test('breaks, songs and blues: every section that teaches opens with tab, and ev
     const SECTIONS = {
         breaks: ['find', 'styles', 'second', 'licks', 'switch', 'joins', 'keys', 'c-and-d', 'minor', 'listen', 'sources'],
         songs: ['songs', ...['song-break', 'susanna-break', 'ringlets-break', 'wayfaring-break', 'circle-break', 'dream-break', 'arkansas-break', 'hornpipe-break'].flatMap(id => [id, id + '-single', id + '-melodic']), 'sources'],
-        blues: ['jam', 'behind', 'line-one', 'line-two', 'line-three', 'changes', 'keys', 'tips', 'sources']
+        blues: ['jam', 'behind', 'line-one', 'line-two', 'line-three', 'endings', 'changes', 'keys', 'tips', 'sources']
     };
     for (const [page, ids] of Object.entries(SECTIONS)) {
         const all = file(page + '/index.html'), sections = [...all.matchAll(/<section class="card" id="([a-z-]+)"[\s\S]*?<\/section>/g)].map(m => [m[1], m[0]]);
@@ -7513,6 +7517,7 @@ test('a lick with beats: 3 has six counts to a measure adding up to 12, and is r
 const J = require('../blues/jam.js');
 const BLU = PAGES.blues, FORM_IDS = Object.keys(J.FORMS), PLACES = [0, 1, 2, 3, 4, 5], PATTERNS = ['vamp', 'boogie', 'roll'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const ENDINGS = BLU.filter(l => l.job === 'ending');
 /** The notes of a chord, by its name: G7 is G, B, D and F. */
 const spell = name => { const [, root, kind] = /^([A-G][♯♭]?)(m|7)$/.exec(name); return (kind === 'm' ? [0, 3, 7] : [0, 4, 7, 10]).map(x => (pc(root) + x) % 12); };
 /** The chord a place in a tab is over. A measure with two of them changes on count 3. */
@@ -7532,7 +7537,7 @@ test('blues: the four forms are the twelve bars as the sources give them, with a
 });
 
 test('blues: each lick is for two bars of the twelve, says which before anything else, and goes over the chords some form has there', () => {
-    assert.deepStrictEqual([BLU.filter(l => !l.part).length, BLU.filter(l => l.part).length], [29, 8]);
+    assert.deepStrictEqual([BLU.filter(l => !l.part && l.bar).length, BLU.filter(l => l.part).length, ENDINGS.length], [29, 8, 4]);
     for (const l of BLU.filter(x => x.bar)) {
         assert.ok(l.bar % 2 && l.bar < 12 && T.read(l).measures === 2, l.id);
         assert.ok(l.use.startsWith('Bars ' + l.bar + ' and ' + (l.bar + 1)), l.id);
@@ -7544,6 +7549,40 @@ test('blues: each lick is for two bars of the twelve, says which before anything
     assert.deepStrictEqual(BLU.filter(l => l.part && l.bar).map(l => [l.id, l.bar]), [['blues-boogie-turn', 11]]);
     assert.ok(BLU.every(l => (l.job === 'backup') === Boolean(l.part)), 'a pattern is filed as a lick, or a lick as a pattern');
     assert.ok(BLU.filter(l => !l.part).every(l => (l.job === 'turnaround') === (l.bar === 11)));
+});
+
+test('blues: an ending is bars 11 and 12 with the 1 back on count 3, stops there on a G, and is never in the jam, which goes round', () => {
+    for (const l of ENDINGS) {
+        assert.ok(same(l.chords, ['G7', ['D7', 'G7']]) && !l.bar && !l.part, l.id);
+        assert.ok(l.use.startsWith('Bars 11 and 12, the last time round. '), l.id);
+        const home = picks(l.id).filter(n => n.t >= 24);
+        assert.ok(home.some(n => n.t === 24 && T.pitch(n.s, n.f) % 12 === pc('G')) && home.every(n => spell('G7').includes(T.pitch(n.s, n.f) % 12)), l.id + ' is not home on count 3');
+        for (const form of FORM_IDS) for (const k of PLACES) assert.ok(J.menu(BLU, form, k).every(o => o.id !== l.id), l.id);
+    }
+    assert.strictEqual(named('blues-end-down').tab.split(' | ')[0], named('blues-s-walk-down').tab.split(' | ')[0]);
+    assert.ok(BLU_HTML.includes('is home on G7 by count 3 of bar 12. Turn Loop off to hear one stop. The jam goes round, so these are not in its menus.'));
+    // A played tab hides where it came from, so the page has to say it.
+    assert.ok(ENDINGS.every(l => /^A stock (phrase|tag), written from memory\. No written source was read for it\.$/.test(l.from)));
+    assert.ok(unsure('blues').some(line => line.startsWith('Three stock phrases were written from memory, with no written source: ') && line.endsWith(' So were the four endings. The other licks were written for this page.')));
+});
+
+test('blues: the notes the words over each ending name are the ones it plays', () => {
+    const says = (id, words) => assert.ok(named(id).use.includes(words), id + ' no longer says: ' + words), name = n => T.NAMES[T.pitch(n.s, n.f) % 12];
+    says('blues-end-down', 'the thumb climbs the 4th string, D, F♯ and G, and the last pinch is the G7 of the vamp.');
+    assert.deepStrictEqual(picks('blues-end-down').filter(n => n.t >= 16 && n.by === 't' && n.s === 4).map(name), ['D', 'F♯', 'G']);
+    assert.ok(named('blues-end-down').tab.endsWith(' m1.3+i2.3+t3.4:4') && named('blues-vamp').tab.includes(' m1.3+i2.3+t3.4 '));
+    says('blues-end-up', 'climbs the 3rd string a fret at a time with every note picked twice, B, C, C♯ and D, and D is there on count 1 of bar 12. Then F♯ and A lead to the high G');
+    const up = picks('blues-end-up'), climb = up.filter(n => n.t >= 4 && n.t < 20);
+    assert.deepStrictEqual(climb.map(n => [n.s, n.f]), [4, 4, 5, 5, 6, 6, 7, 7].map(f => [3, f]));
+    assert.deepStrictEqual([climb.map(name).join(' '), climb[6].t, up.slice(9).map(name).join(' ')], ['B B C C C♯ C♯ D D', 16, 'F♯ A G']);
+    says('blues-end-shave', 'G, D, D, E and D, a beat of nothing on count 1 of bar 12, then F♯ and G. The second D is the 2nd string at fret 3');
+    const tune = picks('blues-end-shave').filter(n => n.t < 24), last = picks('blues-end-shave').filter(n => n.t >= 24);
+    assert.deepStrictEqual([tune.map(name).join(' '), tune[2].s, tune[2].f, tune[5].t], ['G D D E D F♯', 2, 3, 20]);
+    assert.deepStrictEqual([last.map(n => n.f), last.some(n => name(n) === 'G')], [[0, 0, 0], true]);
+    says('blues-end-run', 'From the open 5th string the scale runs down, G, F, E, D, C, B and A, each note on another string from the one before. In bar 12 the line turns back up, D, F♯, A and F♯, to the same open G on count 3');
+    const run = picks('blues-end-run');
+    assert.deepStrictEqual([run.filter(n => n.t < 16), run.filter(n => n.t >= 16)].map(ns => ns.map(name).join(' ')), ['G F E D C B A', 'D F♯ A F♯ G']);
+    assert.ok(run.every((n, i) => !i || n.s !== run[i - 1].s) && [run[0], run[run.length - 1]].every(n => n.s === 5 && !n.f) && run[run.length - 1].t === 24);
 });
 
 test('blues: for every two bars of every form there are the three patterns behind the singer and a lick in each style', () => {
@@ -7732,7 +7771,9 @@ test('blues: counts 1 and 3 come to a note of the chord, but for the blue third 
         const to = v.bends.filter(b => b.t < v.t + 2).pop() || v, chord = chordUnder(l.chords, v.t);
         if (!spell(chord).includes(to.midi % 12)) odd.push([l.id, T.NAMES[to.midi % 12], chord].join(' '));
     }
-    assert.deepStrictEqual([...new Set(odd.filter(x => !/ B♭ G7$/.test(x)))], ['blues-s-walk-down E G7', 'blues-mel-walk-down E G7']);
+    assert.deepStrictEqual([...new Set(odd.filter(x => !/ B♭ G7$/.test(x)))], ['blues-s-walk-down E G7', 'blues-mel-walk-down E G7',
+        // The endings: the same walk down, the walk up through C, and the E that is in the tune of the third.
+        'blues-end-down E G7', 'blues-end-up C G7', 'blues-end-shave E G7']);
     assert.ok(odd.length > 4);
 });
 
@@ -7754,7 +7795,7 @@ test('blues: no lick has B over C7, and F♯ over G7 comes only between G and E,
 test('blues: its single-string licks stay on a string and its melodic ones cross over, as on those two styles’ own pages', () => {
     const higher = (a, b) => (T.pitch(b.s, b.f) - T.pitch(a.s, a.f)) * (T.OPEN[b.s] - T.OPEN[a.s]) < 0;
     for (const [style, holds] of [['single-string', (a, b) => a.s === b.s], ['melodic', higher]]) {
-        const licks = BLU.filter(l => l.style === style);
+        const licks = BLU.filter(l => l.style === style && !ENDINGS.includes(l));
         assert.strictEqual(licks.length, 9);
         for (const l of licks) assert.ok(picks(l.id).some((n, i, all) => i && all[i - 1].t < n.t && holds(all[i - 1], n)), l.id + ' is not in ' + style + ' style');
     }
@@ -8145,7 +8186,7 @@ test('practice: the page loads every page’s tabs, and each has one place in th
     const jobs = M.PLACES.flatMap(p => p[1]);
     assert.strictEqual(new Set(jobs).size, jobs.length);
     const s = M.summary(TABS, {}, STYLE_IDS);
-    // 237 pieces of tab, ten of them copies.
+    // 241 pieces of tab, ten of them copies.
     assert.deepStrictEqual([s.total, s.played, s.working, s.mastered, s.favorites], [LICKS.length - Object.keys(COPIES).length, 0, [], [], []]);
     assert.strictEqual(s.table.flatMap(r => r[1]).reduce((n, c) => n + c.of, 0), s.total, 'a tab is in no cell, or in two');
     assert.deepStrictEqual(s.table.map(r => [r[0], ...r[1].map(c => c.of)]).slice(0, 5), [['Kickoffs', 4, 3, 4], ['Fills over G', 8, 6, 5], ['Getting to C', 2, 4, 2], ['From D back to G', 2, 4, 2], ['Tags and endings', 4, 2, 2]]);

@@ -10,6 +10,7 @@
  * for two bars has to lead into any choice for the next two. The tests try
  * every pair. No tab here goes above fret 9, so that a chorus is drawn alike
  * whatever is in it, and none that can start a chorus opens with a rest.
+ * A record with neither is an ending, and the jam never picks one.
  *
  * This page is about twelve bars, not a style, so each record names the style
  * it is played in and is held to that style's right-hand rules.
@@ -17,8 +18,8 @@
  * `played` is the date Kyle played the lick on a banjo and said it is right.
  * Until then the page marks it "tab not yet checked" and shows `from` (where the
  * notes came from) and `ask` (what to listen for). Kyle agreed to three stock
- * patterns: the vamp, the boogie and the walk-down in bar 11. The rest was
- * written for this page. No lick here was copied from a tab book or taken
+ * patterns: the vamp, the boogie and the walk-down in bar 11. The four endings
+ * are stock ones too, and he has played them. The rest was written for this page. No lick here was copied from a tab book or taken
  * note for note from a recording.
  *
  * Every id starts "blues-", so it cannot collide with an id on another page.
@@ -30,6 +31,7 @@
     const MEMORY = 'A stock phrase, written from memory. No written source was read for it.';
     // E♭ is in none of the three chords: a walk from F down to D has to pass it.
     const WALK = { pc: 3, why: 'one step of the walk down from F to D' };
+    const UP = { pc: 1, why: 'one step of the walk up from B to D' };
     const FIFTH = { pc: 1, why: 'or D♭, the lowered fifth' };
     const SLID = 'The first bar is the same as in ';
 
@@ -38,7 +40,7 @@
     const roll = make('scruggs'), single = make('single-string'), scale = make('melodic');
 
     // The chords under each two bars. The last is the turnaround with the 6 minor and the 2 minor in it, two chords to a bar.
-    const G = ['G7', 'G7'], TO_C = ['G7', 'C7'], C = ['C7', 'C7'], TO_EM = ['G7', 'Em'], DOWN = ['D7', 'C7'], TURN = ['G7', 'D7'], FOUR = [['G7', 'Em'], ['Am', 'D7']];
+    const G = ['G7', 'G7'], TO_C = ['G7', 'C7'], C = ['C7', 'C7'], TO_EM = ['G7', 'Em'], DOWN = ['D7', 'C7'], TURN = ['G7', 'D7'], FOUR = [['G7', 'Em'], ['Am', 'D7']], HOME = ['G7', ['D7', 'G7']];
 
     const licks = [
         // Behind the singer.
@@ -205,7 +207,25 @@
         scale('mel-four', 'Four chords, on the scale', 'turnaround', FOUR,
             't5.0 m1.0 i2.0 t4.7 i3.0 t4.7 i2.0 m1.0 | t3.5 i2.5 m1.7 t5.0 i2.7 m1.0 t3.5 i2.0',
             'Bars 11 and 12 with four chords in them, two beats each: G7, Em, Am and D7. Over Am come its own three notes, C, E and A, and over D7 come F♯, D and C. In the second bar the index takes the notes at fret 5, and the ring finger both notes at fret 7.',
-            { played: '2027-01-01', bar: 11, ask: 'Say which fingers you use for the jump to fret 7 and back to 5.' })
+            { played: '2027-01-01', bar: 11, ask: 'Say which fingers you use for the jump to fret 7 and back to 5.' }),
+
+        // The last time round: bars 11 and 12 again, but home to G7 on count 3. No `bar`, so the jam, which goes round, never picks one.
+        roll('end-down', 'Walk down and stop', 'ending', HOME,
+            't3.0:4 m1.3 i2.0 m1.2 t5.0 m1.1 i2.0 | m1.0+t4.0 i2.1 t4.4 i2.1 t4.5:4 m1.3+i2.3+t3.4:4',
+            'Bars 11 and 12, the last time round. Bar 11 is the walk-down from the turnaround, note for note. In bar 12 the thumb climbs the 4th string, D, F♯ and G, and the last pinch is the G7 of the vamp.',
+            { played: '2027-01-02', outside: [WALK], from: MEMORY, ask: 'Check that it sounds finished. Say whether you would let the last chord ring or stop it short.' }),
+        single('end-up', 'Walk up and stop', 'ending', HOME,
+            't3.0:4 t3.4 i3.4 t3.5 i3.5 t3.6 i3.6 | t3.7 i3.7 t2.7 i1.7 t1.5:8',
+            'Bars 11 and 12, the last time round. After the open G the line climbs the 3rd string a fret at a time with every note picked twice, B, C, C♯ and D, and D is there on count 1 of bar 12. Then F♯ and A lead to the high G, the 1st string at fret 5, and that is the end.',
+            { played: '2027-01-02', outside: [UP], from: MEMORY, ask: 'Check the climb against the one you know, and say whether you would pick each note once or twice.' }),
+        roll('end-shave', 'Shave and a haircut', 'ending', HOME,
+            't5.0:4 m1.0 i2.3 m1.2:4 i2.3:4 | r:4 m1.4:4 m1.0+i2.0+t5.0:8',
+            'Bars 11 and 12, the last time round. Seven notes everybody knows: G, D, D, E and D, a beat of nothing on count 1 of bar 12, then F♯ and G. The second D is the 2nd string at fret 3, so no string is picked twice in a hurry. The last G is a pinch on open strings.',
+            { played: '2027-01-02', from: 'A stock tag, written from memory. No written source was read for it.', ask: 'Check the rhythm against the way it goes at a jam, and say whether the shuffle suits it.' }),
+        scale('end-run', 'Run down and stop', 'ending', HOME,
+            't5.0:4 m1.3 i2.5 m1.0 t3.5 i2.0 t4.7 | m1.0 i2.7 m1.7 i2.7 t5.0:8',
+            'Bars 11 and 12, the last time round. From the open 5th string the scale runs down, G, F, E, D, C, B and A, each note on another string from the one before. In bar 12 the line turns back up, D, F♯, A and F♯, to the same open G on count 3, and that is the end.',
+            { played: '2027-01-02', from: MEMORY, ask: 'Check that it sounds finished on one note, and say whether the move from fret 3 to fret 5 comes easily.' })
     ];
 
     if (typeof module !== 'undefined' && module.exports) module.exports = licks;

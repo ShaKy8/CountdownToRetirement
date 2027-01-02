@@ -219,7 +219,7 @@ try {
     // as its box holds. Some must still be on one row: on the page on building a break each join, two measures read across their barline,
     // on the front page each version of the phrase, so that the measures of one sit under the measures of the next, and on the blues page
     // each tab for two bars. The songs page has no tab that short.
-    const long = !phone && [BRK, SONGS, HUB, BLUES].includes(path), narrow = [HUB, BLUES].includes(path), oneRow = { [BRK]: 3, [HUB]: 4, [BLUES]: 30 }[path] || 0;
+    const long = !phone && [BRK, SONGS, HUB, BLUES].includes(path), narrow = [HUB, BLUES].includes(path), oneRow = { [BRK]: 3, [HUB]: 4, [BLUES]: 34 }[path] || 0;
     const want = t => (phone ? t.measures * (t.twoDigit ? 2 : 1) : long ? Math.ceil(t.measures / t.fits) : 1);
     const whole = m.tabs.filter(t => (path === BLUES ? t.measures === 2 : t.id.startsWith(path === BRK ? 'brk-join-' : 'hub-phrase')));
     // The tabs on the front page and the blues page all stay below fret 10, so those have none to split into half measures.
@@ -1104,7 +1104,8 @@ try {
   const afterStop = async m => { await b.click('.transport .halt'); await b.click(measureOf(m)); return chosen(); };
   const lone = await afterStop(3), whole = await afterStop(3);
   row(lone.on === '3' && lone.playing === RIVER && whole.on === '' && whole.playing === RIVER, 'after Stop too, one of several pressed is looped alone, and the only one pressed again gives the whole tab back', `"${lone.said}" then "${whole.said}"`);
-  await b.click(measureOf(2)); await tick('follow', true); await press(TWO_DIGIT); const moved = await laid(TWO_DIGIT), anew = await chosen(TWO_DIGIT);
+  // Follow goes back on after the press: if the music changes rows in the middle of one, the page jumps back to it and the click is lost.
+  await b.click(measureOf(2)); await press(TWO_DIGIT); await tick('follow', true); const moved = await laid(TWO_DIGIT), anew = await chosen(TWO_DIGIT);
   row(fits(back, 44) && fits(moved, 44) && !(await chosen()).said, 'Loop in the bar gives the tab played last its buttons, and Play on another takes them there', [back, moved].map(tells).join(' · '));
   row(anew.playing === TWO_DIGIT && anew.on === '' && anew.said === 'Press a measure in the tab to loop just that one.', 'and the measure chosen in the one before is left behind', `"${anew.said}"`);
 
@@ -1573,7 +1574,7 @@ try {
   await b.S('Emulation.setEmulatedMedia', { features: [] });
   const title = async (path, id) => { await open(BASE, path, 1280, 800); return b.E(`BanjoLicks.find(l => l.id === '${id}').title`); };
   const red = await title(SONGS, SONG), red2 = await title(SONGS, 'brk-red-river-single'), slide = await title(PAGE, FROM), roll = await title(PAGE, 'roll-lick');
-  row(p.total === 'You have played 3 of 227 tabs and mastered 1.' && !p.trouble && p.working.join() === [roll, slide].join() && p.mastered.join() === red && p.favorites.join() === ['Rolls, scales and drills', slide, 'Whole breaks', red, red2].join(), 'it lists what was marked: the one left longest first, and the favorites by place', `${p.total} ${p.working.join(', ')} · ${p.favorites.join(', ')}`);
+  row(p.total === 'You have played 3 of 231 tabs and mastered 1.' && !p.trouble && p.working.join() === [roll, slide].join() && p.mastered.join() === red && p.favorites.join() === ['Rolls, scales and drills', slide, 'Whole breaks', red, red2].join(), 'it lists what was marked: the one left longest first, and the favorites by place', `${p.total} ${p.working.join(', ')} · ${p.favorites.join(', ')}`);
   row(p.cells.length === 9 && p.cells[7].join() === 'Whole breaks,1 of 17,0 of 15,0 of 15', 'and the table counts it once, under its place and style', p.cells[7].join(', '));
   const astray = await b.E(`Promise.all(${JSON.stringify(p.links)}.map(u => fetch(u).then(r => r.text()).then(t => (t.includes('data-lick="' + u.split('#lick-')[1] + '"') ? '' : u)))).then(all => all.filter(Boolean))`);
   row(!astray.length, `all ${p.links.length} links go to a page that has the tab`, astray.join(', '));
