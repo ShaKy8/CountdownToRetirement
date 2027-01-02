@@ -7551,7 +7551,7 @@ test('blues: each lick is for two bars of the twelve, says which before anything
     assert.ok(BLU.filter(l => !l.part).every(l => (l.job === 'turnaround') === (l.bar === 11)));
 });
 
-test('blues: an ending is bars 11 and 12 with the 1 back on count 3, stops there on a G, and is never in the jam, which goes round', () => {
+test('blues: an ending is bars 11 and 12 with the 1 back on count 3, stops there on a G, and is never in the menus of the jam, which goes round', () => {
     for (const l of ENDINGS) {
         assert.ok(same(l.chords, ['G7', ['D7', 'G7']]) && !l.bar && !l.part, l.id);
         assert.ok(l.use.startsWith('Bars 11 and 12, the last time round. '), l.id);
@@ -7560,7 +7560,7 @@ test('blues: an ending is bars 11 and 12 with the 1 back on count 3, stops there
         for (const form of FORM_IDS) for (const k of PLACES) assert.ok(J.menu(BLU, form, k).every(o => o.id !== l.id), l.id);
     }
     assert.strictEqual(named('blues-end-down').tab.split(' | ')[0], named('blues-s-walk-down').tab.split(' | ')[0]);
-    assert.ok(BLU_HTML.includes('is home on G7 by count 3 of bar 12. Turn Loop off to hear one stop. The jam goes round, so these are not in its menus.'));
+    assert.ok(BLU_HTML.includes('is home on G7 by count 3 of bar 12. Turn Loop off to hear one stop. The jam goes round until you press “Last time round”, and then it stops on one of these.'));
     // A played tab hides where it came from, so the page has to say it.
     assert.ok(ENDINGS.every(l => /^A stock (phrase|tag), written from memory\. No written source was read for it\.$/.test(l.from)));
     assert.ok(unsure('blues').some(line => line.startsWith('Three stock phrases were written from memory, with no written source: ') && line.endsWith(' So were the four endings. The other licks were written for this page.')));
@@ -7922,6 +7922,100 @@ test('blues: the jam’s script finds every part of the page it asks for, there 
     assert.deepStrictEqual(buttons, [...J.PATTERNS, 'answer', 'scruggs', 'single-string', 'melodic']);
     for (const what of buttons) for (const form of FORM_IDS) assert.strictEqual(J.preset(BLU, form, what).length, 6, what);
     assert.deepStrictEqual([...BLU_HTML.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]), ['../lib/tab.js', '../lib/pluck.js', 'licks.js', 'jam.js', '../lib/sound.js', 'app.js', '../lib/marks.js', '../lib/page.js', '../lib/mine.js']);
+});
+
+test('blues: the last time round keeps the first ten bars and has an ending in the other two, from any choice in any form, and the band is home with it on count 3', () => {
+    let joins = 0;
+    for (const form of FORM_IDS) for (const o of J.menu(BLU, form, 4)) for (const end of ENDINGS) {
+        const parts = J.preset(BLU, form, 'answer').map((id, k) => (k === 4 ? o.id : id)), c = J.chorus(BLU, form, parts, 'G'), l = J.ended(BLU, c, end), where = form + ', ' + o.id + ' to ' + end.id, ten = list => list.slice(0, 10);
+        passes(l, where);
+        assert.deepStrictEqual(crossed(Object.assign({ id: where }, l)), []);
+        assert.deepStrictEqual(l.tab.split(' | '), ten(c.tab.split(' | ')).concat(end.tab.split(' | ')), where);
+        assert.deepStrictEqual([l.chords, l.style, l.scale], [ten(c.chords).concat(end.chords), ten(c.style).concat(end.style, end.style), c.scale], where);
+        // The ending is the banjo's own, after a line of the singer's.
+        assert.deepStrictEqual(l.lead, c.lead && ten(c.lead).concat(true, true), where);
+        // Up to bar 11 the band does what it did. Then the bass is on every beat as far as the 1 on count 3 of bar 12, and after that nobody plays.
+        const before = list => list.filter(m => m.t < 160), bass = l.band.filter(m => m.part === 'bass'), home = l.band.filter(m => m.t === 184);
+        assert.deepStrictEqual(before(l.band), before(c.band), where);
+        assert.deepStrictEqual(bass.map(m => m.t), Array.from({ length: 47 }, (_, i) => 4 * i), where);
+        assert.ok(l.band.every(m => m.t <= 184 && spell(chordUnder(l.chords, m.t)).length), where);
+        assert.ok(bass.slice(1).every((m, i) => m.t < 160 || chordUnder(l.chords, m.t) === chordUnder(l.chords, bass[i].t) || Math.abs(m.midi - bass[i].midi) <= 2 && m.midi % 12 === spell(chordUnder(l.chords, m.t))[0]), where + ': the bass leaps to a new chord');
+        assert.deepStrictEqual(home.map(m => [m.part, m.late]), [['bass', 0], ['chop', 0], ['chop', 0.005], ['chop', 0.01]], where);
+        assert.ok(home[0].midi % 12 === pc('G') && [1, 3].every(i => home.slice(1).some(m => m.midi % 12 === spell('G7')[i])), where + ': the band is not home');
+        assert.deepStrictEqual(l.band.filter(m => m.part === 'chop' && m.t >= 160).map(m => m.t - 160), [4, 4, 4, 12, 12, 12, 20, 20, 20, 24, 24, 24], where);
+        assert.ok(l.band.filter(m => m.part !== 'bass' && m.t >= 160).every(m => spell(chordUnder(l.chords, m.t)).includes(m.midi % 12)), where);
+        joins++;
+    }
+    assert.ok(joins >= 96, 'only ' + joins + ' joins');
+    // Where the banjo does the same in all twelve bars, no box says whose it is. And what a chorus has to say about its own last bars goes with them.
+    const c = J.chorus(BLU, 'plain', J.preset(BLU, 'plain', 'vamp'), 'G');
+    assert.deepStrictEqual([J.ended(BLU, c, named('blues-end-up')).lead, J.ended(BLU, c, named('blues-end-up')).outside.map(o => o.pc), J.ended(BLU, c, named('blues-end-run')).outside], [null, [1], []]);
+});
+
+test('sound: the last time round it stops with Loop on, and the banjo plays the last two measures though the turn is the reader’s', () => {
+    const chorus = () => Object.assign({ id: 'last', title: 'Last', use: 'x', from: 'x' }, J.chorus(BLU, 'plain', J.preset(BLU, 'plain', 'scruggs'), 'G')), end = l => Object.assign(l, J.ended(BLU, l, named('blues-end-down')));
+    // At 60 a chorus is 24 seconds and a bar is two. Trading, the second time round is the reader's.
+    let l = chorus(), all = jamming({ trade: true }, l);
+    all.go(30);
+    assert.ok(all.sound.yours());
+    all.set.last = true;
+    end(l);
+    all.sound.reread();
+    all.go(44.05);
+    assert.ok(all.sound.yours() && !all.notes.some(n => n.at > 24.07 && n.at < 44.07), 'the banjo plays in the reader’s ten bars');
+    all.go(44.1);
+    assert.strictEqual(all.sound.yours(), false, 'the ending is still called the reader’s');
+    all.go(49.5);
+    assert.strictEqual(all.sound.playing(), 'last', 'the last note is cut short');
+    all.go(80);
+    assert.strictEqual(all.sound.playing(), null, 'it goes round again');
+    assert.deepStrictEqual(all.notes.filter(n => n.at > 24.07).map(n => n.midi), tuneOf(l, 10, 11).map(n => n.midi));
+    assert.strictEqual(all.band.filter(n => n.at > 24.07 + 0.01).length, l.band.filter(m => m.t > 0).length, 'the band plays on to its end, and once');
+    // With the banjo's box off it stays off, for the ending too.
+    l = end(chorus());
+    all = jamming({ last: true, banjo: false }, l);
+    all.go(40);
+    assert.ok(!all.notes.length && all.sound.playing() === null);
+    // Measures chosen to go round are set aside: from there it goes on to the end.
+    l = chorus();
+    all = jamming({ part: [2, 2] }, l);
+    all.go(1);
+    all.set.last = true;
+    end(l);
+    all.sound.reread();
+    assert.strictEqual(all.go(2.08), 48);
+    all.go(40);
+    assert.deepStrictEqual([all.sound.playing(), all.notes.map(n => n.midi)], [null, tuneOf(l, 2, 11).map(n => n.midi)]);
+});
+
+test('sound: once more and then the last: it goes round whether Loop is on or off and whatever measures are chosen, from the top, and not counted in again', () => {
+    for (const more of [{ loop: true }, { loop: false }, { loop: true, part: [1, 1] }]) {
+        const { sound, go, set, clicks } = jamming(more);
+        // Two measures, four seconds. Measure 2 alone is the first thing heard where it was chosen.
+        go(1);
+        set.again = true;
+        const over = more.part ? 2.08 : 4.08;
+        assert.strictEqual(go(over), 0, JSON.stringify(more) + ': it does not go round');
+        assert.strictEqual(go(over + 2), 16, JSON.stringify(more) + ': it stays in the chosen measure');
+        Object.assign(set, { again: false, last: true });
+        go(over + 5);
+        assert.strictEqual(sound.playing(), 'jam', JSON.stringify(more));
+        go(over + 5.7);
+        assert.deepStrictEqual([sound.playing(), clicks.length], [null, 0], JSON.stringify(more));
+    }
+});
+
+test('blues: the page says what “Last time round” does, its menu counts the endings, and the button is off until the jam plays', () => {
+    const app = file('blues/app.js');
+    assert.ok(BLU_HTML.includes('<button type="button" class="btn" id="last" aria-pressed="false" disabled>Last time round</button>'));
+    assert.match(BLU_HTML, /<label class="ctl"><span>Ending<\/span><select id="ending" autocomplete="off"><\/select><\/label>/);
+    assert.ok(BLU_HTML.includes('Last time round: press it while the jam plays, and bars 11 and 12 become the ending you chose, the banjo plays it, and the band stops with it. If bar 11 is too near, you get one more chorus first. Press it again to call it off. In E it rests, because the endings have open strings in them.'));
+    // True of every one of them, or the button could stay on in E.
+    assert.ok(ENDINGS.every(l => T.read(l).notes.some(n => !n.f)));
+    assert.match(app, /last\.disabled = e \|\| S\.playing\(\) !== jam\.id;/);
+    // The latest press: the notes are on the clock a fifth of a second ahead, and there is a look at them every 30 ms. At the top speed what is left is still longer.
+    const late = /const LATE = 10 \* 16 - (\d+);/.exec(app);
+    assert.ok(late && Number(late[1]) * T.sixteenth(180) > 0.3, 'an ending can be put in too late');
 });
 
 // ---- The front page ---------------------------------------------------------------

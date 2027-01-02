@@ -108,9 +108,13 @@ ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
     /* What takes the focus under the chart stops below it. blues/app.js measures the chart into --chart. */
     .round :is(select, button, input) { scroll-margin-top: calc(var(--chart, 0px) + 8px); }
 }
-/* One line, with a turn over the chart or without: a second one would push down the switch that was just pressed. On a phone the name gives way,
-   and the two menus over it say the same. */
-.chart-box p { display: flex; justify-content: space-between; gap: 12px; }
+/* As tall with a turn over the chart as without: a line more would push down the switch that was just pressed. On a phone the turn goes under
+   the name, where its line is kept free, and both are beside the button for the last time round. A name too long for that gives way after the
+   key, and the two menus over it say the same. */
+.chart-box p { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+/* It is in the chart, so the room that is kept under the chart is not for it. */
+#last { flex: none; scroll-margin-top: 0; }
+#last[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 #chart-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #turn { flex: none; color: var(--accent-dark); }
 .chart { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -126,6 +130,9 @@ ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 .chart .now, .chart .now b, .chart .now em { background: var(--ink); color: var(--bg); }
 .chart .now::after { content: ''; position: absolute; left: 8px; bottom: 4px; height: 3px; width: calc((100% - 16px) * var(--beat, 1) / 4); border-radius: 2px; background: var(--bg); }
 @media (max-width: 480px) {
+    .chart-box p { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; line-height: 1.25; }
+    #turn { grid-area: 2 / 1; min-height: 1.25em; }
+    #last { grid-area: 1 / 2 / 3; padding-inline: 10px; }
     .chart li { flex-wrap: wrap; gap: 0 6px; min-height: 40px; padding: 4px 6px 8px; }
     .chart b { font-size: 1.15rem; }
     .chart span { font-size: 0.82rem; }

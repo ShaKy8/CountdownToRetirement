@@ -3,7 +3,7 @@
 // when a phone is turned, the light that goes with the music, the speed changed
 // while a tab plays, and Loop over a tab or some of its measures. On the blues
 // page the jam too: its chart and menus in every form and key, choices made
-// while it plays, trading, the capo, and the bass and the chop.
+// while it plays, trading, the last time round, the capo, and the bass and the chop.
 //
 //     PORT=8137 node scripts/dev-server.mjs        (in another shell)
 //     node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR [http://localhost:8238]
@@ -1260,7 +1260,7 @@ try {
   tables = await facts();
   row(tables.length === 1 && tables[0].rows === 8 && tables[0].right <= tables[0].room, 'the table of signals is whole and ends inside its card', tables.map(fit).join(', '));
   const type8 = await b.E(`[...document.querySelectorAll('#jam select')].map(e => parseFloat(getComputedStyle(e).fontSize))`);
-  row(type8.length === 8 && type8.every(px => px >= 16), 'on a touch screen the type in the jam’s menus is 16 px, which a phone does not zoom in on', type8.join(', '));
+  row(type8.length === 9 && type8.every(px => px >= 16), 'on a touch screen the type in the jam’s menus is 16 px, which a phone does not zoom in on', type8.join(', '));
   await inked('light', 1);
   // Every kind of box, unlit and lit, with the outline of the one that comes next and the line in the one that is heard; the words over the chart; the menus and the buttons.
   const chartInk = () => b.E(`(() => {
@@ -1272,8 +1272,8 @@ try {
       if (on === 'now') { out.push([3, li.className + ' line', css(li, 'backgroundColor', '::after'), ground(li)]); li.classList.remove('now'); }
     }
     turn.textContent = 'Your turn';
-    for (const s of ['#chart-name', '#turn', '#set-up', '.ctl > span', '#form', '#places span', '#places select', '[data-preset]:not(.on)', '[data-preset].on', '#go', '#shuffle']) { const e = document.querySelector(s).closest('label.check') || document.querySelector(s); out.push([4.5, s, css(e, 'color'), ground(e)]); }
-    turn.textContent = '';
+    for (const s of ['#chart-name', '#turn', '#set-up', '.ctl > span', '#form', '#places span', '#places select', '[data-preset]:not(.on)', '[data-preset].on', '#go', '#shuffle', '#last', '#last[aria-pressed="true"]']) { if (s.startsWith('#last[')) document.getElementById('last').setAttribute('aria-pressed', 'true'); const e = document.querySelector(s).closest('label.check') || document.querySelector(s); out.push([4.5, s, css(e, 'color'), ground(e)]); }
+    turn.textContent = ''; document.getElementById('last').setAttribute('aria-pressed', 'false');
     return out;
   })()`);
   const inks = async () => { const all = (await chartInk()).map(([least, what, a, g]) => ({ what, by: contrast(a, g), least })); return { all, low: all.filter(x => x.by < x.least), worst: all.reduce((a, x) => (x.by / x.least < a.by / a.least ? x : a)) }; };
@@ -1466,13 +1466,13 @@ try {
   await choose(FORM, 'plain'); await b.E('window.__by = window.scrollBy; window.scrollBy = () => {}; true'); const jumped8 = await nudge(); await b.E('window.scrollBy = window.__by; true');
   row(stood8.every(y => Math.abs(y) <= 1), 'on a phone a button or a menu of the jam stays where it is under the finger', `moved ${stood8.join(', ')} px`);
   row(jumped8.some(y => Math.abs(y) > 10), 'bite: were the page not moved along, one would jump away', `${jumped8.join(', ')} px`);
-  // Whose turn it is goes over the chart when trading starts. The switch for it must stay under the finger as well, and the name beside it is whole when nobody trades.
+  // Whose turn it is goes over the chart when trading starts. The switch for it must stay under the finger as well, and the key beside it can be read, in every form.
   const tradedOn = () => b.E(`(async () => {
     const $ = id => document.getElementById(id), frames = n => new Promise(done => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : done()); f(); }), set = (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, e = $('trade'), name = $('chart-name'), card = $('jam'), room = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight), out = { moved: [], cut: 0, wide: 0, said: [] };
     document.documentElement.style.overflowAnchor = 'none';
     set($('key'), 'B♭'); $('go').click();
     for (const f of [...$('form').options]) {
-      set($('form'), f.value); await frames(4); if (name.scrollWidth > name.clientWidth + 1) out.cut++;
+      set($('form'), f.value); await frames(4); const r = document.createRange(); r.setStart(name.firstChild, 0); r.setEnd(name.firstChild, 9); if (r.getBoundingClientRect().right > name.getBoundingClientRect().right + 1) out.cut++;
       for (const on of [1, 0]) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); await frames(2); const was = e.getBoundingClientRect().top; e.click(); await frames(4); out.moved.push(Math.round(10 * (e.getBoundingClientRect().top - was)) / 10); if (on) out.said.push($('turn').textContent); if ($('chart').getBoundingClientRect().right > room || $('turn').getBoundingClientRect().right > room) out.wide++; }
     }
     $('go').click(); document.documentElement.style.overflowAnchor = '';
@@ -1480,9 +1480,74 @@ try {
   })()`);
   for (const [w, h] of [[320, 700], [390, 844]]) {
     await open(BASE, BLUES, w, h); const s = await tradedOn();
-    await b.E(`(() => { const s = document.createElement('style'); s.textContent = '.chart-box p { flex-wrap: wrap !important; } #chart-name { white-space: normal !important; }'; document.head.append(s); return true; })()`); const w8 = await tradedOn();
-    row(s.moved.length === 8 && s.moved.every(y => Math.abs(y) <= 1) && !s.cut && !s.wide && s.said.every(t => /turn$/.test(t)) && w8.moved.some(y => Math.abs(y) > 10), `at ${w} wide the switch for trading stays under the finger in every form, with the chart inside the card, and would not were the words over it to wrap`, `moved ${s.moved.join(', ')} px, ${s.wide} too wide, ${s.cut} names cut, then ${w8.moved.join(', ')} px`);
+    await b.E(`(() => { const s = document.createElement('style'); s.textContent = '.chart-box p { display: block !important; } #chart-name { white-space: normal !important; } #turn { display: block !important; min-height: 0 !important; }'; document.head.append(s); return true; })()`); const w8 = await tradedOn();
+    row(s.moved.length === 8 && s.moved.every(y => Math.abs(y) <= 1) && !s.cut && !s.wide && s.said.every(t => /turn$/.test(t)) && w8.moved.some(y => Math.abs(y) > 10), `at ${w} wide the switch for trading stays under the finger in every form, with the chart inside the card, and would not were the words over it to wrap`, `moved ${s.moved.join(', ')} px, ${s.wide} too wide, ${s.cut} keys cut, then ${w8.moved.join(', ')} px`);
   }
+  console.log(`--- ${BLUES}: the last time round ---`);
+  // Bar 9 goes round alone until the button is pressed, so that an ending is two seconds away and not seven.
+  const ENDING = `document.getElementById('ending')`, tabOf = id => b.E(`BanjoLicks.find(l => l.id === '${id}').tab`);
+  const jamIs = () => b.E(`(() => { const $ = id => document.getElementById(id), now = BanjoSound.at(); return { tail: BanjoLicks.find(l => l.id === '${JAM}').tab.split(' | ').slice(10).join(' | '), pressed: $('last').getAttribute('aria-pressed'), off: $('last').disabled, rest: $('ending').disabled, loop: $('loop').checked, plays: BanjoSound.playing(), at: now, turn: $('turn').textContent, boxes: [...document.querySelectorAll('#chart li b')].slice(10).map(e => e.textContent).join(' ') }; })()`);
+  const reaches = async (test, most = 12000) => { for (const from = Date.now(); Date.now() - from < most; await wait(20)) { const s = await jamIs(); if (test(s)) return s; } return null; };
+  const roundBar = async (w, h, m, end) => { await jamming(w, h); await tick('count-in', false); await choose(ENDING, end); const was = await jamIs(); await b.click(play(JAM)); await b.click(`#lick-${JAM} .pad[data-measure="${m}"]`); await from0(); await lively(); return was; };
+  // The last bass note is the 1 on count 3 of bar 12. Counted back from there, the banjo has the ending's own notes, the bass every beat, and the last chop is there too.
+  const atHome = async (notes, end) => {
+    const bass = who(notes, 'bass'), chop = who(notes, 'chop'), banjo = who(notes, 'banjo'), home = bass[bass.length - 1], from = home - 6 * BEAT - 0.01, own = banjo.filter(t => t > from);
+    const due = await b.E(`[...new Set(BanjoTab.read(BanjoLicks.find(l => l.id === '${end}')).notes.filter(n => 'tim'.includes(n.by)).map(n => n.t))]`).then(all => all.map(t => home + BEAT * (Math.floor(t / 4) - 6 + [0, 1 / 3, 2 / 3, 5 / 6][t % 4])));
+    return { from, banjo, ok: own.length === due.length && own.every((t, i) => Math.abs(t - due[i]) < 0.002) && bass.slice(-7).every((t, i) => Math.abs(t - home - BEAT * (i - 6)) < 0.002) && Math.abs(chop[chop.length - 1] - home - 0.01) < 0.002, say: `${own.length} picks, ${due.length} in the ending, the last chop ${((chop[chop.length - 1] - home) * 1000).toFixed(0)} ms after the last bass note` };
+  };
+  const done9 = (s, was) => Boolean(s) && !s.plays && s.tail === was.tail && s.pressed === 'false' && s.off && s.loop && !s.turn;
+  for (const [w, h, end] of [[390, 844, 'blues-end-shave'], [1280, 800, 'blues-end-run']]) {
+    const was = await roundBar(w, h, 8, end), rest = jam(5000); await wait(300); await b.click('#last');
+    const mid = await reaches(s => s.turn, 1000) || await jamIs(), { frames, notes } = await rest, home = await atHome(notes, end), on = frames.filter(f => f.count.length === 1 && f.count[0] >= 72);
+    const wrong = on.filter(f => { const bar = Math.floor(f.count[0] / 8), beat = Math.floor(f.count[0] % 8 / 2) + 1; return f.wait || f.now.join() !== String(bar) || f.next.join() !== (beat === 4 && bar < 11 ? String(bar + 1) : ''); });
+    row(mid.tail === await tabOf(end) && mid.pressed === 'true' && mid.boxes === '1 5 1' && mid.turn === 'Ending at bar 11' && was.off, `at ${w} wide “Last time round” puts the chosen ending in bars 11 and 12 of the tab and the chart, and the words say where it comes`, `${mid.boxes}, "${mid.turn}"`);
+    row(home.ok && done9(await reaches(s => !s.plays, 3000), was), 'the jam goes on out of the bar that went round, the banjo plays the ending, the band stops with it on count 3 of bar 12 with Loop on, and then the chorus that was chosen is back', home.say);
+    row(on.length > 60 && wrong.length <= 0.02 * on.length && on.filter(f => f.clear).length >= 0.9 * on.length, 'the box that is heard is lit through the ending, none comes after the last one, and the light is clear of the chart', `${on.length} frames, ${wrong.length} wrong${wrong.slice(0, 2).map(f => ` (count ${f.count}: box ${f.now}, next ${f.next})`).join('')}, ${on.filter(f => f.clear).length} clear`);
+  }
+  // In the reader's turn: bars 9 and 10 stay theirs, and the banjo has the ending. Pressed once more in the ending, it is not called off.
+  let was8 = await roundBar(1280, 800, 8, 'blues-end-down'); await b.click('#trade');
+  await reaches(s => s.turn === 'The banjo’s turn'); await reaches(s => s.turn === 'Your turn');
+  const out8 = jam(5000); await b.click('#last'); const pressed8 = await b.E('BanjoSound.clock().time'), words8 = (await reaches(s => s.turn !== 'Your turn', 1000))?.turn; await reaches(s => s.at >= 164); await b.click('#last'); const held8 = await jamIs();
+  const { frames: f8, notes: n8 } = await out8, home8 = await atHome(n8, 'blues-end-down'), ten8 = f8.filter(f => f.count.length === 1 && f.count[0] >= 72 && f.count[0] < 80), end8 = f8.filter(f => f.count.length === 1 && f.count[0] >= 80);
+  row(words8 === 'Yours, then out' && home8.ok && !home8.banjo.some(t => t > pressed8 + 0.25 && t < home8.from) && ten8.length > 10 && end8.length > 30 && ten8.filter(f => !f.wait).length < 3 && end8.filter(f => f.wait).length < 3 && held8.pressed === 'true' && held8.turn === 'The ending' && done9(await reaches(s => !s.plays, 3000), was8), 'pressed in the reader’s turn, their bars stay silent with an outline, the banjo comes back for the ending with its light, and a press in the ending changes nothing', `"${words8}", then "${held8.turn}", ${home8.say}`);
+  // Too late for this time round. No frame is drawn here until bar 3, as on a phone that was put away.
+  was8 = await roundBar(1280, 800, 11, 'blues-end-up'); await reaches(s => s.at >= 176); await from0(); await b.click('#last');
+  const wait8 = await reaches(s => s.turn, 1000) || await jamIs(); await b.E(`(() => { const held = [], own = window.requestAnimationFrame; window.requestAnimationFrame = f => held.push(f); window.__frames = () => { window.requestAnimationFrame = own; held.forEach(f => own(f)); return held.length; }; return true; })()`);
+  const again9 = await reaches(s => s.at >= 32 && s.at < 100), held9 = await b.E('__frames()'), late8 = await reaches(s => s.pressed === 'true' && s.turn !== wait8.turn, 1000), lapse = await reaches(s => !s.plays);
+  const round8 = await b.E('__jam.notes.slice()'), home9 = await atHome(round8, 'blues-end-up');
+  row(wait8.turn === 'One more first' && wait8.tail === was8.tail && again9?.tail === was8.tail && held9 > 0 && late8?.turn === 'Ending at bar 11' && late8.tail === await tabOf('blues-end-up') && home9.ok && who(round8, 'bass').length >= 47 && done9(lapse, was8), 'pressed in bar 12 the jam goes round once more and then ends, though the page drew nothing as it came round', `"${wait8.turn}", then "${late8?.turn}", ${who(round8, 'bass').length} beats, ${home9.say}`);
+  // Called off, kept through another choice, and given up for another tab and for E.
+  was8 = await roundBar(1280, 800, 8, 'blues-end-down'); await tick('follow', false); await b.click('#last'); await b.click('#last'); const calledOff = await jamIs(); await wait(3500); const goesOn = await jamIs();
+  row(calledOff.tail === was8.tail && calledOff.pressed === 'false' && goesOn.plays === JAM && goesOn.at >= 128 && goesOn.at < 144, 'pressed a second time it is called off, and the bar that was chosen goes on round', `at ${goesOn.at?.toFixed(0)}`);
+  await b.click('#last'); await push('[data-preset="melodic"]'); const kept9 = await jamIs(); await choose(ENDING, 'blues-end-run'); const other9 = await jamIs(); await b.click(play('blues-ss-call')); const left9 = await jamIs();
+  await b.click(play(JAM)); await wait(100); await b.click('#last'); await choose(KEY, 'E'); const inE9 = await jamIs(), last9 = await b.E('Boolean(BanjoPage.set.last || BanjoPage.set.again)'); await choose(KEY, 'G'); const back9 = await jamIs(); await b.E('BanjoSound.stop(); true');
+  row(kept9.tail === await tabOf('blues-end-down') && other9.tail === await tabOf('blues-end-run') && left9.plays === 'blues-ss-call' && left9.pressed === 'false' && left9.off && ![kept9.tail, other9.tail, was8.tail].includes(left9.tail), 'another chorus keeps the ending, another ending takes its place, and Play on another tab gives it up', `${left9.plays}, pressed ${left9.pressed}`);
+  row(inE9.off && inE9.rest && inE9.pressed === 'false' && !last9 && inE9.plays === JAM && !back9.off && !back9.rest && back9.pressed === 'false', 'in E the button and its menu rest and the last time round is called off, and back in G they are there again', `${inE9.boxes}, ${inE9.off}, ${back9.off}`);
+  // Any of the four, by chance.
+  await choose(ENDING, ''); await b.click(play(JAM));
+  const drawn9 = await b.E(`[...Array(40)].map(() => { const e = document.getElementById('last'), l = BanjoLicks.find(x => x.id === '${JAM}'); e.click(); const t = l.tab.split(' | ').slice(10).join(' | '); e.click(); return BanjoLicks.findIndex(x => x.job === 'ending' && x.tab === t); })`);
+  row(new Set(drawn9).size === 4 && !drawn9.includes(-1) && drawn9.every((x, i) => x !== drawn9[i - 1]) && await b.E(`[...${ENDING}.options].map(o => o.textContent)[0]`) === 'Any of the four', 'with none chosen each of the four endings comes up, and never one twice in a row', drawn9.slice(0, 12).join(' '));
+  // Bite: a player that is never told goes on round.
+  await roundBar(1280, 800, 8, 'blues-end-down'); await b.E(`Object.defineProperty(BanjoPage.set, 'last', { get: () => false, set() {} }); true`); await b.click('#last'); const deaf9 = await reaches(s => !s.plays, 5000);
+  row(deaf9 === null, 'bite: a player that is never told it is the last time goes on', 'still playing after five seconds'); await b.E('BanjoSound.stop(); true');
+  // The button takes the focus with the page scrolled on, and the page stays. With the room kept for what is under the chart it would not.
+  await open(BASE, BLUES, 390, 844); await b.click('#go');
+  const focusMoves = () => b.E(`(() => { const e = document.getElementById('last'); e.blur(); scrollTo({ top: document.getElementById('lick-${JAM}').getBoundingClientRect().top + scrollY, behavior: 'instant' }); const was = scrollY; e.focus(); return [document.activeElement === e, Math.round(scrollY - was)].join(); })()`);
+  await tick('follow', false); const still9 = await focusMoves(); await b.E(`document.getElementById('last').style.scrollMarginTop = 'calc(var(--chart) + 8px)'; true`); const moved9 = await focusMoves(); await b.E('BanjoSound.stop(); true');
+  row(still9 === 'true,0' && moved9 !== still9, 'the button over the chart takes the focus and the page stays where it is, and would not with the room that is kept under the chart', `${still9}, then ${moved9}`);
+  // Every word that can stand over the chart, beside the button: nothing past the edge, nothing on top of another, the line as tall as it was, and the key to be read.
+  const lineUp = () => b.E(`(() => { const $ = id => document.getElementById(id), z = e => e.getBoundingClientRect(), p = $('last').parentElement, set = (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, ink = (e, n) => { const r = document.createRange(); r.setStart(e.firstChild, 0); r.setEnd(e.firstChild, n); return z(r); }, bad = [], high = new Set();
+    for (const f of ['plain', 'turn']) for (const words of ['', 'Your turn', 'The banjo’s turn', 'One more first', 'Ending at bar 11', 'Yours, then out', 'The ending']) for (const on of ['false', 'true']) {
+      set($('form'), f); set($('key'), 'B♭'); $('turn').textContent = words; $('last').setAttribute('aria-pressed', on); high.add(Math.round(z(p).height));
+      const key = ink($('chart-name'), 9), turn = words && ink($('turn'), words.length), edge = z($('last'));
+      if (edge.right > z(p).right + 1 || key.right > z($('chart-name')).right + 1 || (turn && (turn.right > edge.left || (turn.top < key.bottom - 2 && turn.left < key.right)))) bad.push(f + ' "' + words + '"');
+    }
+    return { bad, high: [...high] }; })()`);
+  for (const [w, h] of [[320, 700], [390, 844], [1280, 800]]) {
+    await open(BASE, BLUES, w, h); const s = await lineUp(); await b.E(`(() => { const s = document.createElement('style'); s.textContent = '.chart-box p { display: flex !important; }'; document.head.append(s); return true; })()`); const flat = await lineUp();
+    row(!s.bad.length && s.high.length === 1 && (w > 320 || flat.bad.length > 0), `at ${w} wide the key, every word for the turn and the button are side by side over the chart with none cut off, always as tall` + (w > 320 ? '' : ', and on one line they would not be'), `${s.high.join(', ')} px, ${s.bad[0] || 'none cut'}; on one line ${flat.bad.length}`);
+  }
+
   // What takes the focus from below stops under the chart, and not behind it. The chart is at the top of the screen then, and here it is the tallest that there is.
   const behindIt = () => b.E(`(() => {
     const chart = document.querySelector('.chart-box'), set = (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, ways = [];
@@ -1490,7 +1555,7 @@ try {
     for (const f of [...${FORM}.options]) for (const k of [...${KEY}.options]) { set(${FORM}, f.value); set(${KEY}, k.value); ways.push([chart.offsetHeight, f.value, k.value]); }
     const [px, f, k] = ways.reduce((a, b) => (b[0] > a[0] ? b : a)); set(${FORM}, f); set(${KEY}, k);
     return new Promise(done => requestAnimationFrame(() => setTimeout(() => {
-      const all = [...document.querySelectorAll('.round :is(select, button, input)')], behind = () => all.filter(e => { scrollTo(0, document.getElementById('lick-${JAM}').getBoundingClientRect().bottom + scrollY); e.scrollIntoView({ block: 'nearest' }); return e.getBoundingClientRect().top < chart.getBoundingClientRect().bottom; }).length;
+      const all = [...document.querySelectorAll('.round :is(select, button, input)')].filter(e => !chart.contains(e)), behind = () => all.filter(e => { scrollTo(0, document.getElementById('lick-${JAM}').getBoundingClientRect().bottom + scrollY); e.scrollIntoView({ block: 'nearest' }); return e.getBoundingClientRect().top < chart.getBoundingClientRect().bottom; }).length;
       const out = { px, what: f + ' in ' + k, of: all.length, now: behind() }; all.forEach(e => { e.style.scrollMarginTop = '0px'; }); out.without = behind(); done(out);
     })));
   })()`);

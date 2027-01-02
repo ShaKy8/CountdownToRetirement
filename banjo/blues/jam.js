@@ -127,7 +127,18 @@
         return Object.assign(l, { outside: outside(licks, l), lead: mixed ? chosen.flatMap(o => [!o.back, !o.back]) : null, band: band(real).map(m => (e ? Object.assign(m, { midi: m.midi - 3 }) : m)) });
     }
 
-    const api = { FORMS, NUMBER, KEYS, PATTERNS, inKey, capo, setUp, menu, preset, fit, surprise, outside, band, chorus };
+    /** A chorus the last time round: an ending in its last two bars, and the band home with it on count 3 of the last one. */
+    function ended(licks, c, ending) {
+        const ten = list => list.slice(0, 10), chords = ten(c.chords).concat(ending.chords), G = CHOP.G7, D = CHOP.D7, last = 11 * T.MEASURE;
+        const l = { style: ten(c.style).concat(ending.style, ending.style), scale: c.scale, chords, tab: ten(c.tab.split(' | ')).concat(bars(ending)).join(' | ') };
+        const hit = (t, midi, part, late) => ({ t: last + t, midi, part, late: late || 0 });
+        const home = [hit(0, 38, 'bass'), hit(4, 42, 'bass'), ...D.map((m, n) => hit(4, m, 'chop', n * 0.005)), hit(8, 43, 'bass'), ...G.map((m, n) => hit(8, m, 'chop', n * 0.005))];
+        // Bar 11 as it is on the way to D7, in any form: its chords there may be others.
+        const plain = band(ten(FORMS.plain.chords).concat('G7', 'D7')).filter(m => m.t >= 10 * T.MEASURE && m.t < last);
+        return Object.assign(l, { outside: outside(licks, l), lead: c.lead && ten(c.lead).concat(true, true), band: c.band.filter(m => m.t < 10 * T.MEASURE).concat(plain, home) });
+    }
+
+    const api = { FORMS, NUMBER, KEYS, PATTERNS, inKey, capo, setUp, menu, preset, fit, surprise, outside, band, chorus, ended };
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.BanjoJam = api;

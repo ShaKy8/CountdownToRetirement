@@ -174,6 +174,9 @@
      *
      * It may also give swing, as T.swing() takes it, and up, the capo's fret. For a tab with a band there are three more: band and banjo,
      * where false leaves one out, and trade, where every second time round is the listener's and the banjo sits it out.
+     *
+     * Two more bring it to an end with Loop on, and set the chosen measures aside: last, where this time round is the last and the banjo
+     * has its last two measures whoever's turn it is, and again, where it goes round once more, Loop or not, until last is given.
      */
     function play(lick, get) {
         stop();
@@ -182,7 +185,7 @@
         const s = sess = { lick, get, ch: chain(c), timer: 0, runs: [] }, open = {};
         const { measure, measures } = T.read(lick), CLICK = clickOf(measure);
         // From where to where it plays, in sixteenths.
-        const looped = () => { const o = get(); return o.loop && o.part; };
+        const looped = () => { const o = get(); return o.loop && !o.last && !o.again && o.part; };
         const span = () => { const [first, last] = looped() || [0, measures - 1]; return [first * measure, (last + 1) * measure]; };
         notify();
         const [start, end] = span();
@@ -195,7 +198,9 @@
             s.runs = s.runs.filter((x, i, runs) => i === runs.length - 1 || runs[i + 1].when > c.currentTime - 1).concat(run);
         };
         const due = t => run.when + (T.swing(t, run.swing) - T.swing(run.at, run.swing)) * run.six;
-        const silent = () => Boolean(lick.band) && (get().banjo === false || Boolean(run.yours && get().trade));
+        // Whether place `t` of a run is the listener's.
+        s.theirs = (x, t) => Boolean(lick.band && get().trade && x.yours && !(get().last && t >= (measures - 2) * measure));
+        const silent = m => Boolean(lick.band) && (get().banjo === false || s.theirs(run, m.t));
         // The tab has been written afresh. What is on the clock stays there, and the rest of the count-in goes on.
         s.reread = () => {
             all = moves(lick);
@@ -224,8 +229,8 @@
                 if (due(more ? m.t : last) >= until) break;
                 if (more) {
                     todo.shift();
-                    if (m.click) tick(s.ch, due(m.t), m.high); else put(s.ch, m, due(m.t), run.six, open, get(), silent());
-                } else if (get().loop) {
+                    if (m.click) tick(s.ch, due(m.t), m.high); else put(s.ch, m, due(m.t), run.six, open, get(), silent(m));
+                } else if ((get().loop || get().again) && !get().last) {
                     from = first;
                     todo = all.filter(x => x.t >= from);
                     // Trading put on part-way leaves the turn in hand to the banjo.
@@ -273,7 +278,7 @@
     }
 
     /** While choruses are traded, whether the one that is heard now is the listener's. */
-    const yours = () => Boolean(sess && sess.lick.band && sess.get().trade && inEar().yours);
+    const yours = () => Boolean(sess && sess.theirs(inEar(), at()));
 
     /** One pass of a lick as samples, with no speaker and no gesture: what the browser check measures. `o` is what get() may also give. */
     function render(lick, tempo, o = {}) {

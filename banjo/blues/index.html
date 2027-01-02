@@ -9,13 +9,13 @@
   <title>Twelve-Bar Blues — BranyonTech</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/guitar/lib/guitar.css?v=9d9f03fcbf">
-  <link rel="stylesheet" href="../lib/banjo.css?v=116f07f34a">
+  <link rel="stylesheet" href="../lib/banjo.css?v=460ce46fb5">
   <script src="../lib/tab.js?v=a9659062e0" defer></script>
   <script src="../lib/pluck.js?v=c6c5da0ea6" defer></script>
   <script src="licks.js?v=d30cb5fe9f" defer></script>
-  <script src="jam.js?v=b7a00026dd" defer></script>
-  <script src="../lib/sound.js?v=dfc02222e1" defer></script>
-  <script src="app.js?v=95acdb4075" defer></script>
+  <script src="jam.js?v=95a9111bc9" defer></script>
+  <script src="../lib/sound.js?v=dc987b49f7" defer></script>
+  <script src="app.js?v=210889e932" defer></script>
   <script src="../lib/marks.js?v=9c2ad82045" defer></script>
   <script src="../lib/page.js?v=2c99eef515" defer></script>
   <script src="../lib/mine.js?v=3b4048a8ce" defer></script>
@@ -55,12 +55,13 @@
         <div class="controls">
           <label class="ctl"><span>Form</span><select id="form" autocomplete="off"></select></label>
           <label class="ctl"><span>Key</span><select id="key" autocomplete="off"></select></label>
+          <label class="ctl"><span>Ending</span><select id="ending" autocomplete="off"></select></label>
           <button type="button" class="btn primary" id="go" aria-label="Play the jam">▶ Play</button>
         </div>
         <p class="small prose" id="set-up" aria-live="polite"></p>
         <div class="round">
           <div class="chart-box">
-            <p class="small"><span id="chart-name"></span> <b id="turn" aria-live="polite"></b></p>
+            <p class="small"><span id="chart-name"></span> <b id="turn" aria-live="polite"></b> <button type="button" class="btn" id="last" aria-pressed="false" disabled>Last time round</button></p>
             <ol class="chart" id="chart" aria-label="The twelve bars"></ol>
           </div>
           <div class="controls">
@@ -90,6 +91,7 @@
             <label class="check"><input type="checkbox" id="trade" autocomplete="off"> Trade choruses</label>
           </div>
           <p class="small prose">Trade choruses: the banjo takes one, then the next is yours, and so on. Shuffle makes the two halves of each beat long and short, two to one. [6] Without it they are even.</p>
+          <p class="small prose">Last time round: press it while the jam plays, and bars 11 and 12 become the ending you chose, the banjo plays it, and the band stops with it. If bar 11 is too near, you get one more chorus first. Press it again to call it off. In E it rests, because the endings have open strings in them.</p>
           <div class="places" id="places" role="group" aria-label="Build a break: what the banjo plays in every two bars"></div>
           <p class="small prose">Build a break of your own with these six menus. Every choice leads into every other, and the licks alone fill the plain twelve bars in 1,296 ways.</p>
           <div id="jam-tab"></div>
@@ -193,7 +195,7 @@
           <div data-lick="blues-end-shave"></div>
           <div data-lick="blues-end-run"></div>
         </div>
-        <p class="prose">A turnaround ends on D7 and asks for another chorus. An ending takes the same two bars and is home on G7 by count 3 of bar 12. Turn Loop off to hear one stop. The jam goes round, so these are not in its menus.</p>
+        <p class="prose">A turnaround ends on D7 and asks for another chorus. An ending takes the same two bars and is home on G7 by count 3 of bar 12. Turn Loop off to hear one stop. The jam goes round until you press “Last time round”, and then it stops on one of these.</p>
       </section>
 
       <section class="card" id="changes" aria-labelledby="changes-title">

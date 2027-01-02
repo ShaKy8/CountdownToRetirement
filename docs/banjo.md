@@ -99,13 +99,13 @@ called, and build a break from a lick for every two bars.
 - **It opens with Loop and shuffle on.** Trading needs Loop and the banjo, so it
   turns them on, and turning either off ends it.
 - **The chart stays at the top while the tab goes by under it, and it is not always
-  as tall**: from 179 to 242 px on a phone, depending on what is chosen. So nothing
+  as tall**: from 201 to 264 px on a phone, depending on what is chosen. So nothing
   may count on one height. `choose()` moves the page along by the difference, and
   what was pressed stays under the finger. `app.js` measures the chart into
   `--chart`, and what takes the focus from below stops under it. The words over the
-  chart keep to one line. While choruses are traded a long name ends in an ellipsis
-  on a phone, and the menus above say the same. On two lines, the switch that was
-  just pressed went down 22 px.
+  chart keep the same height with a turn or without. A long name ends in an ellipsis
+  on a phone, and the menus above say the same. When a turn added a line, the switch
+  that was just pressed went down 22 px.
 - **The chart is no part of the reader's place, except right where it belongs.** It is
   always at the top, so a phone turned by someone reading under it used to go back up to
   where the chart belongs. Of 68 places down the jam's card, a phone of 390x844 turned
@@ -120,6 +120,8 @@ called, and build a break from a lick for every two bars.
   being read out of sight: 4 of 34 places when turned upright (what stands just over the
   line that is kept, by up to 57 px; it was 10, by up to 149), 1 of 68 when turned
   sideways (by 22 px), and 7 of 40 on a tablet of 768x1024 (by up to 34 px).
+  Those counts are from before January 2, 2027, when the chart on a phone became 22 px taller. They were
+  not taken again; the browser check's own rows for a turned phone pass.
 - **Four lines are spoken by a screen reader when they are written**: the sentence about
   the key and whose turn it is, from `app.js`, and on every page with tabs the tempo in
   the bar and the words under the tab in hand, from `page.js`. They are written only when
@@ -151,8 +153,26 @@ called, and build a break from a lick for every two bars.
   down the scale in melodic style. Kyle asked for stock ones. They
   were written from memory with no source read, and he played them that day and said they
   are right as tabbed. Each is bars 11 and 12 with the 1 back on count 3 of bar 12. Their
-  job is `ending` and they have no `bar`, so the jam, which goes round, never picks one.
-  A way to end the jam itself was not asked for.
+  job is `ending` and they have no `bar`, so the jam's menus never offer one.
+- **"Last time round" ends the jam** since January 2, 2027. Kyle asked for it, tried it as a
+  throwaway and said it works the way he wants. The button puts an ending in bars 11 and 12
+  (`ended()` in `jam.js`), the bass and the chop are home with it on count 3 of bar 12, and
+  the jam stops with Loop still on. Then the chorus that was chosen is back. The Ending menu
+  picks one, or any of the four by chance, never the same one twice in a row.
+  - Pressed less than half a bar before bar 11 it is too late, because the notes go on the
+    clock a fifth of a second ahead. Then the jam goes round once more first. On wireless
+    headphones at the fastest speeds the first note of the turnaround could still slip in:
+    reckoned, not heard.
+  - Pressed again it is called off, until the ending has begun. Key E, Stop and Play on
+    another tab call it off too. In E it is off: all four endings have open strings.
+  - While choruses are traded, the banjo plays the ending in the reader's turn too, and
+    `BanjoSound.yours()` is false there, so the light is the full one.
+  - `sound.js` knows it by two settings: `last` and `again`. Both set the chosen measures aside.
+  - On a phone the button is beside two short lines, the key over the turn. On one line, at
+    320 px wide, it went up to 39 px past the card. The form's name after the key can end in
+    an ellipsis there, also when nobody trades.
+  - It is inside the chart, so it has no scroll margin. With the one for what is under the
+    chart, giving it the focus moved the page by 232 px.
 - **Bar 8 as a minor chord on the 6 has no source.** The one that was read has a
   seventh chord there. He has not said which tune he knows it from.
 - Five tabs say which fingers fret them, or where the hand stays. Those are Kyle's own
@@ -217,7 +237,7 @@ PORT=8238 node server.js              # sends the content policy, which the dev 
 node banjo/tests/banjo-audit.mjs http://localhost:8137 OUT_DIR http://localhost:8238   # eight minutes
 node banjo/tests/banjo-audit.mjs https://branyontech.com OUT_DIR https://branyontech.com   # the same, on the live site
 
-node banjo/tests/bites.cjs            # plants 3,354 mistakes, one at a time: over three hours, reckoned from 3.6 s each
+node banjo/tests/bites.cjs            # plants 3,376 mistakes, one at a time: over three hours, reckoned from 3.6 s each
 ```
 
 - `banjo.test.cjs` holds the rules, what the pages say about each tab, and each
@@ -230,7 +250,7 @@ node banjo/tests/bites.cjs            # plants 3,354 mistakes, one at a time: ov
 - `banjo-audit.mjs` is the browser check of all eight pages. Its last part is the
   jam: every form in every key with every ready-made chorus, the chart lit beat by
   beat while the key, the form, a lick and then the whole chorus are changed,
-  trading, the switches, and the capo, the bass and the shuffle measured in the
+  trading, the last time round, the switches, and the capo, the bass and the shuffle measured in the
   sound. On December 31, 2026 that part was run on copies of the site with 48
   mistakes planted in `app.js`, `page.js` and `banjo.css`, one at a time, and it
   caught every one: a row that also failed on an untouched copy in the same round
@@ -243,7 +263,10 @@ node banjo/tests/bites.cjs            # plants 3,354 mistakes, one at a time: ov
   marks in `bites.cjs`, and the older entries whose words changed with the two labels,
   were each run and caught that day. The rest of `bites.cjs` was not run again: only that
   each of its entries still finds the line it breaks. The same was done on January 2, 2027
-  with the 24 for the endings.
+  with the 24 for the endings, and with the 22 for the last time round and the nine older
+  entries whose lines changed for it.
+- The rows for the last time round were run the same day on copies of the site with six mistakes
+  planted in `app.js`, one at a time, and caught every one.
 - On January 2, 2027 four rows after "Loop in the bar gives the tab played last its
   buttons" failed in one run of two. The check had turned Follow on just before it pressed
   Play on another tab, and the page jumped back to the music between press and release:
